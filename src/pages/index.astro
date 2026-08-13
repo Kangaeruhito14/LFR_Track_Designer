@@ -1,0 +1,378 @@
+---
+/**
+ * Homepage — TrackForge Landing Page
+ * Professional, polished, domain-specific for robotics track design.
+ * Sections: Hero, Features, Editor Showcase, Templates, How It Works, Pricing, FAQ, CTA
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { brand, plans } from '../config/brand';
+
+const features = [
+  {
+    icon: '✏️',
+    title: 'Draw Anything',
+    description: 'Precision vector tools with Bézier curves, node editing, and path operations for exact track geometry.',
+  },
+  {
+    icon: '⚡',
+    title: 'Build Faster',
+    description: 'Drag-and-drop robotics-specific components — spirals, junctions, gaps, bridges, and more.',
+  },
+  {
+    icon: '📐',
+    title: 'Measure Everything',
+    description: 'Real-world dimensions in mm, cm, or meters. Set exact track width, radius, and arena size.',
+  },
+  {
+    icon: '🎨',
+    title: 'Start from Templates',
+    description: 'Competition-inspired layouts ready to customize. From beginner to extreme difficulty.',
+  },
+  {
+    icon: '📤',
+    title: 'Export Professionally',
+    description: 'SVG, PNG, PDF, and structured JSON. Print-ready with crop marks and engineering labels.',
+  },
+  {
+    icon: '📁',
+    title: 'Organize Projects',
+    description: 'Projects, folders, versions, favorites, and team sharing. Never lose a design.',
+  },
+];
+
+const workflow = [
+  { step: '01', title: 'Design', description: 'Create precise track layouts with vector tools and smart components' },
+  { step: '02', title: 'Validate', description: 'Check path connectivity, radius limits, and track health in real-time' },
+  { step: '03', title: 'Export', description: 'Generate print-ready PDFs, SVGs, and structured data for simulation' },
+  { step: '04', title: 'Simulate', description: 'Test your track in Webots or other simulation platforms (coming soon)' },
+  { step: '05', title: 'Compete', description: 'Build the real track with confidence in your precise measurements' },
+];
+
+const faqs = [
+  { q: 'What is TrackForge?', a: 'TrackForge is a professional online design platform built specifically for creating robotics competition tracks — including LFR (Line Follower Robot), maze, autonomous, and obstacle avoidance tracks.' },
+  { q: 'Is it free to use?', a: 'Yes! The free plan includes up to 10 projects, basic templates, essential editor tools, and PNG export. Upgrade for unlimited projects, advanced export, and team features.' },
+  { q: 'Can I design competition-standard tracks?', a: 'Absolutely. TrackForge supports real-world dimensions (mm, cm, m), exact track width control, grid snapping, and precise measurement tools so your designs match actual competition specifications.' },
+  { q: 'What export formats are supported?', a: 'PNG (1x–8x resolution), SVG (editable vector), PDF (print-ready with crop marks), and JSON (structured track data for simulation).' },
+  { q: 'Does it support team collaboration?', a: 'Team workspaces with shared projects and role-based permissions are available on the Team plan. Real-time collaboration is on our roadmap.' },
+  { q: 'Can I import existing track images?', a: 'Yes, you can import reference images (PNG, JPEG) and trace over them with precision vector tools to recreate any track design.' },
+];
+---
+
+<BaseLayout
+  title="TrackForge — Design Better Robotics Tracks. Faster."
+  description={brand.description}
+>
+  <!-- ════════════════ HERO SECTION ════════════════ -->
+  <section class="relative overflow-hidden pt-16 pb-24 lg:pt-24 lg:pb-32">
+    <!-- Background effects -->
+    <div class="absolute inset-0 pointer-events-none">
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-gradient-to-b from-primary/8 via-secondary/5 to-transparent rounded-full blur-3xl"></div>
+      <div class="absolute bottom-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent"></div>
+      <!-- Grid pattern -->
+      <div class="absolute inset-0 opacity-[0.03]" style="background-image: radial-gradient(circle, currentColor 1px, transparent 1px); background-size: 40px 40px;"></div>
+    </div>
+
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+        <!-- Left: Copy -->
+        <div class="text-center lg:text-left">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium mb-6 animate-fade-in">
+            <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+            Now in Public Beta
+          </div>
+
+          <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] mb-6 animate-slide-up">
+            <span class="text-white">{brand.hero.headline.split('.')[0]}.</span>
+            <br />
+            <span class="bg-gradient-to-r from-primary via-primary-light to-secondary bg-clip-text text-transparent">
+              {brand.hero.headline.split('.').slice(1).join('.').trim()}
+            </span>
+          </h1>
+
+          <p class="text-lg text-gray-400 max-w-xl mx-auto lg:mx-0 mb-8 animate-slide-up" style="animation-delay: 0.1s;">
+            {brand.hero.supporting}
+          </p>
+
+          <div class="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start animate-slide-up" style="animation-delay: 0.2s;">
+            <a
+              href="/signup"
+              class="w-full sm:w-auto px-8 py-3.5 text-base font-semibold text-white rounded-xl bg-gradient-to-r from-primary to-primary-dark hover:from-primary-light hover:to-primary shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all duration-300 text-center"
+            >
+              {brand.hero.ctaPrimary}
+            </a>
+            <a
+              href="/templates"
+              class="w-full sm:w-auto px-8 py-3.5 text-base font-medium text-gray-300 hover:text-white rounded-xl border border-white/10 hover:border-white/20 hover:bg-white/5 transition-all duration-300 text-center"
+            >
+              {brand.hero.ctaSecondary}
+            </a>
+          </div>
+
+          <p class="mt-6 text-xs text-gray-500 animate-slide-up" style="animation-delay: 0.3s;">
+            Free forever for basic use · No credit card required
+          </p>
+        </div>
+
+        <!-- Right: Animated Track SVG -->
+        <div class="relative animate-fade-in" style="animation-delay: 0.3s;">
+          <div class="relative w-full aspect-square max-w-lg mx-auto">
+            <!-- Glow behind -->
+            <div class="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-secondary/10 rounded-3xl blur-2xl"></div>
+
+            <!-- Track board -->
+            <div class="relative bg-white/[0.03] backdrop-blur-sm border border-white/10 rounded-2xl p-6 lg:p-8 shadow-2xl">
+              <!-- Toolbar mockup -->
+              <div class="flex items-center gap-2 mb-4 pb-3 border-b border-white/5">
+                <div class="w-3 h-3 rounded-full bg-red-500/60"></div>
+                <div class="w-3 h-3 rounded-full bg-yellow-500/60"></div>
+                <div class="w-3 h-3 rounded-full bg-green-500/60"></div>
+                <span class="ml-3 text-xs text-gray-500 font-mono">competition-track-v3.tf</span>
+              </div>
+
+              <!-- SVG Track Animation -->
+              <svg viewBox="0 0 400 400" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+                <!-- Grid -->
+                <defs>
+                  <pattern id="heroGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="0.5"/>
+                  </pattern>
+                </defs>
+                <rect width="400" height="400" fill="url(#heroGrid)" rx="8"/>
+
+                <!-- Track path — animated draw -->
+                <path
+                  d="M 60 340 L 60 200 Q 60 100 160 100 L 240 100 Q 340 100 340 200 L 340 260 Q 340 300 300 300 L 200 300 Q 160 300 160 260 L 160 200 Q 160 160 200 160 L 260 160 Q 280 160 280 180 L 280 220 Q 280 240 260 240 L 220 240"
+                  fill="none"
+                  stroke="white"
+                  stroke-width="6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-dasharray="2000"
+                  class="animate-draw-track"
+                />
+
+                <!-- Start marker -->
+                <rect x="45" y="325" width="30" height="30" rx="4" fill="#22C55E" opacity="0.9">
+                  <animate attributeName="opacity" values="0;0.9" dur="0.5s" begin="2.5s" fill="freeze"/>
+                </rect>
+                <text x="60" y="345" text-anchor="middle" fill="white" font-size="10" font-weight="bold" font-family="Inter, sans-serif">
+                  <animate attributeName="opacity" values="0;1" dur="0.5s" begin="2.5s" fill="freeze"/>
+                  S
+                </text>
+
+                <!-- Finish marker -->
+                <rect x="205" y="225" width="30" height="30" rx="4" fill="#EF4444" opacity="0">
+                  <animate attributeName="opacity" values="0;0.9" dur="0.5s" begin="3s" fill="freeze"/>
+                </rect>
+                <text x="220" y="245" text-anchor="middle" fill="white" font-size="10" font-weight="bold" font-family="Inter, sans-serif" opacity="0">
+                  <animate attributeName="opacity" values="0;1" dur="0.5s" begin="3s" fill="freeze"/>
+                  F
+                </text>
+
+                <!-- Measurement line -->
+                <line x1="60" y1="85" x2="340" y2="85" stroke="#3B82F6" stroke-width="1" stroke-dasharray="4 4" opacity="0">
+                  <animate attributeName="opacity" values="0;0.6" dur="0.5s" begin="3.2s" fill="freeze"/>
+                </line>
+                <text x="200" y="78" text-anchor="middle" fill="#3B82F6" font-size="9" font-family="Inter, sans-serif" opacity="0">
+                  <animate attributeName="opacity" values="0;1" dur="0.5s" begin="3.2s" fill="freeze"/>
+                  2800 mm
+                </text>
+              </svg>
+
+              <!-- Bottom stats -->
+              <div class="flex items-center justify-between mt-4 pt-3 border-t border-white/5">
+                <span class="text-xs text-gray-500 font-mono">Scale: 1:10</span>
+                <span class="text-xs text-gray-500 font-mono">Width: 20mm</span>
+                <span class="text-xs text-primary text-xs font-mono flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                  Saved
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════ BUILT FOR ROBOTICS ════════════════ -->
+  <section class="py-16 lg:py-24 border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <p class="text-sm font-medium text-primary uppercase tracking-widest mb-4">Purpose-built</p>
+      <h2 class="text-3xl lg:text-4xl font-bold text-white mb-4">
+        Built for Robotics Teams
+      </h2>
+      <p class="text-lg text-gray-400 max-w-2xl mx-auto mb-4">
+        Not a generic drawing tool. TrackForge understands tracks — paths, widths, junctions, obstacles, and competition dimensions.
+      </p>
+    </div>
+  </section>
+
+  <!-- ════════════════ FEATURES ════════════════ -->
+  <section id="features" class="py-16 lg:py-24 border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <p class="text-sm font-medium text-primary uppercase tracking-widest mb-4">Features</p>
+        <h2 class="text-3xl lg:text-4xl font-bold text-white mb-4">
+          Everything You Need to Design Competition Tracks
+        </h2>
+        <p class="text-lg text-gray-400 max-w-2xl mx-auto">
+          From quick sketches to precise engineering layouts — all in your browser.
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {features.map((feature) => (
+          <div class="group relative p-6 rounded-2xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] hover:border-primary/20 transition-all duration-300">
+            <div class="text-3xl mb-4">{feature.icon}</div>
+            <h3 class="text-lg font-semibold text-white mb-2">{feature.title}</h3>
+            <p class="text-sm text-gray-400 leading-relaxed">{feature.description}</p>
+            <div class="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════ WORKFLOW ════════════════ -->
+  <section class="py-16 lg:py-24 border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <p class="text-sm font-medium text-secondary uppercase tracking-widest mb-4">Workflow</p>
+        <h2 class="text-3xl lg:text-4xl font-bold text-white mb-4">
+          Design → Simulate → Compete
+        </h2>
+        <p class="text-lg text-gray-400 max-w-2xl mx-auto">
+          From concept to competition — the complete robotics track workflow.
+        </p>
+      </div>
+
+      <div class="relative flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 lg:gap-4">
+        <!-- Connecting line -->
+        <div class="hidden lg:block absolute top-1/2 left-0 right-0 h-px bg-gradient-to-r from-primary/30 via-secondary/30 to-primary/30"></div>
+
+        {workflow.map((item) => (
+          <div class="relative flex-1 text-center group">
+            <div class="relative z-10 w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-primary/20 to-secondary/20 border border-primary/20 flex items-center justify-center mb-4 group-hover:border-primary/40 group-hover:shadow-glow transition-all">
+              <span class="text-sm font-bold text-primary">{item.step}</span>
+            </div>
+            <h3 class="text-base font-semibold text-white mb-1">{item.title}</h3>
+            <p class="text-xs text-gray-500 max-w-[180px] mx-auto">{item.description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════ PRICING ════════════════ -->
+  <section id="pricing" class="py-16 lg:py-24 border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <p class="text-sm font-medium text-primary uppercase tracking-widest mb-4">Pricing</p>
+        <h2 class="text-3xl lg:text-4xl font-bold text-white mb-4">
+          Start Free. Scale When Ready.
+        </h2>
+        <p class="text-lg text-gray-400 max-w-2xl mx-auto">
+          Every plan includes the core track designer. Upgrade for advanced tools, exports, and team features.
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-5xl mx-auto">
+        {plans.map((plan) => (
+          <div class:list={[
+            'relative p-6 rounded-2xl border transition-all duration-300',
+            plan.highlighted
+              ? 'border-primary/40 bg-primary/5 shadow-glow'
+              : 'border-white/5 bg-white/[0.02] hover:border-white/10'
+          ]}>
+            {plan.highlighted && (
+              <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-primary text-white text-xs font-semibold">
+                Most Popular
+              </div>
+            )}
+            <h3 class="text-lg font-semibold text-white mb-1">{plan.name}</h3>
+            <p class="text-xs text-gray-500 mb-4">{plan.description}</p>
+            <div class="mb-6">
+              <span class="text-3xl font-bold text-white">${plan.price}</span>
+              {plan.price > 0 && <span class="text-sm text-gray-500">/mo</span>}
+            </div>
+            <a
+              href={plan.price === 0 ? '/signup' : '/pricing'}
+              class:list={[
+                'block w-full text-center px-4 py-2.5 rounded-xl text-sm font-semibold transition-all',
+                plan.highlighted
+                  ? 'bg-primary hover:bg-primary-light text-white shadow-lg shadow-primary/20'
+                  : 'bg-white/5 hover:bg-white/10 text-white border border-white/10'
+              ]}
+            >
+              {plan.cta}
+            </a>
+            <ul class="mt-6 space-y-2.5">
+              {plan.features.map((feature) => (
+                <li class="flex items-start gap-2 text-xs text-gray-400">
+                  <svg class="w-4 h-4 text-primary shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════ FAQ ════════════════ -->
+  <section id="faq" class="py-16 lg:py-24 border-t border-white/5">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-12">
+        <p class="text-sm font-medium text-primary uppercase tracking-widest mb-4">FAQ</p>
+        <h2 class="text-3xl font-bold text-white mb-4">Frequently Asked Questions</h2>
+      </div>
+
+      <div class="space-y-4">
+        {faqs.map((faq, i) => (
+          <details class="group p-5 rounded-xl border border-white/5 bg-white/[0.02] hover:border-white/10 transition-all">
+            <summary class="flex items-center justify-between cursor-pointer list-none text-white font-medium text-sm">
+              {faq.q}
+              <svg class="w-5 h-5 text-gray-500 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <p class="mt-3 text-sm text-gray-400 leading-relaxed">{faq.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════ FINAL CTA ════════════════ -->
+  <section class="py-20 lg:py-28 border-t border-white/5 relative overflow-hidden">
+    <div class="absolute inset-0 pointer-events-none">
+      <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-gradient-to-t from-primary/10 to-transparent rounded-full blur-3xl"></div>
+    </div>
+    <div class="relative max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <h2 class="text-3xl lg:text-4xl font-bold text-white mb-4">
+        {brand.finalCta.headline}
+      </h2>
+      <p class="text-lg text-gray-400 mb-8 max-w-xl mx-auto">
+        {brand.finalCta.supporting}
+      </p>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+        <a
+          href="/signup"
+          class="w-full sm:w-auto px-8 py-3.5 text-base font-semibold text-white rounded-xl bg-gradient-to-r from-primary to-primary-dark hover:from-primary-light hover:to-primary shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all duration-300 text-center"
+        >
+          {brand.finalCta.ctaPrimary}
+        </a>
+        <a
+          href="/templates"
+          class="w-full sm:w-auto px-8 py-3.5 text-base font-medium text-gray-300 hover:text-white rounded-xl border border-white/10 hover:border-white/20 hover:bg-white/5 transition-all duration-300 text-center"
+        >
+          {brand.finalCta.ctaSecondary}
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
