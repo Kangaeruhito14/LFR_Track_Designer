@@ -1,0 +1,165 @@
+---
+/**
+ * Admin Dashboard — Content moderation, user management, analytics
+ * Protected route — requires admin role
+ */
+import AppLayout from '../../layouts/AppLayout.astro';
+---
+
+<AppLayout title="Admin Dashboard">
+  <div class="p-6 lg:p-8">
+    <!-- Admin Guard -->
+    <div id="admin-guard" class="hidden py-16 text-center">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-red-500/10 flex items-center justify-center">
+        <svg class="w-8 h-8 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+        </svg>
+      </div>
+      <h2 class="text-lg font-bold text-white mb-2">Access Denied</h2>
+      <p class="text-sm text-gray-400">You don't have admin privileges.</p>
+    </div>
+
+    <!-- Admin Content -->
+    <div id="admin-content" class="hidden">
+      <div class="flex items-center justify-between mb-8">
+        <div>
+          <h1 class="text-2xl font-bold text-white">Admin Dashboard</h1>
+          <p class="text-sm text-gray-400 mt-1">Platform management and analytics</p>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="p-5 rounded-2xl border border-white/5 bg-white/[0.02]">
+          <p class="text-[10px] font-medium text-gray-500 uppercase">Total Users</p>
+          <p id="stat-users" class="text-2xl font-bold text-white mt-1">—</p>
+        </div>
+        <div class="p-5 rounded-2xl border border-white/5 bg-white/[0.02]">
+          <p class="text-[10px] font-medium text-gray-500 uppercase">Total Projects</p>
+          <p id="stat-projects" class="text-2xl font-bold text-white mt-1">—</p>
+        </div>
+        <div class="p-5 rounded-2xl border border-white/5 bg-white/[0.02]">
+          <p class="text-[10px] font-medium text-gray-500 uppercase">Published Designs</p>
+          <p id="stat-published" class="text-2xl font-bold text-white mt-1">—</p>
+        </div>
+        <div class="p-5 rounded-2xl border border-white/5 bg-white/[0.02]">
+          <p class="text-[10px] font-medium text-gray-500 uppercase">Contact Messages</p>
+          <p id="stat-messages" class="text-2xl font-bold text-white mt-1">—</p>
+        </div>
+      </div>
+
+      <!-- Recent Contact Messages -->
+      <div class="mb-8">
+        <h2 class="text-lg font-semibold text-white mb-4">Recent Contact Messages</h2>
+        <div id="messages-list" class="space-y-3">
+          <div class="p-4 rounded-2xl border border-white/5 bg-white/[0.02] animate-pulse">
+            <div class="h-4 w-1/3 bg-white/5 rounded mb-2"></div>
+            <div class="h-3 w-2/3 bg-white/5 rounded"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Reports -->
+      <div>
+        <h2 class="text-lg font-semibold text-white mb-4">Content Reports</h2>
+        <div id="reports-list" class="space-y-3">
+          <p class="text-xs text-gray-500 py-4">No reports to review.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</AppLayout>
+
+<script>
+  import { supabase } from '../../lib/supabase';
+
+  async function loadAdmin() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { window.location.href = '/login'; return; }
+
+    // Check admin role
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single();
+
+    const guard = document.getElementById('admin-guard');
+    const content = document.getElementById('admin-content');
+
+    if (!profile || profile.role !== 'admin') {
+      guard?.classList.remove('hidden');
+      return;
+    }
+
+    content?.classList.remove('hidden');
+
+    // Load stats
+    const [usersRes, projectsRes, publishedRes, messagesRes] = await Promise.all([
+      supabase.from('profiles').select('id', { count: 'exact', head: true }),
+      supabase.from('projects').select('id', { count: 'exact', head: true }),
+      supabase.from('public_designs').select('id', { count: 'exact', head: true }),
+      supabase.from('contact_messages').select('id', { count: 'exact', head: true }),
+    ]);
+
+    const setStatText = (id: string, value: number | null) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(value ?? 0);
+    };
+
+    setStatText('stat-users', usersRes.count);
+    setStatText('stat-projects', projectsRes.count);
+    setStatText('stat-published', publishedRes.count);
+    setStatText('stat-messages', messagesRes.count);
+
+    // Load recent messages
+    const { data: messages } = await supabase
+      .from('contact_messages')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(10);
+
+    const list = document.getElementById('messages-list');
+    if (list && messages && messages.length > 0) {
+      list.innerHTML = messages.map((m: any) => `
+        <div class="p-4 rounded-2xl border border-white/5 bg-white/[0.02] hover:border-white/10 transition-all">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-white">${m.name}</span>
+              <span class="text-[10px] text-gray-600">${m.email}</span>
+            </div>
+            <span class="text-[10px] text-gray-600">${new Date(m.created_at).toLocaleDateString()}</span>
+          </div>
+          ${m.subject ? `<p class="text-xs text-emerald-400 mb-1">${m.subject}</p>` : ''}
+          <p class="text-xs text-gray-400 line-clamp-2">${m.message}</p>
+          <span class="inline-block mt-2 px-2 py-0.5 rounded-full text-[9px] font-medium bg-white/5 text-gray-500">${m.category || 'general'}</span>
+        </div>
+      `).join('');
+    } else if (list) {
+      list.innerHTML = '<p class="text-xs text-gray-500 py-4">No messages yet.</p>';
+    }
+
+    // Load reports
+    const { data: reports } = await supabase
+      .from('reports')
+      .select('*')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .limit(10);
+
+    const reportsList = document.getElementById('reports-list');
+    if (reportsList && reports && reports.length > 0) {
+      reportsList.innerHTML = reports.map((r: any) => `
+        <div class="p-4 rounded-2xl border border-yellow-500/10 bg-yellow-500/[0.02]">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-medium text-yellow-400">${r.reason}</span>
+            <span class="text-[10px] text-gray-600">${new Date(r.created_at).toLocaleDateString()}</span>
+          </div>
+          <p class="text-xs text-gray-400">${r.description || 'No details provided'}</p>
+        </div>
+      `).join('');
+    }
+  }
+
+  loadAdmin();
+</script>
