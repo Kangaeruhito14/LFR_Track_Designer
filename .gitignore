@@ -36,3 +36,4 @@ supabase/.temp/
 # Generated
 .vercel/
 .netlify/
+public/favicon.ico
