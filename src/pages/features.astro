@@ -1,0 +1,117 @@
+---
+/**
+ * Features page — Detailed feature showcase
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { brand } from '../config/brand';
+
+const featureSections = [
+  {
+    category: 'Drawing & Design',
+    features: [
+      { title: 'Pen Tool', description: 'Click to create line segments, click-drag for Bézier handles. Smooth, corner, and symmetric node types.', icon: '✏️' },
+      { title: 'Node Editor', description: 'Move, add, delete nodes. Split and join paths. Convert between line and curve segments.', icon: '⭕' },
+      { title: 'Shape Tools', description: 'Rectangle, circle, polygon, and freehand drawing tools for any design element.', icon: '🔷' },
+      { title: 'Path Operations', description: 'Union, subtract, intersect, and merge paths for complex track geometries.', icon: '🔀' },
+    ]
+  },
+  {
+    category: 'Track Components',
+    features: [
+      { title: 'Smart Components', description: 'Spirals with configurable turns and radius. S-curves with adjustable amplitude. Junctions with branch angles.', icon: '🌀' },
+      { title: 'Challenge Elements', description: 'Bridges, ramps, obstacle zones, checkpoints, tunnels, gates, and restricted zones.', icon: '🏗️' },
+      { title: 'Junction System', description: 'T-junctions, Y-junctions, X-crossings, splits, merges, branches, and dead ends.', icon: '🔀' },
+      { title: 'Start & Finish', description: 'Configurable start and finish zones with proper directional markers and dimensions.', icon: '🏁' },
+    ]
+  },
+  {
+    category: 'Precision & Measurement',
+    features: [
+      { title: 'Real-World Dimensions', description: 'Design in mm, cm, meters, or inches. Set exact arena size, track width, and component dimensions.', icon: '📏' },
+      { title: 'Scale System', description: 'Work at actual scale (6m × 6m), scaled models (1:10), or printable designs (1:5).', icon: '🔍' },
+      { title: 'Smart Grid & Snapping', description: 'Configurable grid sizes from 1mm to 1m. Snap to grid, points, paths, intersections, and angles.', icon: '📐' },
+      { title: 'Smart Guides', description: 'Automatic alignment guides show center, edge, spacing, perpendicular, and parallel relationships.', icon: '📎' },
+    ]
+  },
+  {
+    category: 'Export & Output',
+    features: [
+      { title: 'SVG Export', description: 'Fully editable vector output that preserves all path data and can be imported into any vector editor.', icon: '📄' },
+      { title: 'PNG Export', description: 'High-resolution raster output at 1x, 2x, 4x, or 8x resolution for presentations and documentation.', icon: '🖼️' },
+      { title: 'PDF Export', description: 'Print-ready PDFs with crop marks, dimensions, engineering labels, and tiled pages.', icon: '📋' },
+      { title: 'JSON Export', description: 'Machine-readable structured track data for simulation platforms and custom processing.', icon: '💾' },
+    ]
+  },
+  {
+    category: 'Project Management',
+    features: [
+      { title: 'Autosave', description: 'Never lose work. Debounced saves with visual status indicator and offline change retention.', icon: '💾' },
+      { title: 'Version History', description: 'Automatic snapshots let you view, compare, and restore previous versions of any design.', icon: '📚' },
+      { title: 'Folders & Organization', description: 'Organize designs into folders and projects. Search, sort, and filter by any attribute.', icon: '📁' },
+      { title: 'Layers System', description: 'Full layer panel with add, rename, reorder, hide, lock, and opacity controls.', icon: '📑' },
+    ]
+  },
+  {
+    category: 'Track Intelligence',
+    features: [
+      { title: 'Track Validation', description: 'Detect disconnected paths, missing start/finish, tight radii, and out-of-bounds geometry.', icon: '✅' },
+      { title: 'Complexity Score', description: 'Automatic scoring based on sharp turns, junctions, gaps, loops, and obstacles.', icon: '📊' },
+      { title: 'Design Insights', description: 'Real-time analysis showing turn count, minimum radius, segment types, and track statistics.', icon: '🔬' },
+      { title: 'Track Inspector', description: 'Select any segment to see type, length, radius, angle, and width with direct editing.', icon: '🔍' },
+    ]
+  },
+];
+---
+
+<BaseLayout
+  title="Features"
+  description="Explore TrackForge's professional track design tools — Bézier paths, smart components, real-world dimensions, and advanced export."
+>
+  <!-- Hero -->
+  <section class="pt-16 pb-12 lg:pt-24 lg:pb-16 border-b border-white/5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <p class="text-sm font-medium text-primary uppercase tracking-widest mb-4">Features</p>
+      <h1 class="text-4xl lg:text-5xl font-bold text-white mb-6">
+        Professional Tools for<br/>
+        <span class="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Robotics Track Design</span>
+      </h1>
+      <p class="text-lg text-gray-400 max-w-2xl mx-auto mb-8">
+        Everything you need to create precise, competition-ready track layouts — from quick sketches to detailed engineering designs.
+      </p>
+      <a href="/signup" class="inline-flex px-8 py-3.5 text-base font-semibold text-white rounded-xl bg-gradient-to-r from-primary to-primary-dark hover:from-primary-light hover:to-primary shadow-lg shadow-primary/25 transition-all duration-300">
+        Start Designing Free
+      </a>
+    </div>
+  </section>
+
+  <!-- Feature Sections -->
+  {featureSections.map((section, sectionIdx) => (
+    <section class:list={['py-16 lg:py-20', sectionIdx % 2 === 0 ? '' : 'bg-white/[0.01]']}>
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12">
+          <p class="text-sm font-medium text-primary uppercase tracking-widest mb-2">{section.category}</p>
+        </div>
+        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {section.features.map((feature) => (
+            <div class="p-6 rounded-2xl border border-white/5 bg-white/[0.02] hover:border-primary/20 transition-all duration-300 group">
+              <div class="text-2xl mb-3">{feature.icon}</div>
+              <h3 class="text-base font-semibold text-white mb-2">{feature.title}</h3>
+              <p class="text-sm text-gray-400 leading-relaxed">{feature.description}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <!-- CTA -->
+  <section class="py-20 border-t border-white/5">
+    <div class="max-w-3xl mx-auto px-4 text-center">
+      <h2 class="text-3xl font-bold text-white mb-4">Ready to start designing?</h2>
+      <p class="text-gray-400 mb-8">Create your free account and build your first track in minutes.</p>
+      <a href="/signup" class="inline-flex px-8 py-3.5 text-base font-semibold text-white rounded-xl bg-gradient-to-r from-primary to-primary-dark shadow-lg shadow-primary/25 transition-all">
+        Start Designing Free
+      </a>
+    </div>
+  </section>
+</BaseLayout>
