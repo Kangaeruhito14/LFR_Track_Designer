@@ -311,3 +311,41 @@ export async function createGap(
 
   return group;
 }
+
+/**
+ * Creates a bridge/overpass indicator
+ */
+export async function createBridge(
+  x: number, y: number,
+  config: Partial<TrackComponentConfig> = {}
+) {
+  const fabric = await import('fabric');
+  const length = 40;
+
+  const line1 = new fabric.Line([0, 0, 0, length], {
+    stroke: '#3b82f6', strokeWidth: 4,
+  });
+  const line2 = new fabric.Line([40, 0, 40, length], {
+    stroke: '#3b82f6', strokeWidth: 4,
+  });
+  const centerLine = new fabric.Line([0, length/2, 40, length/2], {
+    stroke: '#3b82f6', strokeWidth: 2, strokeDashArray: [4, 4],
+  });
+
+  const text = new fabric.Text('BRIDGE', {
+    left: 20, top: length/2 - 12,
+    fontSize: 8,
+    fontFamily: 'Inter, sans-serif',
+    fontWeight: 'bold',
+    fill: '#3b82f6',
+    originX: 'center',
+  });
+
+  const group = new fabric.Group([line1, line2, centerLine, text], {
+    left: x - 20, top: y - length / 2,
+    name: 'Bridge / Overpass',
+    data: { type: 'bridge' },
+  } as any);
+
+  return group;
+}

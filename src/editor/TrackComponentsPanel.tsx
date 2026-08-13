@@ -5,7 +5,7 @@
 import React, { useState, useCallback } from 'react';
 import {
   createStraight, createArc, createSCurve, createUTurn,
-  createJunction, createStartFinish, createCheckpoint, createGap,
+  createJunction, createStartFinish, createCheckpoint, createGap, createBridge,
 } from './components';
 
 interface ComponentDef {
@@ -61,6 +61,9 @@ const TRACK_COMPONENTS: ComponentDef[] = [
   { id: 'gap', name: 'Gap', icon: '⫻', category: 'Obstacles',
     description: 'Track gap section',
     factory: (c, x, y) => createGap(x, y, 40) },
+  { id: 'bridge', name: 'Bridge / Overpass', icon: '🌉', category: 'Obstacles',
+    description: 'Overpass bridge section',
+    factory: (c, x, y) => createBridge(x, y, c) },
 ];
 
 const CATEGORIES = ['Paths', 'Junctions', 'Markers', 'Obstacles'];

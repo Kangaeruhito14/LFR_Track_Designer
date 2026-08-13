@@ -14,6 +14,7 @@
  */
 import React, { useEffect, useRef, useCallback, useState } from 'react';
 import { useEditorStore, type Tool } from './store';
+import { enableNodeEditMode, disableNodeEditMode } from './bezier';
 
 // ── Constants ─────────────────────────────────────
 const TOOLS: { id: Tool; label: string; shortcut: string; icon: string }[] = [
@@ -45,6 +46,7 @@ export default function TrackEditor() {
   const containerRef = useRef<HTMLDivElement>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isLoadingRef = useRef(false);
+  const editingPathRef = useRef<any>(null);
 
   const {
     project, ui, history,
@@ -105,6 +107,26 @@ export default function TrackEditor() {
         setZoom(zoom);
         opt.e.preventDefault();
         opt.e.stopPropagation();
+      });
+
+      // Double click to edit path nodes
+      canvas.on('mouse:dblclick', (opt: any) => {
+        const target = opt.target;
+        if (target && target.type === 'path') {
+          editingPathRef.current = target;
+          enableNodeEditMode(target as any, canvas);
+        }
+      });
+
+      // Click outside to exit path edit mode
+      canvas.on('mouse:down', (opt: any) => {
+        if (editingPathRef.current) {
+          const target = opt.target;
+          if (!target || target.data?.isNode !== true) {
+            disableNodeEditMode(editingPathRef.current, canvas);
+            editingPathRef.current = null;
+          }
+        }
       });
 
       // Resize handler

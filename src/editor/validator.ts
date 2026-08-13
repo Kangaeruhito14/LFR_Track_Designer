@@ -112,6 +112,46 @@ export function validateTrack(canvasJSON: any, config: {
         objectIndex: idx,
       });
     }
+
+    // Basic Collision Detection (Bounding Box Overlap)
+    // We only check segments against other segments that are not immediately adjacent
+    const isPathSegment = ['straight', 'arc', 's-curve', 'u-turn', 'junction'].includes(data.type);
+    if (isPathSegment) {
+      const width = obj.width || 0;
+      const height = obj.height || 0;
+      
+      // Look ahead to check for overlaps, skipping the immediate next segment (idx + 1)
+      // to avoid false positives for connected pieces.
+      for (let j = idx + 2; j < objects.length; j++) {
+        const objB = objects[j];
+        const isPathB = ['straight', 'arc', 's-curve', 'u-turn', 'junction'].includes(objB.data?.type);
+        
+        if (isPathB) {
+          const leftB = objB.left || 0;
+          const topB = objB.top || 0;
+          const widthB = objB.width || 0;
+          const heightB = objB.height || 0;
+          
+          // Simple AABB collision check
+          if (
+            left < leftB + widthB &&
+            left + width > leftB &&
+            top < topB + heightB &&
+            top + height > topB
+          ) {
+            // Check if there's a bridge involved
+            if (obj.data?.type !== 'bridge' && objB.data?.type !== 'bridge') {
+              errors.push({
+                type: 'error',
+                code: 'PATH_COLLISION',
+                message: `Track segment "${obj.name || `Object ${idx+1}`}" overlaps with "${objB.name || `Object ${j+1}`}"`,
+                objectIndex: idx,
+              });
+            }
+          }
+        }
+      }
+    }
   });
 
   // Global checks
