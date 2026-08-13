@@ -15,8 +15,18 @@
   <a href="#getting-started">Getting Started</a> •
   <a href="#project-structure">Project Structure</a> •
   <a href="#database">Database</a> •
-  <a href="#architecture">Architecture</a> •
+  <a href="#api-routes">API Routes</a> •
+  <a href="#editor-architecture">Editor</a> •
   <a href="#roadmap">Roadmap</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Astro-7.0-purple?logo=astro" alt="Astro" />
+  <img src="https://img.shields.io/badge/React-19-blue?logo=react" alt="React" />
+  <img src="https://img.shields.io/badge/Supabase-Auth%20%2B%20DB-green?logo=supabase" alt="Supabase" />
+  <img src="https://img.shields.io/badge/Fabric.js-6.0-orange" alt="Fabric.js" />
+  <img src="https://img.shields.io/badge/Tailwind-4.0-cyan?logo=tailwindcss" alt="Tailwind" />
+  <img src="https://img.shields.io/badge/TypeScript-100%25-blue?logo=typescript" alt="TypeScript" />
 </p>
 
 ---
@@ -28,86 +38,137 @@ TrackForge is a **production-grade SaaS platform** for designing robotics compet
 Unlike generic drawing tools, TrackForge understands **what a track is**: paths with real-world dimensions, junctions, obstacles, checkpoints, and competition-specific elements. It's designed for:
 
 - 🤖 **Individual robotics enthusiasts**
-- 🎓 **University & school robotics clubs**
-- 🏆 **Competition organizers**
-- 📚 **STEM educators**
-- 🔬 **Research labs**
+- 🎓 **University robotics clubs & school teams**
+- 🏆 **Competition organizers & judges**
+- 📚 **STEM education programs**
+- 🔬 **Research labs & professional teams**
+- 🎯 **LFR manufacturers & trainers**
+
+---
 
 ## ✨ Features
 
-### Core Editor
-- **Fabric.js Canvas** — High-performance 2D canvas with zoom, pan, and infinite canvas
-- **Drawing Tools** — Select, Pen (Bézier), Line, Arc, Rectangle, Circle, Text, Measure, Eraser
-- **Node Editor** — Move, add, delete path nodes. Smooth/corner/symmetric handles
-- **Keyboard Shortcuts** — Full shortcut system (V, H, P, L, A, T, M, Ctrl+Z, Ctrl+S, etc.)
-- **Properties Panel** — Edit position, size, rotation, stroke, fill for any object
-- **Layers Panel** — Manage object stacking order
+### 🌐 Public Website (10 pages)
+| Page | Description |
+|------|-------------|
+| **Homepage** | Hero, feature showcase, pricing, FAQ, CTA sections |
+| **Features** | 6 categories × 4 features = 24 detailed feature cards |
+| **Pricing** | 4-tier comparison (Free / Basic $9 / Pro $29 / Team $49) |
+| **Templates** | Public template gallery with difficulty badges |
+| **About** | Mission, problem/solution, team values, roadmap |
+| **Contact** | Functional form → Supabase + server API |
+| **FAQ** | 5 categories with collapsible items |
+| **Terms** | Full Terms of Service |
+| **Privacy** | Full Privacy Policy |
+| **404** | Custom robotics-themed error page |
 
-### Track Intelligence
-- **Real-World Dimensions** — mm, cm, meters, inches with exact measurements
-- **Configurable Track Width** — Global or per-segment track line width
-- **Grid & Snapping** — Configurable grid with snap-to-grid and snap-to-point
-- **Smart Guides** — Alignment guides for center, edge, and spacing
-- **Track Components** — Spirals, S-curves, junctions, gaps, bridges, checkpoints (roadmap)
+### 🖥️ App Dashboard (6 pages)
+| Page | Description |
+|------|-------------|
+| **Dashboard** | Stats cards, quick actions, recent projects grid |
+| **Projects** | Search, filter by status, sort, card grid, favorites |
+| **Templates** | Category tabs, one-click project creation |
+| **Community** | Search, sort (likes/uses/newest), designer attribution |
+| **Settings** | Profile editing, display name, theme, danger zone |
+| **History** | Version timeline with restore functionality |
 
-### Project Management
-- **Autosave** — Debounced saves with visual status (Saved/Saving/Unsaved/Offline)
-- **Version History** — Automatic design snapshots (database-ready)
-- **Folders** — Organize designs in nested folder hierarchy
-- **Search & Filter** — Find projects by name, status, date
-- **Favorites** — Star important projects
+### ✏️ Track Editor (Fabric.js + React + Zustand)
+- **10 Drawing Tools**: Select, Hand/Pan, Pen, Line, Arc, Rectangle, Circle, Text, Measure, Eraser
+- **Properties Panel**: Live position/size/rotation/stroke/fill editing
+- **Layers Panel**: Object reordering, selection, visibility toggle
+- **Track Components Panel**: 13 pre-built robotics elements in 4 categories
+- **Command Palette**: Ctrl+K with 40+ commands across 8 categories
+- **Undo/Redo**: 50-state history stack with Zustand
+- **Smart Zoom**: Mouse wheel zoom (0.1x–8x) centered on cursor
+- **Grid System**: Configurable grid with snap, rulers, and unit conversion
+- **Autosave**: 2-second debounce to Supabase
+- **Keyboard Shortcuts**: 25+ shortcuts for all operations
 
-### Export
-- **PNG Export** — High-resolution raster at 1x–8x resolution
-- **SVG Export** — Editable vector output (roadmap)
-- **PDF Export** — Print-ready with crop marks and dimensions (roadmap)
-- **JSON Export** — Structured track data for simulation (roadmap)
+### 🧩 Smart Track Components
+| Component | Description |
+|-----------|-------------|
+| Straight | Horizontal/vertical/angled line segments |
+| Arc | 90°/180° curved sections |
+| S-Curve | Smooth serpentine sections |
+| U-Turn | Half-circle turns (left/right) |
+| T-Junction | T-shaped intersections |
+| Y-Junction | Fork/branch sections |
+| X-Crossing | Four-way crossings |
+| Start Zone | Green start position marker |
+| Finish Zone | Red finish line marker |
+| Checkpoint | Mid-track checkpoint markers |
+| Gap | Track gap/break sections |
 
-### Authentication & Security
-- **Email/Password** — Standard credential auth with email verification
-- **Google OAuth** — One-click sign-in via Google
-- **PKCE Flow** — Secure authentication using Proof Key for Code Exchange
-- **Row Level Security** — All database tables protected with Supabase RLS policies
-- **Secure Sessions** — Auto-refresh tokens with persistent sessions
+### 📦 Canvas Operations
+- Copy/Paste, Duplicate, Delete, Select All
+- Group/Ungroup objects
+- Lock/Unlock movement
+- Show/Hide toggle
+- Flip Horizontal/Vertical
+- Rotate by degrees
+- Z-ordering (Bring to Front/Back, Forward/Backward)
+- 6-direction Alignment (Left, Center, Right, Top, Middle, Bottom)
+- Horizontal/Vertical distribution
 
-### SaaS Features
-- **4 Pricing Tiers** — Free, Basic ($9), Pro ($29), Team ($49)
-- **Subscription Management** — Stripe integration architecture (roadmap)
-- **Community Gallery** — Browse and share public track designs
-- **Template Marketplace** — Start from pre-built competition layouts
-- **Contact System** — Functional contact form stored in database
+### 📤 Export System
+| Format | Features |
+|--------|----------|
+| **PNG** | 1x, 2x, 4x resolution multiplier |
+| **SVG** | Editable vector with viewBox |
+| **JSON** | `.trackforge.json` with metadata, re-importable |
+| **PDF** | Via browser print dialog with layout |
 
-### SEO & Web
-- **Full SEO** — Title tags, meta descriptions, Open Graph, Twitter Cards
-- **Structured Data** — JSON-LD schema for WebApplication
-- **Sitemap** — Auto-generated XML sitemap (excludes app/auth routes)
-- **Responsive** — Mobile-first design across all pages
-- **Dark Mode** — Full dark theme with light mode toggle
-- **Accessibility** — Focus visible, reduced motion, semantic HTML, ARIA labels
+### 🔐 Authentication
+- Email/password with verification
+- Google OAuth one-click sign-in
+- Forgot password → email reset → callback → reset page
+- PKCE auth flow
+- Client-side auth guard utilities
+
+### 🔒 Track Validation
+- Missing start/finish marker detection
+- Out-of-bounds object warnings
+- Minimum turn radius violations
+- Complexity scoring (0–100)
+
+### 💳 Stripe Integration (Architecture Ready)
+- Checkout session creation API
+- Webhook handler (subscription lifecycle)
+- Plan lookup from Supabase
+- Graceful degradation when unconfigured
+
+### 🔔 Notifications
+- React notification bell with dropdown
+- Unread count badge
+- Mark as read / Mark all read
+- Time-ago formatting
+
+---
 
 ## 🛠️ Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
-| **Framework** | [Astro 7](https://astro.build) — Static + SSR hybrid |
-| **UI Library** | [React 19](https://react.dev) — Interactive editor components |
-| **Styling** | [Tailwind CSS 4](https://tailwindcss.com) — Utility-first CSS via Vite plugin |
-| **Canvas Engine** | [Fabric.js 6](http://fabricjs.com) — 2D canvas with object model |
-| **Database** | [Supabase](https://supabase.com) — PostgreSQL with RLS, Auth, Storage |
-| **State** | [Zustand](https://zustand-demo.pmnd.rs) — Lightweight React state management |
-| **Auth** | Supabase Auth — Email, Google OAuth, PKCE flow |
-| **Payments** | Stripe — Subscriptions, checkout, webhooks (planned) |
-| **Deployment** | Node.js standalone — Adaptable to Vercel, Railway, etc. |
+| **Framework** | [Astro 7](https://astro.build) (Static + SSR hybrid) |
+| **UI Library** | [React 19](https://react.dev) |
+| **Styling** | [Tailwind CSS 4](https://tailwindcss.com) (Vite plugin) |
+| **Canvas** | [Fabric.js 6](http://fabricjs.com) |
+| **State** | [Zustand](https://zustand.docs.pmnd.rs) |
+| **Database** | [Supabase](https://supabase.com) (PostgreSQL + Auth + RLS) |
+| **Payments** | [Stripe](https://stripe.com) (Checkout + Webhooks) |
+| **Deployment** | Node.js adapter (standalone) |
+| **Language** | TypeScript (100%) |
+
+---
 
 ## 🚀 Getting Started
 
 ### Prerequisites
+- Node.js 18+
+- npm or pnpm
+- A [Supabase](https://supabase.com) project
 
-- **Node.js** ≥ 22.12.0
-- **npm** ≥ 10.x
-- **Supabase** project (or use existing credentials)
-
-### Installation
+### Setup
 
 ```bash
 # Clone the repository
@@ -117,181 +178,222 @@ cd LFR_Track_Designer
 # Install dependencies
 npm install
 
-# Create environment file
+# Copy environment variables
 cp .env.example .env
-# Edit .env with your Supabase keys
+
+# Configure your .env with Supabase credentials:
+# PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+# PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+# SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
 # Start development server
 npm run dev
 ```
 
-### Environment Variables
+### Build
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `PUBLIC_SUPABASE_URL` | ✅ | Supabase project URL |
-| `PUBLIC_SUPABASE_ANON_KEY` | ✅ | Supabase anon/publishable key |
-| `SUPABASE_SERVICE_ROLE_KEY` | ✅ | Supabase service role key (never expose to frontend) |
-| `PUBLIC_STRIPE_PUBLISHABLE_KEY` | ❌ | Stripe publishable key |
-| `STRIPE_SECRET_KEY` | ❌ | Stripe secret key |
-| `STRIPE_WEBHOOK_SECRET` | ❌ | Stripe webhook signing secret |
+```bash
+npm run build
+node dist/server/entry.mjs
+```
+
+---
 
 ## 📁 Project Structure
 
 ```
 src/
-├── components/           # Reusable Astro components
-│   ├── Navbar.astro      # Glassmorphic navigation bar
-│   └── Footer.astro      # Multi-column footer
+├── components/           # Shared UI components
+│   ├── Navbar.astro        # Glassmorphic navigation
+│   ├── Footer.astro        # Multi-column footer
+│   └── NotificationBell.tsx # React notification dropdown
 ├── config/
-│   └── brand.ts          # Centralized brand config (colors, nav, plans)
-├── editor/
-│   └── TrackEditor.tsx   # Core Fabric.js React editor
+│   └── brand.ts            # Brand configuration system
+├── editor/               # Track editor modules (9 files)
+│   ├── TrackEditor.tsx     # Main Fabric.js editor (~600 LOC)
+│   ├── store.ts            # Zustand state management
+│   ├── components.ts       # Smart track component builders
+│   ├── operations.ts       # Copy/paste/group/align/distribute
+│   ├── CommandPalette.tsx  # Ctrl+K command search
+│   ├── TrackComponentsPanel.tsx # Drag-drop components sidebar
+│   ├── export.ts           # PNG/SVG/JSON/PDF export
+│   ├── validator.ts        # Track validation engine
+│   ├── grid.ts             # Grid/ruler/snap/unit system
+│   └── shortcuts.ts        # Keyboard shortcuts reference
 ├── layouts/
-│   ├── BaseLayout.astro  # Public page layout (SEO, nav, footer)
-│   └── AppLayout.astro   # Authenticated app layout (sidebar)
+│   ├── BaseLayout.astro    # Public page layout
+│   └── AppLayout.astro     # Dashboard sidebar layout
 ├── lib/
-│   └── supabase.ts       # Supabase browser client
+│   ├── supabase.ts         # Browser Supabase client
+│   ├── supabase-server.ts  # Admin Supabase client
+│   └── auth.ts             # Auth guard utilities
 ├── pages/
-│   ├── index.astro       # Homepage (hero, features, pricing, FAQ)
-│   ├── features.astro    # Feature showcase
-│   ├── pricing.astro     # Plan comparison
-│   ├── templates.astro   # Public template gallery
-│   ├── about.astro       # Mission & values
-│   ├── contact.astro     # Contact form (Supabase-backed)
-│   ├── faq.astro         # Categorized FAQ
-│   ├── terms.astro       # Terms of Service
-│   ├── privacy.astro     # Privacy Policy
-│   ├── login.astro       # Authentication
-│   ├── signup.astro      # Registration
+│   ├── index.astro         # Homepage
+│   ├── about.astro         # About page
+│   ├── features.astro      # Features page
+│   ├── pricing.astro       # Pricing page
+│   ├── templates.astro     # Public templates
+│   ├── contact.astro       # Contact form
+│   ├── faq.astro           # FAQ page
+│   ├── terms.astro         # Terms of Service
+│   ├── privacy.astro       # Privacy Policy
+│   ├── login.astro         # Login with Google OAuth
+│   ├── signup.astro        # Registration
 │   ├── forgot-password.astro
-│   ├── 404.astro         # Custom error page
-│   ├── auth/
-│   │   └── callback.astro # OAuth redirect handler
-│   └── app/
-│       ├── index.astro   # Dashboard
-│       ├── projects.astro # Project management
-│       ├── templates.astro # Template browser
-│       ├── community.astro # Public designs gallery
-│       ├── settings.astro  # Profile & preferences
-│       └── editor/
-│           └── [...slug].astro # Canvas editor (SSR)
-└── styles/
-    └── global.css        # Design tokens, animations, themes
+│   ├── reset-password.astro
+│   ├── 404.astro           # Custom error page
+│   ├── auth/callback.astro # OAuth callback handler
+│   ├── app/                # Dashboard (6 pages)
+│   │   ├── index.astro       # Dashboard
+│   │   ├── projects.astro    # Projects grid
+│   │   ├── templates.astro   # Template gallery
+│   │   ├── community.astro   # Community designs
+│   │   ├── settings.astro    # User settings
+│   │   ├── history.astro     # Version history
+│   │   └── editor/[...slug].astro  # SSR editor
+│   └── api/                # Server API routes
+│       ├── contact.ts        # Contact form handler
+│       ├── projects.ts       # Duplicate & publish
+│       └── stripe/
+│           ├── checkout.ts   # Checkout sessions
+│           └── webhook.ts    # Subscription lifecycle
+└── middleware.ts           # SSR route protection
 ```
+
+---
 
 ## 🗄️ Database
 
-### Tables (19 total)
+### 19 Tables with Row Level Security
 
-| Table | Purpose |
-|-------|---------|
-| `profiles` | User profiles (auto-created on signup) |
-| `workspaces` | Team workspaces |
-| `workspace_members` | Workspace membership & roles |
-| `folders` | Project folder hierarchy |
-| `projects` | Track design projects |
-| `project_versions` | Design version history |
-| `template_categories` | Template organization |
-| `templates` | Pre-built track layouts |
-| `project_shares` | Sharing with permission control |
-| `public_designs` | Community-published tracks |
-| `likes` | Community design likes |
-| `reports` | Content reports & moderation |
-| `plans` | SaaS subscription plans |
-| `subscriptions` | User subscriptions |
-| `notifications` | In-app notifications |
-| `contact_messages` | Contact form submissions |
-| `audit_logs` | Security audit trail |
-| `feature_flags` | Feature toggle system |
-| `assets` | Uploaded file metadata |
+| Table | Purpose | RLS |
+|-------|---------|-----|
+| `profiles` | User profiles (auto-created) | ✅ |
+| `workspaces` | Team workspaces | ✅ |
+| `workspace_members` | Workspace roles | ✅ |
+| `folders` | Project folder hierarchy | ✅ |
+| `projects` | Track designs (JSON + metadata) | ✅ |
+| `project_versions` | Design version history | ✅ |
+| `template_categories` | 4 categories | ✅ |
+| `templates` | 6 starter templates | ✅ |
+| `project_shares` | Sharing permissions | ✅ |
+| `public_designs` | Community gallery | ✅ |
+| `likes` | Design likes | ✅ |
+| `reports` | Content moderation | ✅ |
+| `plans` | 4 pricing tiers | ✅ |
+| `subscriptions` | User subscriptions | ✅ |
+| `notifications` | In-app notifications | ✅ |
+| `contact_messages` | Contact form data | ✅ |
+| `audit_logs` | Security audit trail | ✅ |
+| `feature_flags` | Feature toggles | ✅ |
+| `assets` | File metadata | ✅ |
 
-### Security
+### Seeded Data
+- **4 template categories**: Beginner, Intermediate, Advanced, Competition
+- **6 starter templates**: Simple Loop → Competition Standard
+- **4 pricing plans**: Free ($0), Basic ($9), Pro ($29), Team ($49)
 
-- **Row Level Security (RLS)** enabled on all 19 tables
-- Users can only CRUD their own data
-- Public reads for published templates, plans, and community designs
-- Service role key required for admin operations
+---
 
-## 🏗️ Architecture
+## 🔌 API Routes
+
+| Method | Route | Purpose |
+|--------|-------|---------|
+| `POST` | `/api/contact` | Contact form submission |
+| `POST` | `/api/projects` | Duplicate & publish projects |
+| `POST` | `/api/stripe/checkout` | Create checkout sessions |
+| `POST` | `/api/stripe/webhook` | Subscription lifecycle events |
+
+---
+
+## ✏️ Editor Architecture
 
 ```
-┌─────────────┐    ┌──────────────┐    ┌───────────────┐
-│   Browser    │───▶│  Astro SSR   │───▶│   Supabase    │
-│  (React +   │    │  + Static    │    │  (PostgreSQL  │
-│  Fabric.js) │    │   Pages      │    │   + Auth +    │
-│             │    │              │    │   Storage)    │
-└─────────────┘    └──────────────┘    └───────────────┘
-       │                                       │
-       │           ┌──────────────┐            │
-       └──────────▶│   Stripe     │◀───────────┘
-                   │  (Payments)  │
-                   └──────────────┘
+┌─────────────────────────────────────────────────┐
+│ TrackEditor.tsx (Main Component)                │
+│  ├─ Zustand Store (store.ts)                    │
+│  │   ├─ Tool state, zoom, grid toggle           │
+│  │   ├─ Undo/redo history (50 states)           │
+│  │   └─ Project metadata                        │
+│  ├─ Toolbar (10 tools + keyboard shortcuts)     │
+│  ├─ Canvas (Fabric.js 6)                        │
+│  │   ├─ Grid overlay                            │
+│  │   ├─ Zoom (mouse wheel)                      │
+│  │   └─ Object manipulation                     │
+│  ├─ Properties Panel                            │
+│  ├─ Layers Panel                                │
+│  ├─ Track Components Panel                      │
+│  ├─ Command Palette (Ctrl+K)                    │
+│  └─ Status Bar                                  │
+├─────────────────────────────────────────────────┤
+│ Support Modules                                 │
+│  ├─ operations.ts  (copy/paste/group/align)     │
+│  ├─ components.ts  (track element factories)    │
+│  ├─ export.ts      (PNG/SVG/JSON/PDF)           │
+│  ├─ validator.ts   (track validation)           │
+│  ├─ grid.ts        (grid/ruler/snap/units)      │
+│  └─ shortcuts.ts   (keyboard shortcuts ref)     │
+└─────────────────────────────────────────────────┘
 ```
 
-- **Static pages** (homepage, features, pricing, etc.) are pre-rendered at build time
-- **Editor route** is server-rendered (SSR) to support dynamic project IDs
-- **Canvas operations** happen entirely client-side using Fabric.js
-- **Data persistence** uses Supabase real-time API with autosave
-- **Authentication** uses PKCE flow with session persistence
+---
+
+## 📊 Project Stats
+
+| Metric | Count |
+|--------|-------|
+| Total commits | 69 |
+| Source files | 62 |
+| Lines of code | 6,400+ |
+| Pages | 26 |
+| Editor modules | 9 |
+| API routes | 4 |
+| Database tables | 19 |
+| Track components | 13 |
+| Editor commands | 40+ |
+| Keyboard shortcuts | 25+ |
+
+---
 
 ## 🗺️ Roadmap
 
-### ✅ Phase 1 — Foundation (Complete)
-- Astro project setup with React + Tailwind
-- Supabase database schema (19 tables, RLS)
-- Brand configuration & design system
+### ✅ Phase 1: Foundation (Complete)
+- [x] Astro + React + Tailwind + TypeScript setup
+- [x] 19-table database with RLS
+- [x] Full public website (10 pages)
+- [x] Authentication (email + Google OAuth)
+- [x] App dashboard (6 pages)
+- [x] Track editor with Fabric.js
+- [x] Smart track components
+- [x] Export system (PNG/SVG/JSON/PDF)
+- [x] Track validation engine
+- [x] Command palette
+- [x] Version history
+- [x] API routes (contact, projects, Stripe)
 
-### ✅ Phase 2 — Public Website (Complete)
-- Homepage, Features, Pricing, About, Contact, FAQ
-- Terms, Privacy, 404 pages
-- SEO, sitemap, structured data
+### 🔄 Phase 2: Enhancement (In Progress)
+- [ ] Real-time collaborative editing
+- [ ] AI-assisted track generation
+- [ ] Template marketplace
+- [ ] Advanced Bézier path editing
+- [ ] Path node editing with handles
 
-### ✅ Phase 3 — Authentication (Complete)
-- Email/password + Google OAuth
-- Login, Signup, Forgot Password, Callback
-- Profile creation trigger
+### 📋 Phase 3: Production
+- [ ] Stripe payment activation
+- [ ] Admin dashboard
+- [ ] Usage analytics
+- [ ] Content moderation system
+- [ ] Mobile responsive editor
+- [ ] PWA support
 
-### ✅ Phase 4 — Dashboard (Complete)
-- App layout with sidebar navigation
-- Dashboard with stats & quick actions
-- Projects, Templates, Community, Settings pages
-
-### ✅ Phase 5 — Core Editor (Complete)
-- Fabric.js canvas with drawing tools
-- Properties & layers panels
-- Zoom, pan, grid controls
-- Autosave to Supabase
-- PNG export
-
-### 🔄 Phase 6 — Advanced Editor (In Progress)
-- Track-specific smart components
-- Node editing with Bézier handles
-- Path operations (union, subtract)
-- Undo/redo system
-- SVG and PDF export
-
-### 📋 Future Phases
-- Stripe payment integration
-- Version history UI
-- Template creation & publishing
-- Community features (likes, shares)
-- AI-assisted track generation
-- Webots simulation export
-- Real-time collaboration
-- Admin dashboard
+---
 
 ## 📄 License
 
 This project is proprietary. All rights reserved.
 
-## 🤝 Contributing
-
-Contributions are welcome! Please open an issue to discuss what you'd like to change before submitting a PR.
-
 ---
 
 <p align="center">
-  Built with ❤️ for the robotics community<br/>
-  <strong>TrackForge</strong> — Design. Simulate. Compete.
+  Made with 💚 for the robotics community
 </p>
