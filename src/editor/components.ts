@@ -181,7 +181,7 @@ export async function createJunction(
     left: x - half, top: y - half,
     name: `Track ${junctionType.toUpperCase()}-Junction`,
     data: { type: 'junction', junctionType, size },
-  });
+  } as any);
 
   return group;
 }
@@ -235,10 +235,10 @@ export async function createStartFinish(
   }
 
   const group = new fabric.Group(objects, {
-    left: x, top: y,
+    left: x - width / 2, top: y - 20,
     name: `${markerType.charAt(0).toUpperCase() + markerType.slice(1)} Zone`,
     data: { type: 'marker', markerType, width, height },
-  });
+  } as any);
 
   return group;
 }
@@ -254,29 +254,25 @@ export async function createCheckpoint(
   const { strokeColor } = { ...DEFAULT_CONFIG, ...config };
   const fabric = await import('fabric');
 
-  const objects: any[] = [];
-
-  // Checkpoint line
-  objects.push(new fabric.Line([0, 0, 0, width], {
+  const line = new fabric.Line([0, 0, 0, width], {
     stroke: '#F59E0B',
     strokeWidth: 3,
     strokeDashArray: [6, 3],
-  }));
+  });
 
-  // Label
-  objects.push(new fabric.Text(label, {
+  const textObj = new fabric.Text(label, {
     left: 6, top: width / 2 - 6,
     fontSize: 10,
     fontFamily: 'Inter, sans-serif',
     fontWeight: 'bold',
     fill: '#F59E0B',
-  }));
+  });
 
-  const group = new fabric.Group(objects, {
-    left: x, top: y,
+  const group = new fabric.Group([line, textObj], {
+    left: x - width / 2, top: y - 10,
     name: `Checkpoint ${label}`,
     data: { type: 'checkpoint', label, width },
-  });
+  } as any);
 
   return group;
 }
@@ -289,32 +285,29 @@ export async function createGap(
   config: Partial<TrackComponentConfig> = {}
 ) {
   const fabric = await import('fabric');
+  const length = 30;
 
-  const objects: any[] = [];
-
-  // Gap indicator (two dashed lines)
-  objects.push(new fabric.Line([0, 0, 0, 30], {
+  const line1 = new fabric.Line([0, 0, 0, length], {
     stroke: '#EF4444', strokeWidth: 2, strokeDashArray: [4, 2],
-  }));
-  objects.push(new fabric.Line([gapWidth, 0, gapWidth, 30], {
+  });
+  const line2 = new fabric.Line([gapWidth, 0, gapWidth, length], {
     stroke: '#EF4444', strokeWidth: 2, strokeDashArray: [4, 2],
-  }));
+  });
 
-  // Gap label
-  objects.push(new fabric.Text('GAP', {
+  const text = new fabric.Text('GAP', {
     left: gapWidth / 2, top: 12,
     fontSize: 8,
     fontFamily: 'Inter, sans-serif',
     fontWeight: 'bold',
     fill: '#EF4444',
     originX: 'center',
-  }));
+  });
 
-  const group = new fabric.Group(objects, {
-    left: x, top: y,
+  const group = new fabric.Group([line1, line2, text], {
+    left: x, top: y - length / 2,
     name: 'Track Gap',
     data: { type: 'gap', gapWidth },
-  });
+  } as any);
 
   return group;
 }

@@ -101,7 +101,7 @@ export default function TrackEditor() {
         let zoom = canvas.getZoom();
         zoom *= 0.999 ** delta;
         zoom = Math.max(0.1, Math.min(8, zoom));
-        canvas.zoomToPoint({ x: opt.e.offsetX, y: opt.e.offsetY }, zoom);
+        canvas.zoomToPoint(new fabric.Point(opt.e.offsetX, opt.e.offsetY), zoom);
         setZoom(zoom);
         opt.e.preventDefault();
         opt.e.stopPropagation();
