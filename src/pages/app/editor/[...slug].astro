@@ -1,0 +1,33 @@
+---
+/**
+ * Editor page — The main track design canvas.
+ * Uses catch-all route to handle: /app/editor/new, /app/editor/{uuid}
+ * The React component reads the URL to determine which project to load.
+ */
+export const prerender = false;
+
+import TrackEditor from '../../../editor/TrackEditor';
+import '../../../styles/global.css';
+
+const { slug } = Astro.params;
+---
+
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Editor — TrackForge</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://eeuynsauxefgcbbfhyug.supabase.co" />
+  </head>
+  <body class="m-0 p-0 overflow-hidden">
+    <TrackEditor client:only="react" />
+    <script is:inline>
+      if (localStorage.getItem('trackforge-theme') === 'light') {
+        document.documentElement.classList.remove('dark');
+      }
+    </script>
+  </body>
+</html>
