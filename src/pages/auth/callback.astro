@@ -38,14 +38,25 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       return;
     }
 
+    // Check for recovery (password reset) flow
+    const type = hashParams.get('type') || queryParams.get('type');
+
     if (data.session) {
-      window.location.href = '/app';
+      if (type === 'recovery') {
+        window.location.href = '/reset-password';
+      } else {
+        window.location.href = '/app';
+      }
     } else {
       // Wait a moment and try again
       setTimeout(async () => {
         const { data: retryData } = await supabase.auth.getSession();
         if (retryData.session) {
-          window.location.href = '/app';
+          if (type === 'recovery') {
+            window.location.href = '/reset-password';
+          } else {
+            window.location.href = '/app';
+          }
         } else {
           window.location.href = '/login';
         }
