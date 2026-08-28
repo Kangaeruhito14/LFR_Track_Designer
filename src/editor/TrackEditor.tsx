@@ -22,7 +22,9 @@ import KeyboardShortcutsHelp from './KeyboardShortcutsHelp';
 import { validateTrack, type ValidationResult } from './validator';
 import { createStartFinish, createCheckpoint, createJunction, createGap } from './components';
 import * as ops from './operations';
-import { jsPDF } from 'jspdf';
+import { buildTrackPDF, DEFAULT_PRINT_OPTIONS, type PrintOptions } from './export-pdf';
+import { extractTrackModel, type TrackModel } from './track-model';
+import PrintDialog from './PrintDialog';
 
 // ── Constants ─────────────────────────────────────
 /** Measure needs real-world units, which do not exist yet — the button stays visibly disabled. */
@@ -127,6 +129,9 @@ export default function TrackEditor() {
 
   // Mounted panels
   const [componentsOpen, setComponentsOpen] = useState(false);
+  const [printOptions, setPrintOptions] = useState<PrintOptions>(DEFAULT_PRINT_OPTIONS);
+  const [printDialogOpen, setPrintDialogOpen] = useState(false);
+  const [printModel, setPrintModel] = useState<TrackModel | null>(null);
   const [validation, setValidation] = useState<ValidationResult | null>(null);
   const [validationOpen, setValidationOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -821,29 +826,41 @@ export default function TrackEditor() {
     a.click();
   }, [project.name]);
 
-  const exportPDF = useCallback(async () => {
+  /**
+   * Export a real vector PDF.
+   *
+   * This used to call `jsPDF.html()`, which rasterises through html2canvas —
+   * so a button labelled "Vector PDF" produced a bitmap, and in practice
+   * produced nothing at all, because html2canvas failed to load and `.html()`
+   * renders a detached SVG element blank. It now draws the geometry with
+   * jsPDF's vector primitives, read from the same track model the validator
+   * uses (§162), at a stated scale on a titled sheet (§93, §94).
+   */
+  /** Snapshot the design and open the preview §94 requires before printing. */
+  const openPrintDialog = useCallback(() => {
     const canvas = fabricRef.current;
     if (!canvas) return;
-    const svgStr = canvas.toSVG();
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(svgStr, 'image/svg+xml');
-    const svgElement = doc.documentElement;
-
-    // Quick approximation: save as A4 or based on canvas size
-    const pdf = new jsPDF({
-      orientation: canvas.width > canvas.height ? 'landscape' : 'portrait',
-      unit: 'px',
-      format: [canvas.width, canvas.height]
+    const p = useEditorStore.getState().project;
+    const model = extractTrackModel(serialize(canvas), {
+      arenaWidthMm: p.canvasWidth,
+      arenaHeightMm: p.canvasHeight,
+      trackWidthMm: p.trackWidth,
     });
+    if (model.elements.length === 0) {
+      setSaveNotice('Nothing to export yet — draw a track first.');
+      return;
+    }
+    setPrintModel(model);
+    setPrintOptions((o) => ({ ...o, projectName: p.name || 'track' }));
+    setPrintDialogOpen(true);
+  }, []);
 
-    await pdf.html(svgElement as any, {
-      callback: (doc) => {
-        doc.save(`${project.name || 'track'}.pdf`);
-      },
-      x: 0,
-      y: 0
-    });
-  }, [project.name]);
+  const exportPDF = useCallback(() => {
+    if (!printModel) return;
+    const name = printOptions.projectName || 'track';
+    buildTrackPDF(printModel, printOptions).save(`${name}.pdf`);
+    setPrintDialogOpen(false);
+  }, [printModel, printOptions]);
 
   const exportWebP = useCallback((multiplier = 2) => {
     const canvas = fabricRef.current;
@@ -977,7 +994,7 @@ export default function TrackEditor() {
       case 'exportPNG': exportPNG(2); break;
       case 'exportSVG': exportSVG(); break;
       case 'exportJSON': exportJSON(); break;
-      case 'exportPDF': await exportPDF(); break;
+      case 'exportPDF': openPrintDialog(); break;
       case 'save': await saveProject(); break;
       case 'addStart': await addComponent(createStartFinish(cx, cy, 100, 60, 'start')); break;
       case 'addFinish': await addComponent(createStartFinish(cx, cy, 100, 60, 'finish')); break;
@@ -988,7 +1005,7 @@ export default function TrackEditor() {
       case 'validate': runValidation(); break;
     }
   }, [applyTool, deleteSelected, handleUndo, handleRedo, zoomIn, zoomOut, zoomFit,
-      exportPNG, exportSVG, exportJSON, exportPDF, runValidation, setGridVisible]);
+      exportPNG, exportSVG, exportJSON, openPrintDialog, runValidation, setGridVisible]);
 
   // ── Property Update ───────────────────────────
   const updateProperty = useCallback((key: string, value: any) => {
@@ -1245,7 +1262,7 @@ export default function TrackEditor() {
                 <button onClick={() => exportWebP(4)} className="w-full px-4 py-2 text-left text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 transition-all">Export as WebP</button>
                 <div className="h-px bg-gray-200 dark:bg-white/5 my-1" />
                 <button onClick={exportSVG} className="w-full px-4 py-2 text-left text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 transition-all">Adobe Illustrator (SVG)</button>
-                <button onClick={exportPDF} className="w-full px-4 py-2 text-left text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 transition-all">Vector PDF</button>
+                <button onClick={openPrintDialog} className="w-full px-4 py-2 text-left text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 transition-all">Vector PDF…</button>
               </div>
             </div>
           </div>
@@ -1267,6 +1284,15 @@ export default function TrackEditor() {
           open={validationOpen}
           onClose={() => setValidationOpen(false)}
           onHighlightObject={highlightObject}
+        />
+
+        <PrintDialog
+          open={printDialogOpen}
+          model={printModel}
+          options={printOptions}
+          onChange={setPrintOptions}
+          onExport={exportPDF}
+          onClose={() => setPrintDialogOpen(false)}
         />
 
         {/* Bottom Status Bar */}
