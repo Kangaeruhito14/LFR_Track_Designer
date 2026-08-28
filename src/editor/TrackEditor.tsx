@@ -702,6 +702,7 @@ export default function TrackEditor() {
       await canvas.loadFromJSON(draft.design);
       canvas.renderAll();
       updateLayers();
+      fitToContent();
       return true;
     } catch {
       return false;
@@ -824,6 +825,9 @@ export default function TrackEditor() {
         await canvas.loadFromJSON(data.design_json);
         canvas.renderAll();
         updateLayers();
+        // Frame what was loaded. A 3 m template at 1:1 is 3000 px wide, so
+        // without this the user opens a template and sees a tenth of it.
+        fitToContent();
       }
       isLoadingRef.current = false;
 
@@ -918,11 +922,57 @@ export default function TrackEditor() {
     setZoom(next);
   }, [ui.zoom]);
 
-  const zoomFit = useCallback(() => {
+  /** Back to 1:1, viewport at the origin. This is what the Reset button says. */
+  const zoomReset = useCallback(() => {
     fabricRef.current?.setZoom(1);
     fabricRef.current?.setViewportTransform([1, 0, 0, 1, 0, 0]);
     setZoom(1);
   }, []);
+
+  /**
+   * Actually fit the drawing to the viewport.
+   *
+   * There was no such function. "Zoom to Fit" in the context menu, and the
+   * zoom applied when a project opened, both reset to 100% — and at 100% one
+   * canvas unit is one pixel, so a 3 m track needs 3000 px of viewport. Opening
+   * the Spiral Challenge template showed about a tenth of it: a fragment of a
+   * curve in the corner of an otherwise empty canvas, which reads as a broken
+   * template rather than a zoomed-in one.
+   */
+  const fitToContent = useCallback((padding = 80) => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    const objects = canvas.getObjects().filter((o: any) => !o.data?.__transient);
+    if (objects.length === 0) { zoomReset(); return; }
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const o of objects) {
+      const r = o.getBoundingRect(true, true);
+      minX = Math.min(minX, r.left);
+      minY = Math.min(minY, r.top);
+      maxX = Math.max(maxX, r.left + r.width);
+      maxY = Math.max(maxY, r.top + r.height);
+    }
+    const w = maxX - minX;
+    const h = maxY - minY;
+    if (!(w > 0 && h > 0)) { zoomReset(); return; }
+
+    const vw = (canvas.width || 800) - padding * 2;
+    const vh = (canvas.height || 600) - padding * 2;
+    const zoom = Math.max(0.02, Math.min(ZOOM_LEVELS[ZOOM_LEVELS.length - 1], Math.min(vw / w, vh / h)));
+
+    canvas.setZoom(zoom);
+    // Centre the content: translate so the drawing's midpoint lands on the
+    // viewport's midpoint, in the zoomed coordinate space.
+    canvas.setViewportTransform([
+      zoom, 0, 0, zoom,
+      (canvas.width || 800) / 2 - ((minX + maxX) / 2) * zoom,
+      (canvas.height || 600) / 2 - ((minY + maxY) / 2) * zoom,
+    ]);
+    canvas.requestRenderAll();
+    setZoom(zoom);
+  }, [zoomReset]);
+
 
   // ── Delete ────────────────────────────────────
   const deleteSelected = useCallback(() => {
@@ -1127,7 +1177,7 @@ export default function TrackEditor() {
       case 'bringToFront': ops.bringToFront(canvas); markDirty(); break;
       case 'sendToBack': ops.sendToBack(canvas); markDirty(); break;
       case 'toggleGrid': setGridVisible(!useEditorStore.getState().ui.gridVisible); break;
-      case 'zoomFit': zoomFit(); break;
+      case 'zoomFit': fitToContent(); break;
       case 'zoomIn': zoomIn(); break;
       case 'zoomOut': zoomOut(); break;
       case 'exportPNG': exportPNG(2); break;
@@ -1143,7 +1193,7 @@ export default function TrackEditor() {
       case 'addGap': await addComponent(createGap(cx, cy, 40)); break;
       case 'validate': runValidation(); break;
     }
-  }, [applyTool, deleteSelected, handleUndo, handleRedo, zoomIn, zoomOut, zoomFit,
+  }, [applyTool, deleteSelected, handleUndo, handleRedo, zoomIn, zoomOut, fitToContent,
       exportPNG, exportSVG, exportJSON, openPrintDialog, runValidation, setGridVisible]);
 
   // ── Property Update ───────────────────────────
@@ -1212,7 +1262,7 @@ export default function TrackEditor() {
         if (key === 'd') { e.preventDefault(); void runAction('duplicate'); return; }
         if (key === 'g') { e.preventDefault(); void runAction(e.shiftKey ? 'ungroup' : 'group'); return; }
         if (key === 'a') { e.preventDefault(); void runAction('selectAll'); return; }
-        if (key === '0') { e.preventDefault(); zoomFit(); return; }
+        if (key === '0') { e.preventDefault(); fitToContent(); return; }
         return;
       }
 
@@ -1238,7 +1288,7 @@ export default function TrackEditor() {
     window.addEventListener('keyup', upHandler);
     return () => { window.removeEventListener('keydown', handler); window.removeEventListener('keyup', upHandler); };
   }, [ui.activeTool, ui.gridVisible, ui.commandPaletteOpen, shortcutsOpen, printDialogOpen,
-      handleUndo, handleRedo, deleteSelected, zoomIn, zoomOut, zoomFit, applyTool,
+      handleUndo, handleRedo, deleteSelected, zoomIn, zoomOut, fitToContent, applyTool,
       handleToolCommand, runAction]);
 
   const saveInfo = SAVE_STATUS[ui.saveStatus];
@@ -1391,7 +1441,7 @@ export default function TrackEditor() {
               <button onClick={zoomOut} className="w-7 h-7 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 flex items-center justify-center text-sm" title="Zoom out (−)">−</button>
               <span className="text-xs text-gray-600 dark:text-gray-400 w-12 text-center font-mono">{Math.round(ui.zoom * 100)}%</span>
               <button onClick={zoomIn} className="w-7 h-7 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 flex items-center justify-center text-sm" title="Zoom in (+)">+</button>
-              <button onClick={zoomFit} className="w-7 h-7 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 flex items-center justify-center text-xs" title="Reset (Ctrl+0)">⊡</button>
+              <button onClick={() => fitToContent()} className="w-7 h-7 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 flex items-center justify-center text-xs" title="Zoom to fit (Ctrl+0)">⊡</button>
             </div>
 
             {/* Export Dropdown */}
