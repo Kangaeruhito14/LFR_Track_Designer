@@ -7,35 +7,36 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { brand, plans } from '../config/brand';
 import HeroTrack from '../components/HeroTrack.tsx';
+import Icon from '../components/Icon.astro';
 
 const features = [
   {
-    icon: '✏️',
+    icon: 'pen',
     title: 'Draw Anything',
     description: 'Precision vector tools with Bézier curves, node editing, and path operations for exact track geometry.',
   },
   {
-    icon: '⚡',
+    icon: 'junction',
     title: 'Build Faster',
     description: 'Drag-and-drop robotics-specific components — spirals, junctions, gaps, bridges, and more.',
   },
   {
-    icon: '📐',
+    icon: 'radius',
     title: 'Measure Everything',
     description: 'Real-world dimensions in mm, cm, or meters. Set exact track width, radius, and arena size.',
   },
   {
-    icon: '🎨',
+    icon: 'templates',
     title: 'Start from Templates',
     description: 'Competition-inspired layouts ready to customize. From beginner to extreme difficulty.',
   },
   {
-    icon: '📤',
+    icon: 'export',
     title: 'Export Professionally',
     description: 'SVG, PNG, PDF, and structured JSON. Print-ready with crop marks and engineering labels.',
   },
   {
-    icon: '📁',
+    icon: 'folder',
     title: 'Organize Projects',
     description: 'Projects, folders, versions, favorites, and team sharing. Never lose a design.',
   },
@@ -164,7 +165,9 @@ const faqs = [
       <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
         {features.map((feature) => (
           <div class="group relative p-6 rounded-2xl border border-gray-200 dark:border-white/5 bg-white/[0.02] hover:bg-gray-900/[0.04] dark:hover:bg-white/[0.04] hover:border-primary/20 transition-all duration-300">
-            <div class="text-3xl mb-4">{feature.icon}</div>
+            <div class="w-11 h-11 mb-5 rounded-xl grid place-items-center border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] text-gray-700 dark:text-gray-300 group-hover:text-primary group-hover:border-primary/30 transition-colors">
+              <Icon name={feature.icon} size={22} />
+            </div>
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">{feature.title}</h3>
             <p class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{feature.description}</p>
             <div class="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
