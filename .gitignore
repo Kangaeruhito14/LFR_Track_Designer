@@ -41,3 +41,6 @@ public/favicon.ico
 # graphify (keep outputs, ignore caches)
 graphify-out/cache/
 graphify-out/.graphify_*
+
+# generated template build artifacts
+.tmp/
