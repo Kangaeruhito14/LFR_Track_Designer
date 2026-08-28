@@ -24,16 +24,27 @@ const {
   class: className = '',
 } = Astro.props;
 
-const fullTitle = title === brand.name ? title : `${title} — ${brand.name}`;
+// Only append the brand when the supplied title does not already carry it,
+// otherwise pages like index.astro render "TrackForge — … — TrackForge".
+const hasBrand = title.toLowerCase().includes(brand.name.toLowerCase());
+const fullTitle = hasBrand ? title : `${title} — ${brand.name}`;
 const canonicalURL = new URL(Astro.url.pathname, brand.url);
 ---
 
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
+
+    <!-- Fonts — Inter for UI, IBM Plex Mono for coordinates and dimensions -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap"
+    />
 
     <!-- SEO -->
     <title>{fullTitle}</title>
@@ -76,22 +87,55 @@ const canonicalURL = new URL(Astro.url.pathname, brand.url);
         "priceCurrency": "USD"
       }
     })} />
+    
+    <!-- Plausible Analytics -->
+    <script defer data-domain="trackforge.app" src="https://plausible.io/js/script.js"></script>
+    <script is:inline>
+      const theme = localStorage.getItem('trackforge-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      if (theme === 'dark') { document.documentElement.classList.add('dark'); }
+      else { document.documentElement.classList.remove('dark'); }
+    </script>
   </head>
-  <body class="min-h-screen flex flex-col">
-    <Navbar />
-    <main class:list={['flex-1', className]}>
+  <body class="bg-[var(--bg)] text-[var(--text)] transition-colors duration-200 min-h-screen flex flex-col">
+    <nav class="fixed top-0 w-full z-50 border-b border-gray-200 dark:border-white/10 bg-white/80 dark:bg-[#0B1220]/80 backdrop-blur-md transition-colors duration-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Navbar />
+      </div>
+    </nav>
+    <main class:list={['flex-1 pt-16', className]}>
       <slot />
     </main>
     <Footer />
 
-    <!-- Theme toggle script -->
-    <script is:inline>
-      const theme = localStorage.getItem('trackforge-theme');
-      if (theme === 'light') {
-        document.documentElement.classList.remove('dark');
-      } else {
-        document.documentElement.classList.add('dark');
+    <script>
+      // Mobile menu toggle
+      const btn = document.getElementById('mobile-menu-btn');
+      const menu = document.getElementById('mobile-menu');
+      if (btn && menu) {
+        btn.addEventListener('click', () => {
+          menu.classList.toggle('hidden');
+        });
       }
+      
+      // Theme toggle functionality
+      function setupPublicThemeToggle() {
+        const btn = document.getElementById('public-theme-toggle-btn');
+        if (!btn) return;
+        
+        btn.addEventListener('click', () => {
+          const isDark = document.documentElement.classList.contains('dark');
+          if (isDark) {
+            document.documentElement.classList.remove('dark');
+            localStorage.setItem('trackforge-theme', 'light');
+          } else {
+            document.documentElement.classList.add('dark');
+            localStorage.setItem('trackforge-theme', 'dark');
+          }
+        });
+      }
+      
+      setupPublicThemeToggle();
+      document.addEventListener('astro:page-load', setupPublicThemeToggle);
     </script>
   </body>
 </html>

@@ -20,7 +20,10 @@ const {
   class: className = '',
 } = Astro.props;
 
-const fullTitle = `${title} — ${brand.name}`;
+// Only append the brand when the supplied title does not already carry it —
+// the default title above already ends in the brand name.
+const hasBrand = title.toLowerCase().includes(brand.name.toLowerCase());
+const fullTitle = hasBrand ? title : `${title} — ${brand.name}`;
 
 const sidebarLinks = [
   { href: '/app', label: 'Dashboard', icon: 'home' },
@@ -32,26 +35,41 @@ const sidebarLinks = [
 ---
 
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <title>{fullTitle}</title>
+    {description && <meta name="description" content={description} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Fonts — Inter for UI, IBM Plex Mono for coordinates and dimensions -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap"
+    />
+
     <link rel="preconnect" href="https://eeuynsauxefgcbbfhyug.supabase.co" />
+    <script is:inline>
+      const theme = localStorage.getItem('trackforge-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      if (theme === 'dark') { document.documentElement.classList.add('dark'); }
+      else { document.documentElement.classList.remove('dark'); }
+    </script>
   </head>
-  <body class="min-h-screen bg-[var(--bg)]">
-    {noSidebar ? (
+  <body class="m-0 p-0 overflow-hidden bg-[var(--bg)] text-[var(--text)] transition-colors duration-200">
+    {Astro.url.pathname.includes('/auth/') ? (
       <main class:list={['min-h-screen', className]}>
         <slot />
       </main>
     ) : (
       <div class="flex min-h-screen">
         <!-- Sidebar -->
-        <aside id="app-sidebar" class="hidden lg:flex flex-col w-64 border-r border-white/5 bg-[#0A0F1C] shrink-0">
+        <aside id="app-sidebar" class="hidden lg:flex flex-col w-64 border-r border-gray-200 dark:border-white/5 bg-white dark:bg-[#0A0F1C] shrink-0 transition-colors duration-200">
           <!-- Logo -->
-          <div class="flex items-center gap-2 px-6 py-5 border-b border-white/5">
+          <div class="flex items-center gap-2 px-6 py-5 border-b border-gray-200 dark:border-white/5">
             <a href="/" class="flex items-center gap-2">
               <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -60,13 +78,13 @@ const sidebarLinks = [
                   <path d="M2 12l10 5 10-5" />
                 </svg>
               </div>
-              <span class="text-base font-bold text-white">{brand.name}</span>
+              <span class="text-base font-bold text-gray-900 dark:text-white">{brand.name}</span>
             </a>
           </div>
 
           <!-- New Project Button -->
           <div class="px-4 py-4">
-            <a href="/app/editor/new" class="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-semibold shadow-lg shadow-primary/20 hover:from-primary-light hover:to-primary transition-all">
+            <a href="/app/editor/new" class="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-primary-dark text-gray-900 dark:text-white text-sm font-semibold shadow-lg shadow-primary/20 hover:from-primary-light hover:to-primary transition-all">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
               </svg>
@@ -83,7 +101,7 @@ const sidebarLinks = [
                   'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all',
                   Astro.url.pathname === link.href || (link.href !== '/app' && Astro.url.pathname.startsWith(link.href))
                     ? 'bg-primary/10 text-primary'
-                    : 'text-gray-400 hover:text-white hover:bg-white/5',
+                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5',
                 ]}
               >
                 {link.icon === 'home' && <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>}
@@ -96,12 +114,21 @@ const sidebarLinks = [
             ))}
           </nav>
 
-          <!-- User Section -->
-          <div class="border-t border-white/5 p-4">
-            <div id="sidebar-user" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/5 transition-all cursor-pointer">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white text-xs font-bold" id="user-avatar">?</div>
+          <!-- User Section & Theme Toggle -->
+          <div class="border-t border-gray-200 dark:border-white/5 p-4 space-y-2">
+            <!-- Theme Toggle -->
+            <button id="theme-toggle-btn" class="flex items-center justify-between w-full px-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 rounded-lg transition-colors">
+              <div class="flex items-center gap-3">
+                <svg id="theme-icon-sun" class="w-4 h-4 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                <svg id="theme-icon-moon" class="w-4 h-4 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+                <span class="theme-label hidden dark:block">Light Mode</span>
+                <span class="theme-label block dark:hidden">Dark Mode</span>
+              </div>
+            </button>
+            <div id="sidebar-user" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-white/5 transition-all cursor-pointer">
+              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-gray-900 dark:text-white text-xs font-bold" id="user-avatar">?</div>
               <div class="flex-1 min-w-0">
-                <p class="text-sm font-medium text-white truncate" id="user-name">Loading...</p>
+                <p class="text-sm font-medium text-gray-900 dark:text-white truncate" id="user-name">Loading...</p>
                 <p class="text-xs text-gray-500 truncate" id="user-plan">Free Plan</p>
               </div>
             </div>
@@ -111,7 +138,7 @@ const sidebarLinks = [
         <!-- Main Content -->
         <div class="flex-1 flex flex-col min-h-screen">
           <!-- Top Bar (mobile) -->
-          <header class="lg:hidden flex items-center justify-between px-4 py-3 border-b border-white/5 bg-[#0A0F1C]">
+          <header class="lg:hidden flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-white/5 bg-white dark:bg-[#0A0F1C] transition-colors duration-200">
             <a href="/" class="flex items-center gap-2">
               <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -120,9 +147,9 @@ const sidebarLinks = [
                   <path d="M2 12l10 5 10-5" />
                 </svg>
               </div>
-              <span class="text-base font-bold text-white">{brand.name}</span>
+              <span class="text-base font-bold text-gray-900 dark:text-white">{brand.name}</span>
             </a>
-            <button id="mobile-sidebar-btn" class="p-2 text-gray-400 hover:text-white rounded-lg hover:bg-white/5">
+            <button id="mobile-sidebar-btn" class="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white rounded-lg hover:bg-gray-100 dark:hover:bg-white/5">
               <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
               </svg>
@@ -136,10 +163,54 @@ const sidebarLinks = [
       </div>
     )}
 
-    <script is:inline>
-      const theme = localStorage.getItem('trackforge-theme');
-      if (theme === 'light') { document.documentElement.classList.remove('dark'); }
-      else { document.documentElement.classList.add('dark'); }
+    <!-- Removed bottom script, handled in head and loadProfile -->
+    <script>
+      import { supabase } from '../lib/supabase';
+      
+      async function loadProfile() {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('display_name')
+          .eq('id', user.id)
+          .single();
+          
+        if (profile?.display_name) {
+          const nameEl = document.getElementById('user-name');
+          const avatarEl = document.getElementById('user-avatar');
+          if (nameEl) nameEl.textContent = profile.display_name;
+          if (avatarEl) avatarEl.textContent = profile.display_name.charAt(0).toUpperCase();
+        }
+      }
+      
+      // Theme toggle functionality
+      function setupThemeToggle() {
+        const btn = document.getElementById('theme-toggle-btn');
+        if (!btn) return;
+        
+        btn.addEventListener('click', () => {
+          const isDark = document.documentElement.classList.contains('dark');
+          if (isDark) {
+            document.documentElement.classList.remove('dark');
+            localStorage.setItem('trackforge-theme', 'light');
+          } else {
+            document.documentElement.classList.add('dark');
+            localStorage.setItem('trackforge-theme', 'dark');
+          }
+        });
+      }
+      
+      // Run once on load
+      loadProfile();
+      setupThemeToggle();
+      
+      // Also run when client-side routing happens (View Transitions)
+      document.addEventListener('astro:page-load', () => {
+        loadProfile();
+        setupThemeToggle();
+      });
     </script>
   </body>
 </html>
