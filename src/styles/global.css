@@ -519,3 +519,32 @@ code, kbd, samp, pre {
 @media (prefers-reduced-motion: reduce) {
   .tf-demo-track, .tf-demo-verdict { transition: none; }
 }
+
+/* Heading inside the demo's control column — keeps the copy and the readout in
+   one column so the section does not leave an empty half-row above the mat. */
+.tf-demo-intro { display: flex; flex-direction: column; gap: 0.75rem; }
+.tf-demo-eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-primary, #10b981);
+}
+.tf-demo-title {
+  margin: 0;
+  font-size: clamp(1.6rem, 2.4vw, 2.15rem);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-gray-900, #111827);
+  text-wrap: balance;
+}
+.dark .tf-demo-title { color: #ffffff; }
+.tf-demo-desc {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--color-gray-600, #4b5563);
+}
+.dark .tf-demo-desc { color: var(--color-gray-400, #9ca3af); }
