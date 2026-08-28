@@ -1,21 +1,25 @@
 @import "tailwindcss";
 
+/* Bind Tailwind's `dark:` variant to the .dark class on <html>.
+ *
+ * Tailwind v4 defaults `dark:` to `@media (prefers-color-scheme: dark)`. Without
+ * this declaration the theme toggle flipped the CSS custom properties below
+ * while EVERY `dark:` utility on the site kept following the operating system —
+ * so on a light-OS machine, switching to dark produced a half-dark page. That is
+ * the "light/dark mode is mixed" bug.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* ============================================
    TrackForge — Global Styles & Design Tokens
-   ============================================ */
-
-/* ── Custom Fonts ──────────────────────────── */
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hjQ.woff2') format('woff2');
-}
+   ============================================
+   Fonts are loaded from Google Fonts in BaseLayout.astro / AppLayout.astro.
+   Do not re-declare @font-face here — a hand-written gstatic URL goes stale
+   and the whole site silently falls back to system-ui. */
 
 /* ── Design Tokens as CSS Custom Properties ── */
 @theme {
-  /* Colors */
+  /* Brand colors */
   --color-primary: #10B981;
   --color-primary-light: #34D399;
   --color-primary-dark: #059669;
@@ -34,27 +38,54 @@
   --color-track-bridge: #6366F1;
   --color-track-gap: #EAB308;
 
-  /* Spacing scale */
+  /* Typography — Inter for UI, IBM Plex Mono for coordinates and dimensions */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
+    'Liberation Mono', monospace;
+
+  /* Spacing scale — Tailwind v4 derives every numeric step from this base
+     (p-4 = 1rem, p-18 = 4.5rem …). The named steps below are the same values,
+     spelled out because layouts reference them directly. */
+  --spacing: 0.25rem;
   --spacing-18: 4.5rem;
   --spacing-88: 22rem;
   --spacing-100: 25rem;
   --spacing-128: 32rem;
 
-  /* Shadows */
+  /* Radius scale — xl/2xl are intentionally larger than Tailwind's defaults;
+     the whole ramp is spelled out so the steps stay readable and monotonic. */
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 2rem;
+  --radius-full: 9999px;
+
+  /* Elevation scale — e1 cards, e2 hover/sticky, e3 dropdowns, e4 dialogs.
+     These deliberately point at --elev-* rather than holding the values:
+     Tailwind bakes a literal shadow into the utility at build time, so a
+     theme override would never reach `shadow-e1`. Going through a variable
+     defers resolution to use time, which keeps the utility theme-aware.
+     The real values live on :root / .dark below. */
+  --shadow-e1: var(--elev-1);
+  --shadow-e2: var(--elev-2);
+  --shadow-e3: var(--elev-3);
+  --shadow-e4: var(--elev-4);
   --shadow-glow: 0 0 20px rgba(16, 185, 129, 0.15);
   --shadow-glow-lg: 0 0 40px rgba(16, 185, 129, 0.2);
 
-  /* Radii */
-  --radius-xl: 1rem;
-  --radius-2xl: 1.5rem;
+  /* Easing — durations live on :root next to the other app-level scales */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  /* Font family */
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-
-  /* Animation durations */
-  --animate-fade-in: fade-in 0.5s ease-out;
-  --animate-slide-up: slide-up 0.6s ease-out;
-  --animate-draw-track: draw-track 3s ease-in-out forwards;
+  /* Named animations */
+  --animate-fade-in: fade-in var(--dur-slow) var(--ease-out);
+  --animate-slide-up: slide-up var(--dur-slow) var(--ease-out);
+  --animate-draw-track: draw-track 3s var(--ease-in-out) forwards;
 }
 
 /* ── Keyframes ─────────────────────────────── */
@@ -83,29 +114,78 @@
   50%      { box-shadow: 0 0 40px rgba(16, 185, 129, 0.3); }
 }
 
-/* ── Base Styles ───────────────────────────── */
+/* ── Light theme (default) ─────────────────── */
+/* Ground is #F8FAFC, not #FFFFFF — white is reserved for raised surfaces so
+   cards actually read as lifted off the page. */
 :root {
   --bg: #F8FAFC;
   --bg-elevated: #FFFFFF;
   --bg-surface: #F1F5F9;
-  --bg-hover: #E2E8F0;
+  --bg-hover: #E8EDF3;
+  --bg-active: #DDE4ED;
   --text: #0F172A;
-  --text-muted: #64748B;
+  --text-muted: #475569;
+  --text-subtle: #64748B;
   --border: #E2E8F0;
+  --border-strong: #CBD5E1;
   color-scheme: light;
+
+  /* Elevation — e1 cards, e2 hover/sticky, e3 dropdowns, e4 dialogs.
+     Slate-tinted rather than black, so shadows sit on the #F8FAFC ground. */
+  --elev-1: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --elev-2: 0 2px 4px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.08);
+  --elev-3: 0 4px 8px rgba(15, 23, 42, 0.05), 0 12px 28px rgba(15, 23, 42, 0.10);
+  --elev-4: 0 8px 16px rgba(15, 23, 42, 0.06), 0 24px 56px rgba(15, 23, 42, 0.14);
+
+  /* Motion scale */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 380ms;
+
+  /* Z-index scale — every stacking layer in the app is named here */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-sticky: 20;
+  --z-dropdown: 30;
+  --z-drawer: 40;
+  --z-nav: 50;
+  --z-overlay: 60;
+  --z-modal: 70;
+  --z-popover: 80;
+  --z-toast: 90;
+  --z-tooltip: 100;
+
+  /* Layout rhythm */
+  --layout-max: 80rem;
+  --layout-gutter: clamp(1rem, 4vw, 2rem);
+  --section-y: clamp(4rem, 9vw, 7rem);
 }
 
+/* ── Dark theme ────────────────────────────── */
+/* A ramp on the #0B1220 hue rather than neutral greys, so dark reads as a
+   designed surface set instead of an inverted light theme. */
 .dark {
   --bg: #0B1220;
-  --bg-elevated: #111827;
-  --bg-surface: #1F2937;
-  --bg-hover: #374151;
-  --text: #F9FAFB;
-  --text-muted: #9CA3AF;
-  --border: #374151;
+  --bg-elevated: #111B2E;
+  --bg-surface: #16213A;
+  --bg-hover: #1E2B47;
+  --bg-active: #263554;
+  --text: #F1F5F9;
+  --text-muted: #94A3B8;
+  --text-subtle: #64748B;
+  --border: #1E2B47;
+  --border-strong: #2E3D5C;
   color-scheme: dark;
+
+  /* Shadows need to be deeper on dark, plus a hairline top highlight to keep
+     edges legible where a drop shadow alone disappears. */
+  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --elev-2: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --elev-3: 0 12px 28px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --elev-4: 0 24px 56px rgba(0, 0, 0, 0.60), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
+/* ── Base Styles ───────────────────────────── */
 html {
   font-family: var(--font-sans);
   scroll-behavior: smooth;
@@ -119,12 +199,23 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+code, kbd, samp, pre {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Reduced Motion ────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
 }
@@ -147,16 +238,163 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: var(--border-strong);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+  background: var(--text-subtle);
 }
 
 /* ── Selection ─────────────────────────────── */
 ::selection {
   background-color: rgba(16, 185, 129, 0.2);
   color: inherit;
+}
+
+/* ── Utilities ─────────────────────────────── */
+/* Scroll reveal. Elements start hidden and are shown by adding .in. */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity var(--dur-slow) var(--ease-out),
+              transform var(--dur-slow) var(--ease-out);
+  will-change: opacity, transform;
+}
+
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Tabular figures for coordinates, dimensions and any aligned numeric column. */
+.u-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Never animate in, and never leave content stranded at opacity 0. */
+  .reveal {
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Hero track figure.
+
+   Everything the figure draws comes from src/lib/track-geometry.ts. These are
+   only the colours and the motion; no geometry lives in CSS. The palette is the
+   spec's own track legend (§126): black line on a pale mat, green start, red
+   finish, blue measurement guides.
+   ───────────────────────────────────────────────────────────────────────── */
+.tf-hero {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--bg-elevated);
+  box-shadow: var(--elev-2);
+  overflow: hidden;
+}
+.tf-hero svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tf-mat { fill: #FFFFFF; }
+.dark .tf-mat { fill: #0E1526; }
+
+.tf-grid { stroke: #E8EDF3; stroke-width: 1.2; }
+.tf-grid-major { stroke: #D3DBE6; stroke-width: 2; }
+.dark .tf-grid { stroke: #1B2540; stroke-width: 1.2; }
+.dark .tf-grid-major { stroke: #26314F; stroke-width: 2; }
+
+/* The track is stroked at its real width — 20 mm of a 1200 mm arena. */
+.tf-track {
+  fill: none;
+  stroke: #0B1220;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dark .tf-track { stroke: #F8FAFC; }
+
+.tf-start { fill: var(--color-track-start); }
+.tf-start-text {
+  fill: var(--color-track-start);
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.tf-finish { fill: var(--color-track-finish); }
+.tf-finish-text {
+  fill: var(--color-track-finish);
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.tf-dim line { stroke: var(--color-track-measure); stroke-width: 2; fill: none; }
+.tf-dim-dot { fill: var(--color-track-measure); }
+.tf-dim-text {
+  fill: var(--color-track-measure);
+  font-family: var(--font-mono);
+  font-size: 24px;
+  letter-spacing: 0.03em;
+}
+.tf-crossing {
+  fill: none;
+  stroke: var(--color-track-checkpoint);
+  stroke-width: 3;
+  stroke-dasharray: 6 6;
+}
+
+.tf-robot { fill: var(--color-primary); }
+.tf-robot-eye { fill: #04170F; }
+.dark .tf-robot-eye { fill: #04170F; }
+
+/* Callouts arrive after the line has finished drawing. */
+.tf-annotations {
+  opacity: 0;
+  transition: opacity 700ms var(--ease-out);
+}
+.tf-annotations.is-in { opacity: 1; }
+
+.tf-hero-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2rem;
+  padding: 0.85rem 1.15rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+.tf-stat { display: flex; align-items: baseline; gap: 0.5rem; }
+.tf-stat-k {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+.tf-stat-v {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tf-annotations { opacity: 1; transition: none; }
+  .tf-track { transition: none !important; stroke-dasharray: none !important; stroke-dashoffset: 0 !important; }
+}
+
+/* Leader line from an annotation to the feature it names. */
+.tf-lead {
+  stroke: var(--color-track-checkpoint);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+  fill: none;
 }
