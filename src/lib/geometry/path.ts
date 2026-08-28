@@ -297,6 +297,30 @@ export function countTurns(points: Pt[], minTurnDeg = 25, straightRunMm = 60): n
 }
 
 /**
+ * Total turning along a path, in radians — how far the heading rotates in
+ * total, regardless of direction.
+ *
+ * Turn COUNT alone misjudges sustained curvature. A 3.5-revolution spiral is
+ * one continuous same-handed turn, so `countTurns` reports 1, and a four-corner
+ * oval reports 4 — which made the complexity score rate the oval as twice as
+ * demanding as the spiral. Winding tells the other half of the story: the oval
+ * turns through 360 degrees, the spiral through roughly 1260.
+ */
+export function totalTurning(points: Pt[]): number {
+  if (points.length < 3) return 0;
+  let sum = 0;
+  for (let i = 1; i < points.length - 1; i++) {
+    const h1 = Math.atan2(points[i].y - points[i - 1].y, points[i].x - points[i - 1].x);
+    const h2 = Math.atan2(points[i + 1].y - points[i].y, points[i + 1].x - points[i].x);
+    let d = h2 - h1;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    sum += Math.abs(d);
+  }
+  return sum;
+}
+
+/**
  * The tightest radius on a path, measured at a scale that matches the feature.
  *
  * Three-point curvature is exact for points on a circle but useless on a
