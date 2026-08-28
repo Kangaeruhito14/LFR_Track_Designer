@@ -1,4 +1,5 @@
 ---
+import Icon from '../components/Icon.astro';
 /**
  * Features page — Detailed feature showcase
  */
@@ -9,55 +10,55 @@ const featureSections = [
   {
     category: 'Drawing & Design',
     features: [
-      { title: 'Pen Tool', description: 'Click to create line segments, click-drag for Bézier handles. Smooth, corner, and symmetric node types.', icon: '✏️' },
-      { title: 'Node Editor', description: 'Move, add, delete nodes. Split and join paths. Convert between line and curve segments.', icon: '⭕' },
-      { title: 'Shape Tools', description: 'Rectangle, circle, polygon, and freehand drawing tools for any design element.', icon: '🔷' },
-      { title: 'Path Operations', description: 'Union, subtract, intersect, and merge paths for complex track geometries.', icon: '🔀' },
+      { title: 'Pen Tool', description: 'Click to create line segments, click-drag for Bézier handles. Smooth, corner, and symmetric node types.', icon: 'pen' },
+      { title: 'Node Editor', description: 'Move, add, delete nodes. Split and join paths. Convert between line and curve segments.', icon: 'nodes' },
+      { title: 'Shape Tools', description: 'Rectangle, circle, polygon, and freehand drawing tools for any design element.', icon: 'grid' },
+      { title: 'Path Operations', description: 'Union, subtract, intersect, and merge paths for complex track geometries.', icon: 'pathOps' },
     ]
   },
   {
     category: 'Track Components',
     features: [
-      { title: 'Smart Components', description: 'Spirals with configurable turns and radius. S-curves with adjustable amplitude. Junctions with branch angles.', icon: '🌀' },
-      { title: 'Challenge Elements', description: 'Bridges, ramps, obstacle zones, checkpoints, tunnels, gates, and restricted zones.', icon: '🏗️' },
-      { title: 'Junction System', description: 'T-junctions, Y-junctions, X-crossings, splits, merges, branches, and dead ends.', icon: '🔀' },
-      { title: 'Start & Finish', description: 'Configurable start and finish zones with proper directional markers and dimensions.', icon: '🏁' },
+      { title: 'Smart Components', description: 'Spirals with configurable turns and radius. S-curves with adjustable amplitude. Junctions with branch angles.', icon: 'spiral' },
+      { title: 'Challenge Elements', description: 'Bridges, ramps, obstacle zones, checkpoints, tunnels, gates, and restricted zones.', icon: 'bridge' },
+      { title: 'Junction System', description: 'T-junctions, Y-junctions, X-crossings, splits, merges, branches, and dead ends.', icon: 'junction' },
+      { title: 'Start & Finish', description: 'Configurable start and finish zones with proper directional markers and dimensions.', icon: 'flag' },
     ]
   },
   {
     category: 'Precision & Measurement',
     features: [
-      { title: 'Real-World Dimensions', description: 'Design in mm, cm, meters, or inches. Set exact arena size, track width, and component dimensions.', icon: '📏' },
-      { title: 'Scale System', description: 'Work at actual scale (6m × 6m), scaled models (1:10), or printable designs (1:5).', icon: '🔍' },
-      { title: 'Smart Grid & Snapping', description: 'Configurable grid sizes from 1mm to 1m. Snap to grid, points, paths, intersections, and angles.', icon: '📐' },
-      { title: 'Smart Guides', description: 'Automatic alignment guides show center, edge, spacing, perpendicular, and parallel relationships.', icon: '📎' },
+      { title: 'Real-World Dimensions', description: 'Design in mm, cm, meters, or inches. Set exact arena size, track width, and component dimensions.', icon: 'measure' },
+      { title: 'Scale System', description: 'Work at actual scale (6m × 6m), scaled models (1:10), or printable designs (1:5).', icon: 'scale' },
+      { title: 'Smart Grid & Snapping', description: 'Configurable grid sizes from 1mm to 1m. Snap to grid, points, paths, intersections, and angles.', icon: 'radius' },
+      { title: 'Smart Guides', description: 'Automatic alignment guides show center, edge, spacing, perpendicular, and parallel relationships.', icon: 'guides' },
     ]
   },
   {
     category: 'Export & Output',
     features: [
-      { title: 'SVG Export', description: 'Fully editable vector output that preserves all path data and can be imported into any vector editor.', icon: '📄' },
-      { title: 'PNG Export', description: 'High-resolution raster output at 1x, 2x, 4x, or 8x resolution for presentations and documentation.', icon: '🖼️' },
-      { title: 'PDF Export', description: 'Print-ready PDFs with crop marks, dimensions, engineering labels, and tiled pages.', icon: '📋' },
-      { title: 'JSON Export', description: 'Machine-readable structured track data for simulation platforms and custom processing.', icon: '💾' },
+      { title: 'SVG Export', description: 'Fully editable vector output that preserves all path data and can be imported into any vector editor.', icon: 'fileVector' },
+      { title: 'PNG Export', description: 'High-resolution raster output at 1x, 2x, 4x, or 8x resolution for presentations and documentation.', icon: 'fileRaster' },
+      { title: 'PDF Export', description: 'Print-ready PDFs with crop marks, dimensions, engineering labels, and tiled pages.', icon: 'filePrint' },
+      { title: 'JSON Export', description: 'Machine-readable structured track data for simulation platforms and custom processing.', icon: 'fileData' },
     ]
   },
   {
     category: 'Project Management',
     features: [
-      { title: 'Autosave', description: 'Never lose work. Debounced saves with visual status indicator and offline change retention.', icon: '💾' },
-      { title: 'Version History', description: 'Automatic snapshots let you view, compare, and restore previous versions of any design.', icon: '📚' },
-      { title: 'Folders & Organization', description: 'Organize designs into folders and projects. Search, sort, and filter by any attribute.', icon: '📁' },
-      { title: 'Layers System', description: 'Full layer panel with add, rename, reorder, hide, lock, and opacity controls.', icon: '📑' },
+      { title: 'Autosave', description: 'Never lose work. Debounced saves with visual status indicator and offline change retention.', icon: 'cloudSaved' },
+      { title: 'Version History', description: 'Automatic snapshots let you view, compare, and restore previous versions of any design.', icon: 'history' },
+      { title: 'Folders & Organization', description: 'Organize designs into folders and projects. Search, sort, and filter by any attribute.', icon: 'folder' },
+      { title: 'Layers System', description: 'Full layer panel with add, rename, reorder, hide, lock, and opacity controls.', icon: 'layers' },
     ]
   },
   {
     category: 'Track Intelligence',
     features: [
-      { title: 'Track Validation', description: 'Detect disconnected paths, missing start/finish, tight radii, and out-of-bounds geometry.', icon: '✅' },
-      { title: 'Complexity Score', description: 'Automatic scoring based on sharp turns, junctions, gaps, loops, and obstacles.', icon: '📊' },
-      { title: 'Design Insights', description: 'Real-time analysis showing turn count, minimum radius, segment types, and track statistics.', icon: '🔬' },
-      { title: 'Track Inspector', description: 'Select any segment to see type, length, radius, angle, and width with direct editing.', icon: '🔍' },
+      { title: 'Track Validation', description: 'Detect disconnected paths, missing start/finish, tight radii, and out-of-bounds geometry.', icon: 'check' },
+      { title: 'Complexity Score', description: 'Automatic scoring based on sharp turns, junctions, gaps, loops, and obstacles.', icon: 'bolt' },
+      { title: 'Design Insights', description: 'Real-time analysis showing turn count, minimum radius, segment types, and track statistics.', icon: 'validate' },
+      { title: 'Track Inspector', description: 'Select any segment to see type, length, radius, angle, and width with direct editing.', icon: 'measure' },
     ]
   },
 ];
@@ -94,7 +95,9 @@ const featureSections = [
         <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
           {section.features.map((feature) => (
             <div class="p-6 rounded-2xl border border-gray-200 dark:border-white/5 bg-white/[0.02] hover:border-primary/20 transition-all duration-300 group">
-              <div class="text-2xl mb-3">{feature.icon}</div>
+              <div class="w-11 h-11 mb-4 rounded-xl grid place-items-center border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] text-gray-600 dark:text-gray-400 group-hover:text-primary group-hover:border-primary/30 transition-colors">
+                <Icon name={feature.icon} size={24} />
+              </div>
               <h3 class="text-base font-semibold text-gray-900 dark:text-white mb-2">{feature.title}</h3>
               <p class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{feature.description}</p>
             </div>
