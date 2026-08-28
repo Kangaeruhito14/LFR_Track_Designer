@@ -7,7 +7,7 @@ import { brand, navLinks } from '../config/brand';
 const currentYear = new Date().getFullYear();
 ---
 
-<footer class="relative border-t border-white/5" style="background: #070D1A;">
+<footer class="relative border-t border-gray-200 dark:border-white/5 bg-gray-50 dark:bg-[#070D1A] transition-colors duration-200">
   <!-- Subtle gradient line at top -->
   <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent"></div>
 
@@ -23,9 +23,9 @@ const currentYear = new Date().getFullYear();
               <path d="M2 12l10 5 10-5" />
             </svg>
           </div>
-          <span class="text-lg font-bold text-white tracking-tight">{brand.name}</span>
+          <span class="text-lg font-bold text-gray-900 dark:text-white tracking-tight">{brand.name}</span>
         </a>
-        <p class="text-sm text-gray-400 max-w-xs leading-relaxed mb-6">
+        <p class="text-sm text-gray-600 dark:text-gray-400 max-w-xs leading-relaxed mb-6">
           {brand.taglineSecondary}
         </p>
         <div class="flex items-center gap-3">
@@ -34,7 +34,7 @@ const currentYear = new Date().getFullYear();
               href={brand.social.github}
               target="_blank"
               rel="noopener noreferrer"
-              class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-all"
+              class="w-9 h-9 rounded-lg bg-gray-100 dark:bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-white transition-all"
               aria-label="GitHub"
             >
               <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -47,11 +47,11 @@ const currentYear = new Date().getFullYear();
 
       <!-- Product -->
       <div>
-        <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-4">Product</h3>
+        <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-4">Product</h3>
         <ul class="space-y-3">
           {navLinks.footer.product.map((link) => (
             <li>
-              <a href={link.href} class="text-sm text-gray-400 hover:text-primary-light transition-colors">
+              <a href={link.href} class="text-sm text-gray-600 dark:text-gray-400 hover:text-primary-light transition-colors">
                 {link.label}
               </a>
             </li>
@@ -61,11 +61,11 @@ const currentYear = new Date().getFullYear();
 
       <!-- Resources -->
       <div>
-        <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-4">Resources</h3>
+        <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-4">Resources</h3>
         <ul class="space-y-3">
           {navLinks.footer.resources.map((link) => (
             <li>
-              <a href={link.href} class="text-sm text-gray-400 hover:text-primary-light transition-colors">
+              <a href={link.href} class="text-sm text-gray-600 dark:text-gray-400 hover:text-primary-light transition-colors">
                 {link.label}
               </a>
             </li>
@@ -75,11 +75,11 @@ const currentYear = new Date().getFullYear();
 
       <!-- Company -->
       <div>
-        <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-4">Company</h3>
+        <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-4">Company</h3>
         <ul class="space-y-3">
           {navLinks.footer.company.map((link) => (
             <li>
-              <a href={link.href} class="text-sm text-gray-400 hover:text-primary-light transition-colors">
+              <a href={link.href} class="text-sm text-gray-600 dark:text-gray-400 hover:text-primary-light transition-colors">
                 {link.label}
               </a>
             </li>
@@ -89,11 +89,11 @@ const currentYear = new Date().getFullYear();
 
       <!-- Legal -->
       <div>
-        <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-4">Legal</h3>
+        <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-4">Legal</h3>
         <ul class="space-y-3">
           {navLinks.footer.legal.map((link) => (
             <li>
-              <a href={link.href} class="text-sm text-gray-400 hover:text-primary-light transition-colors">
+              <a href={link.href} class="text-sm text-gray-600 dark:text-gray-400 hover:text-primary-light transition-colors">
                 {link.label}
               </a>
             </li>
@@ -103,7 +103,7 @@ const currentYear = new Date().getFullYear();
     </div>
 
     <!-- Bottom Bar -->
-    <div class="mt-16 pt-8 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div class="mt-16 pt-8 border-t border-gray-200 dark:border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4">
       <p class="text-sm text-gray-500">
         &copy; {currentYear} {brand.name}. All rights reserved.
       </p>

@@ -10,6 +10,9 @@ export default defineConfig({
   site: 'https://trackforge.app',
   output: 'static',
   adapter: node({ mode: 'standalone' }),
+  devToolbar: {
+    enabled: false,
+  },
   integrations: [
     react(),
     sitemap({
@@ -21,5 +24,8 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
+    optimizeDeps: {
+      include: ['react-dom/client', 'react-dom']
+    }
   },
 });

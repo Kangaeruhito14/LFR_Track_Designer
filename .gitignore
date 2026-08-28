@@ -37,3 +37,7 @@ supabase/.temp/
 .vercel/
 .netlify/
 public/favicon.ico
+
+# graphify (keep outputs, ignore caches)
+graphify-out/cache/
+graphify-out/.graphify_*

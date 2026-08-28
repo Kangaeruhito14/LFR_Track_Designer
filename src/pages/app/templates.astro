@@ -2,6 +2,8 @@
 /**
  * Templates page (app) — Browse and use templates
  */
+export const prerender = false;
+
 import AppLayout from '../../layouts/AppLayout.astro';
 ---
 
@@ -9,8 +11,8 @@ import AppLayout from '../../layouts/AppLayout.astro';
   <div class="p-6 lg:p-8 max-w-7xl mx-auto">
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
       <div>
-        <h1 class="text-2xl font-bold text-white">Templates</h1>
-        <p class="text-sm text-gray-400 mt-1">Start with a pre-built track layout and customize it.</p>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Templates</h1>
+        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Start with a pre-built track layout and customize it.</p>
       </div>
     </div>
 
@@ -19,16 +21,16 @@ import AppLayout from '../../layouts/AppLayout.astro';
       <button data-category="all" class="category-btn px-4 py-2 rounded-xl text-sm font-medium bg-primary/10 text-primary shrink-0">
         All
       </button>
-      <button data-category="beginner" class="category-btn px-4 py-2 rounded-xl text-sm font-medium text-gray-400 hover:bg-white/5 shrink-0">
+      <button data-category="beginner" class="category-btn px-4 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-white/5 shrink-0">
         Beginner
       </button>
-      <button data-category="intermediate" class="category-btn px-4 py-2 rounded-xl text-sm font-medium text-gray-400 hover:bg-white/5 shrink-0">
+      <button data-category="intermediate" class="category-btn px-4 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-white/5 shrink-0">
         Intermediate
       </button>
-      <button data-category="advanced" class="category-btn px-4 py-2 rounded-xl text-sm font-medium text-gray-400 hover:bg-white/5 shrink-0">
+      <button data-category="advanced" class="category-btn px-4 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-white/5 shrink-0">
         Advanced
       </button>
-      <button data-category="competition" class="category-btn px-4 py-2 rounded-xl text-sm font-medium text-gray-400 hover:bg-white/5 shrink-0">
+      <button data-category="competition" class="category-btn px-4 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-white/5 shrink-0">
         Competition
       </button>
     </div>
@@ -37,24 +39,24 @@ import AppLayout from '../../layouts/AppLayout.astro';
     <div id="templates-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
       <!-- Loading skeletons -->
       {Array.from({ length: 8 }).map(() => (
-        <div class="p-4 rounded-2xl border border-white/5 bg-white/[0.02] animate-pulse">
-          <div class="aspect-video rounded-xl bg-white/5 mb-3"></div>
-          <div class="h-4 w-3/4 bg-white/5 rounded mb-2"></div>
-          <div class="h-3 w-1/2 bg-white/5 rounded"></div>
+        <div class="p-4 rounded-2xl border border-gray-200 dark:border-white/5 bg-white/[0.02] animate-pulse">
+          <div class="aspect-video rounded-xl bg-gray-100 dark:bg-white/5 mb-3"></div>
+          <div class="h-4 w-3/4 bg-gray-100 dark:bg-white/5 rounded mb-2"></div>
+          <div class="h-3 w-1/2 bg-gray-100 dark:bg-white/5 rounded"></div>
         </div>
       ))}
     </div>
 
     <!-- Empty State -->
-    <div id="empty-templates" class="hidden p-12 rounded-2xl border border-dashed border-white/10 bg-white/[0.01] text-center">
-      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-white/5 flex items-center justify-center">
+    <div id="empty-templates" class="hidden p-12 rounded-2xl border border-dashed border-gray-200 dark:border-white/10 bg-white/[0.01] text-center">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gray-100 dark:bg-white/5 flex items-center justify-center">
         <svg class="w-8 h-8 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6z" />
         </svg>
       </div>
-      <h3 class="text-base font-semibold text-white mb-2">No templates available yet</h3>
+      <h3 class="text-base font-semibold text-gray-900 dark:text-white mb-2">No templates available yet</h3>
       <p class="text-sm text-gray-500 max-w-sm mx-auto">Templates will appear here as they are published. Start with a blank canvas instead.</p>
-      <a href="/app/editor/new" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-semibold shadow-lg shadow-primary/20 transition-all mt-6">
+      <a href="/app/editor/new" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-primary-dark text-gray-900 dark:text-white text-sm font-semibold shadow-lg shadow-primary/20 transition-all mt-6">
         Start Blank
       </a>
     </div>
@@ -91,18 +93,18 @@ import AppLayout from '../../layouts/AppLayout.astro';
     empty.classList.add('hidden');
     grid.classList.remove('hidden');
     grid.innerHTML = filtered.map((t: any) => `
-      <div class="group p-4 rounded-2xl border border-white/5 bg-white/[0.02] hover:border-primary/20 transition-all">
-        <div class="aspect-video rounded-xl bg-white/[0.03] border border-white/5 mb-3 flex items-center justify-center overflow-hidden">
+      <div class="group p-4 rounded-2xl border border-gray-200 dark:border-white/5 bg-white/[0.02] hover:border-primary/20 transition-all">
+        <div class="aspect-video rounded-xl bg-white/[0.03] border border-gray-200 dark:border-white/5 mb-3 flex items-center justify-center overflow-hidden">
           ${t.preview_url
             ? `<img src="${t.preview_url}" alt="${t.name}" class="w-full h-full object-cover" />`
             : `<svg class="w-10 h-10 text-gray-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6z" /></svg>`
           }
         </div>
-        <h3 class="text-sm font-semibold text-white mb-1">${t.name}</h3>
+        <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-1">${t.name}</h3>
         <p class="text-xs text-gray-500 mb-3 line-clamp-2">${t.description || ''}</p>
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            ${t.difficulty ? `<span class="text-xs px-2 py-0.5 rounded-full bg-white/5 text-gray-400">${t.difficulty}</span>` : ''}
+            ${t.difficulty ? `<span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-400">${t.difficulty}</span>` : ''}
             <span class="text-xs text-gray-500">${t.use_count} uses</span>
           </div>
           <button data-template-id="${t.id}" class="use-template-btn px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-all">
@@ -145,10 +147,10 @@ import AppLayout from '../../layouts/AppLayout.astro';
       activeCategory = (btn as HTMLElement).dataset.category || 'all';
       document.querySelectorAll('.category-btn').forEach(b => {
         b.classList.remove('bg-primary/10', 'text-primary');
-        b.classList.add('text-gray-400');
+        b.classList.add('text-gray-600 dark:text-gray-400');
       });
       btn.classList.add('bg-primary/10', 'text-primary');
-      btn.classList.remove('text-gray-400');
+      btn.classList.remove('text-gray-600 dark:text-gray-400');
       loadTemplates();
     });
   });

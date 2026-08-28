@@ -8,8 +8,7 @@ import { brand, navLinks } from '../config/brand';
 
 <header
   id="navbar"
-  class="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
-  style="background: rgba(11, 18, 32, 0.8); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);"
+  class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-white/80 dark:bg-[#0B1220]/80 backdrop-blur-md"
 >
   <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-label="Main navigation">
     <div class="flex items-center justify-between h-16 lg:h-18">
@@ -22,7 +21,7 @@ import { brand, navLinks } from '../config/brand';
             <path d="M2 12l10 5 10-5" />
           </svg>
         </div>
-        <span class="text-lg font-bold text-white tracking-tight group-hover:text-primary-light transition-colors">
+        <span class="text-lg font-bold text-gray-900 dark:text-white tracking-tight group-hover:text-primary-light transition-colors">
           {brand.name}
         </span>
       </a>
@@ -32,7 +31,7 @@ import { brand, navLinks } from '../config/brand';
         {navLinks.public.map((link) => (
           <a
             href={link.href}
-            class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/5 transition-all duration-200"
+            class="px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-white rounded-lg hover:bg-white/5 transition-all duration-200"
           >
             {link.label}
           </a>
@@ -41,15 +40,27 @@ import { brand, navLinks } from '../config/brand';
 
       <!-- Desktop Actions -->
       <div class="hidden lg:flex items-center gap-3">
+        <button
+          id="public-theme-toggle-btn"
+          class="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 rounded-lg transition-colors"
+          aria-label="Toggle theme"
+        >
+          <svg class="w-5 h-5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg class="w-5 h-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
         <a
           href="/login"
-          class="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white transition-colors"
+          class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-white transition-colors"
         >
           Sign in
         </a>
         <a
           href="/signup"
-          class="px-5 py-2.5 text-sm font-semibold text-white rounded-xl bg-gradient-to-r from-primary to-primary-dark hover:from-primary-light hover:to-primary shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all duration-300"
+          class="px-5 py-2.5 text-sm font-semibold text-gray-900 dark:text-white rounded-xl bg-gradient-to-r from-primary to-primary-dark hover:from-primary-light hover:to-primary shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all duration-300"
         >
           {brand.hero.ctaPrimary}
         </a>
@@ -58,7 +69,7 @@ import { brand, navLinks } from '../config/brand';
       <!-- Mobile Menu Button -->
       <button
         id="mobile-menu-btn"
-        class="lg:hidden p-2 text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
+        class="lg:hidden p-2 text-gray-700 dark:text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
         aria-label="Toggle menu"
         aria-expanded="false"
       >
@@ -72,27 +83,27 @@ import { brand, navLinks } from '../config/brand';
     </div>
 
     <!-- Mobile Menu -->
-    <div id="mobile-menu" class="lg:hidden hidden border-t border-white/10 pb-4">
+    <div id="mobile-menu" class="lg:hidden hidden border-t border-gray-200 dark:border-white/10 pb-4">
       <div class="pt-3 space-y-1">
         {navLinks.public.map((link) => (
           <a
             href={link.href}
-            class="block px-3 py-2.5 text-base font-medium text-gray-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
+            class="block px-3 py-2.5 text-base font-medium text-gray-700 dark:text-gray-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
           >
             {link.label}
           </a>
         ))}
       </div>
-      <div class="mt-4 pt-4 border-t border-white/10 space-y-3 px-3">
+      <div class="mt-4 pt-4 border-t border-gray-200 dark:border-white/10 space-y-3 px-3">
         <a
           href="/login"
-          class="block w-full text-center px-4 py-2.5 text-sm font-medium text-gray-300 hover:text-white border border-white/20 rounded-xl transition-colors"
+          class="block w-full text-center px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-white border border-white/20 rounded-xl transition-colors"
         >
           Sign in
         </a>
         <a
           href="/signup"
-          class="block w-full text-center px-4 py-2.5 text-sm font-semibold text-white rounded-xl bg-gradient-to-r from-primary to-primary-dark shadow-lg shadow-primary/20 transition-all"
+          class="block w-full text-center px-4 py-2.5 text-sm font-semibold text-gray-900 dark:text-white rounded-xl bg-gradient-to-r from-primary to-primary-dark shadow-lg shadow-primary/20 transition-all"
         >
           {brand.hero.ctaPrimary}
         </a>
@@ -124,11 +135,9 @@ import { brand, navLinks } from '../config/brand';
     if (!navbar) return;
     const scrollY = window.scrollY;
     if (scrollY > 50) {
-      navbar.style.background = 'rgba(11, 18, 32, 0.95)';
-      navbar.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
+      navbar.classList.add('border-b', 'border-gray-200', 'dark:border-white/5', 'shadow-sm');
     } else {
-      navbar.style.background = 'rgba(11, 18, 32, 0.8)';
-      navbar.style.borderBottom = 'none';
+      navbar.classList.remove('border-b', 'border-gray-200', 'dark:border-white/5', 'shadow-sm');
     }
     lastScroll = scrollY;
   });

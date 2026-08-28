@@ -6,17 +6,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="Templates" description="Browse pre-built robotics track templates — from beginner-friendly layouts to competition-grade designs.">
-  <section class="pt-16 pb-12 lg:pt-24 lg:pb-16 border-b border-white/5">
+  <section class="pt-16 pb-12 lg:pt-24 lg:pb-16 border-b border-gray-200 dark:border-white/5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
       <p class="text-sm font-medium text-primary uppercase tracking-widest mb-4">Templates</p>
-      <h1 class="text-4xl lg:text-5xl font-bold text-white mb-6">
+      <h1 class="text-4xl lg:text-5xl font-bold text-gray-900 dark:text-white mb-6">
         Start with a<br/>
         <span class="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Professional Layout</span>
       </h1>
-      <p class="text-lg text-gray-400 max-w-2xl mx-auto mb-8">
+      <p class="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mb-8">
         Choose from competition-inspired templates, customize them with precision tools, and export print-ready designs.
       </p>
-      <a href="/signup" class="inline-flex px-8 py-3.5 text-base font-semibold text-white rounded-xl bg-gradient-to-r from-primary to-primary-dark shadow-lg shadow-primary/25 transition-all">
+      <a href="/signup" class="inline-flex px-8 py-3.5 text-base font-semibold text-gray-900 dark:text-white rounded-xl bg-gradient-to-r from-primary to-primary-dark shadow-lg shadow-primary/25 transition-all">
         Start Designing Free
       </a>
     </div>
@@ -33,15 +33,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           { name: 'Spiral Challenge', difficulty: 'Advanced', description: 'Inward spiral with decreasing radius — tests sensor precision.' },
           { name: 'Competition Standard', difficulty: 'Competition', description: 'Full competition layout with gaps, bridges, and checkpoints.' },
         ].map((t) => (
-          <div class="p-6 rounded-2xl border border-white/5 bg-white/[0.02] hover:border-primary/20 transition-all group">
-            <div class="aspect-video rounded-xl bg-gradient-to-br from-white/[0.03] to-white/[0.01] border border-white/5 mb-4 flex items-center justify-center">
+          <div class="p-6 rounded-2xl border border-gray-200 dark:border-white/5 bg-white/[0.02] hover:border-primary/20 transition-all group">
+            <div class="aspect-video rounded-xl bg-gradient-to-br from-white/[0.03] to-white/[0.01] border border-gray-200 dark:border-white/5 mb-4 flex items-center justify-center">
               <svg class="w-16 h-16 text-gray-700 group-hover:text-gray-600 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.5">
                 <path d="M12 2L2 7l10 5 10-5-10-5z" />
                 <path d="M2 17l10 5 10-5" />
               </svg>
             </div>
             <div class="flex items-center gap-2 mb-2">
-              <h3 class="text-base font-semibold text-white">{t.name}</h3>
+              <h3 class="text-base font-semibold text-gray-900 dark:text-white">{t.name}</h3>
               <span class:list={[
                 'text-xs px-2 py-0.5 rounded-full',
                 t.difficulty === 'Beginner' ? 'bg-green-500/10 text-green-400' :
@@ -50,7 +50,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                 'bg-red-500/10 text-red-400',
               ]}>{t.difficulty}</span>
             </div>
-            <p class="text-sm text-gray-400 mb-4">{t.description}</p>
+            <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">{t.description}</p>
             <a href="/signup" class="text-sm text-primary hover:text-primary-light font-medium transition-colors">
               Use this template →
             </a>

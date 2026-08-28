@@ -1,0 +1,440 @@
+{
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/.vscode/extensions.json": {
+    "mtime": 1786466544.0,
+    "seen": 1787856777.988347,
+    "ast_hash": "3adedb22d082dbd1ebb00b75d21403aa",
+    "semantic_hash": "3adedb22d082dbd1ebb00b75d21403aa"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/.vscode/launch.json": {
+    "mtime": 1786466544.0,
+    "seen": 1787856777.9883504,
+    "ast_hash": "60493763dcbc2d109e57da86d997602a",
+    "semantic_hash": "60493763dcbc2d109e57da86d997602a"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/astro.config.mjs": {
+    "mtime": 1786692927.4498265,
+    "seen": 1787856777.988352,
+    "ast_hash": "e9727484994f5f8b3de0c2fe070779fe",
+    "semantic_hash": "e9727484994f5f8b3de0c2fe070779fe"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/package.json": {
+    "mtime": 1787855839.3242702,
+    "seen": 1787856777.9883528,
+    "ast_hash": "1fc1cc1e7d744497d6f4fc53afb46010",
+    "semantic_hash": "1fc1cc1e7d744497d6f4fc53afb46010"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/components/Footer.astro": {
+    "mtime": 1786691054.6847987,
+    "seen": 1787856777.9883533,
+    "ast_hash": "9a4a8af8a2ce69cbb29df1ea1cb94ca3",
+    "semantic_hash": "9a4a8af8a2ce69cbb29df1ea1cb94ca3"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/components/Navbar.astro": {
+    "mtime": 1786691046.2549043,
+    "seen": 1787856777.9883537,
+    "ast_hash": "61b6a3298943e75fe94b55dbc9f9a769",
+    "semantic_hash": "61b6a3298943e75fe94b55dbc9f9a769"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/components/NotificationBell.tsx": {
+    "mtime": 1786689239.982446,
+    "seen": 1787856777.9883544,
+    "ast_hash": "e1d14d63d0376b94951bd8e6ffd9ca8d",
+    "semantic_hash": "e1d14d63d0376b94951bd8e6ffd9ca8d"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/config/brand.ts": {
+    "mtime": 1786573571.1044476,
+    "seen": 1787856777.9883552,
+    "ast_hash": "57f0c38b7ea9025e2612fce67e81eda5",
+    "semantic_hash": "57f0c38b7ea9025e2612fce67e81eda5"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/CommandPalette.tsx": {
+    "mtime": 1786690369.0238345,
+    "seen": 1787856777.9883556,
+    "ast_hash": "d8080792f6dbdb6a6069021fcd6622c3",
+    "semantic_hash": "d8080792f6dbdb6a6069021fcd6622c3"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/ContextMenu.tsx": {
+    "mtime": 1786689239.983446,
+    "seen": 1787856777.988356,
+    "ast_hash": "26c524f20b0e7f943aad81f4444dfd9b",
+    "semantic_hash": "26c524f20b0e7f943aad81f4444dfd9b"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/KeyboardShortcutsHelp.tsx": {
+    "mtime": 1786690364.8088646,
+    "seen": 1787856777.9883566,
+    "ast_hash": "33305fb994281b42cfd52959021c06a2",
+    "semantic_hash": "33305fb994281b42cfd52959021c06a2"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/ShareDialog.tsx": {
+    "mtime": 1786690366.9428492,
+    "seen": 1787856777.9883573,
+    "ast_hash": "b52d4f0ef5896ac1ceef5be0162f3cc8",
+    "semantic_hash": "b52d4f0ef5896ac1ceef5be0162f3cc8"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/TrackComponentsPanel.tsx": {
+    "mtime": 1786689239.984446,
+    "seen": 1787856777.9883578,
+    "ast_hash": "a5257c9ee5397403e624cf8276ab5611",
+    "semantic_hash": "a5257c9ee5397403e624cf8276ab5611"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/TrackEditor.tsx": {
+    "mtime": 1786726358.66312,
+    "seen": 1787856777.9883585,
+    "ast_hash": "b410cf0444df5e800c32727a8854f3f3",
+    "semantic_hash": "b410cf0444df5e800c32727a8854f3f3"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/ValidationPanel.tsx": {
+    "mtime": 1786689239.984446,
+    "seen": 1787856777.988359,
+    "ast_hash": "07230ce46ba6bc6359f0c4a5f69bb669",
+    "semantic_hash": "07230ce46ba6bc6359f0c4a5f69bb669"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/bezier.ts": {
+    "mtime": 1786630427.3425658,
+    "seen": 1787856777.9883595,
+    "ast_hash": "6da603dd39d3c91c3271e46b5d8a651c",
+    "semantic_hash": "6da603dd39d3c91c3271e46b5d8a651c"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/components.ts": {
+    "mtime": 1786630618.7659707,
+    "seen": 1787856777.9883597,
+    "ast_hash": "32cdad539bfd0a4ed3f899640d9e3002",
+    "semantic_hash": "32cdad539bfd0a4ed3f899640d9e3002"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/export.ts": {
+    "mtime": 1786606285.5522285,
+    "seen": 1787856777.9883602,
+    "ast_hash": "d764f45e7dccc66af23556ec2d62a2af",
+    "semantic_hash": "d764f45e7dccc66af23556ec2d62a2af"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/grid.ts": {
+    "mtime": 1786607848.2759469,
+    "seen": 1787856777.9883606,
+    "ast_hash": "ca2313b5bc79d5f4dcfe1e2b26e6db80",
+    "semantic_hash": "ca2313b5bc79d5f4dcfe1e2b26e6db80"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/operations.ts": {
+    "mtime": 1786607318.3751094,
+    "seen": 1787856777.9883611,
+    "ast_hash": "fea625ba924b29a8b47db569146a8a8a",
+    "semantic_hash": "fea625ba924b29a8b47db569146a8a8a"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/shortcuts.ts": {
+    "mtime": 1786605049.8787854,
+    "seen": 1787856777.9883618,
+    "ast_hash": "3c7a3156dd8bd23797d7c6104ec775b4",
+    "semantic_hash": "3c7a3156dd8bd23797d7c6104ec775b4"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/store.ts": {
+    "mtime": 1786604619.0513072,
+    "seen": 1787856777.9883623,
+    "ast_hash": "90cf68654b828e43fd1824d094ace24e",
+    "semantic_hash": "90cf68654b828e43fd1824d094ace24e"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/editor/validator.ts": {
+    "mtime": 1786630693.4234965,
+    "seen": 1787856777.988363,
+    "ast_hash": "cd63f73547d3f58f7a4d48fec7902365",
+    "semantic_hash": "cd63f73547d3f58f7a4d48fec7902365"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/layouts/AppLayout.astro": {
+    "mtime": 1786689239.985446,
+    "seen": 1787856777.9883635,
+    "ast_hash": "6de2f4ae439352de123d490024cee96a",
+    "semantic_hash": "6de2f4ae439352de123d490024cee96a"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/layouts/BaseLayout.astro": {
+    "mtime": 1786688429.9851255,
+    "seen": 1787856777.988364,
+    "ast_hash": "71ecc88c93622977b5f69e3a101ab89b",
+    "semantic_hash": "71ecc88c93622977b5f69e3a101ab89b"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/lib/auth.ts": {
+    "mtime": 1786606021.6719968,
+    "seen": 1787856777.9883645,
+    "ast_hash": "b0bed3a293a5b1c635ef797f41b04e08",
+    "semantic_hash": "b0bed3a293a5b1c635ef797f41b04e08"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/lib/storage.ts": {
+    "mtime": 1786627579.6848645,
+    "seen": 1787856777.9883647,
+    "ast_hash": "0410a520c24299549d024603e2c95956",
+    "semantic_hash": "0410a520c24299549d024603e2c95956"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/lib/supabase-server.ts": {
+    "mtime": 1786604970.6713285,
+    "seen": 1787856777.9883654,
+    "ast_hash": "bf3e1bbee9355744fdcc16e18408a0cd",
+    "semantic_hash": "bf3e1bbee9355744fdcc16e18408a0cd"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/lib/supabase.ts": {
+    "mtime": 1786573583.9076395,
+    "seen": 1787856777.988366,
+    "ast_hash": "fd7dcb840c6ddf1361d4618d4366475e",
+    "semantic_hash": "fd7dcb840c6ddf1361d4618d4366475e"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/middleware.ts": {
+    "mtime": 1786604922.8376348,
+    "seen": 1787856777.9883664,
+    "ast_hash": "dc9fb28d77fbf37dc7b83194052c1779",
+    "semantic_hash": "dc9fb28d77fbf37dc7b83194052c1779"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/404.astro": {
+    "mtime": 1786689239.9864461,
+    "seen": 1787856777.9883668,
+    "ast_hash": "623bcd79e95d471ba5e8bdb6c9d938a2",
+    "semantic_hash": "623bcd79e95d471ba5e8bdb6c9d938a2"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/about.astro": {
+    "mtime": 1786689239.9864461,
+    "seen": 1787856777.9883673,
+    "ast_hash": "953b5023813a3b8b05e4bfa11fc5e112",
+    "semantic_hash": "953b5023813a3b8b05e4bfa11fc5e112"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/api/contact.ts": {
+    "mtime": 1786629282.4556131,
+    "seen": 1787856777.9883678,
+    "ast_hash": "3dbc1ab7eea55a63f831730b423dbc87",
+    "semantic_hash": "3dbc1ab7eea55a63f831730b423dbc87"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/api/projects.ts": {
+    "mtime": 1786607681.0572276,
+    "seen": 1787856777.9883683,
+    "ast_hash": "1afc0d48a4463b23797aa00c0006bb18",
+    "semantic_hash": "1afc0d48a4463b23797aa00c0006bb18"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/api/stripe/checkout.ts": {
+    "mtime": 1786607594.7213979,
+    "seen": 1787856777.988369,
+    "ast_hash": "76f80701c63b910b2bb63b1095f72ad8",
+    "semantic_hash": "76f80701c63b910b2bb63b1095f72ad8"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/api/stripe/webhook.ts": {
+    "mtime": 1786607649.5212874,
+    "seen": 1787856777.9883695,
+    "ast_hash": "b6b1133c438b8c4ac5a901bb6af4353c",
+    "semantic_hash": "b6b1133c438b8c4ac5a901bb6af4353c"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/app/admin.astro": {
+    "mtime": 1786689239.987446,
+    "seen": 1787856777.98837,
+    "ast_hash": "47320185a4c8f62fa67fd95a7e369f1d",
+    "semantic_hash": "47320185a4c8f62fa67fd95a7e369f1d"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/app/community.astro": {
+    "mtime": 1786689239.987446,
+    "seen": 1787856777.9883707,
+    "ast_hash": "2fdab7b78e96a5e26f4f3983b289be3a",
+    "semantic_hash": "2fdab7b78e96a5e26f4f3983b289be3a"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/app/editor/[...slug].astro": {
+    "mtime": 1786592433.0757208,
+    "seen": 1787856777.9883711,
+    "ast_hash": "63330b479f802e2ecb4388b944875e3d",
+    "semantic_hash": "63330b479f802e2ecb4388b944875e3d"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/app/history.astro": {
+    "mtime": 1786689239.987446,
+    "seen": 1787856777.9883714,
+    "ast_hash": "4d431042c7e31bf52dafe6eb130c4f02",
+    "semantic_hash": "4d431042c7e31bf52dafe6eb130c4f02"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/app/index.astro": {
+    "mtime": 1786689239.987446,
+    "seen": 1787856777.9883718,
+    "ast_hash": "6e4990642b43f8df0e02c180ec95167f",
+    "semantic_hash": "6e4990642b43f8df0e02c180ec95167f"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/app/projects.astro": {
+    "mtime": 1786689239.988446,
+    "seen": 1787856777.9883726,
+    "ast_hash": "bf62232d85d8c1e15186129721639171",
+    "semantic_hash": "bf62232d85d8c1e15186129721639171"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/app/settings.astro": {
+    "mtime": 1786689239.988446,
+    "seen": 1787856777.988373,
+    "ast_hash": "e3428c053b0edc4e76ee0dcd9f9ac73e",
+    "semantic_hash": "e3428c053b0edc4e76ee0dcd9f9ac73e"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/app/templates.astro": {
+    "mtime": 1786689239.988446,
+    "seen": 1787856777.9883742,
+    "ast_hash": "1239bb876156436899aded5ecd4abe03",
+    "semantic_hash": "1239bb876156436899aded5ecd4abe03"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/auth/callback.astro": {
+    "mtime": 1786689239.9894462,
+    "seen": 1787856777.9883747,
+    "ast_hash": "857e6c152e5a3074baf9c88627ab2bb6",
+    "semantic_hash": "857e6c152e5a3074baf9c88627ab2bb6"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/changelog.astro": {
+    "mtime": 1786689239.9924462,
+    "seen": 1787856777.9883752,
+    "ast_hash": "a997245f9ffaf2e7d012a564f285ff50",
+    "semantic_hash": "a997245f9ffaf2e7d012a564f285ff50"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/contact.astro": {
+    "mtime": 1786689239.9924462,
+    "seen": 1787856777.988376,
+    "ast_hash": "396880f16c5f607cdaac084ad92a2a39",
+    "semantic_hash": "396880f16c5f607cdaac084ad92a2a39"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/faq.astro": {
+    "mtime": 1786689239.9924462,
+    "seen": 1787856777.9883764,
+    "ast_hash": "44edb3887cff6cb5774f730ca0619885",
+    "semantic_hash": "44edb3887cff6cb5774f730ca0619885"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/features.astro": {
+    "mtime": 1786689239.993446,
+    "seen": 1787856777.9883769,
+    "ast_hash": "248dfcf19499545eaf46ba20acf2fa35",
+    "semantic_hash": "248dfcf19499545eaf46ba20acf2fa35"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/forgot-password.astro": {
+    "mtime": 1786689239.9954462,
+    "seen": 1787856777.9883773,
+    "ast_hash": "f846cda965c83c073f73fc175913d5e5",
+    "semantic_hash": "f846cda965c83c073f73fc175913d5e5"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/index.astro": {
+    "mtime": 1786689239.9964464,
+    "seen": 1787856777.9883778,
+    "ast_hash": "738bd7507994d2b4a90b2ca3594a8b91",
+    "semantic_hash": "738bd7507994d2b4a90b2ca3594a8b91"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/login.astro": {
+    "mtime": 1786689239.9964464,
+    "seen": 1787856777.9883783,
+    "ast_hash": "84040ad32e2fbcc417999790a931c0e7",
+    "semantic_hash": "84040ad32e2fbcc417999790a931c0e7"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/pricing.astro": {
+    "mtime": 1786689239.9964464,
+    "seen": 1787856777.9883788,
+    "ast_hash": "8f0405f62641e735d6e020860844afb2",
+    "semantic_hash": "8f0405f62641e735d6e020860844afb2"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/privacy.astro": {
+    "mtime": 1786689239.9964464,
+    "seen": 1787856777.988383,
+    "ast_hash": "ac56b34c48d9860ada46705ae4d37dce",
+    "semantic_hash": "ac56b34c48d9860ada46705ae4d37dce"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/profile/[username].astro": {
+    "mtime": 1786689239.9974463,
+    "seen": 1787856777.9883835,
+    "ast_hash": "58a048d23b78bf9063a17fafc2edbbf9",
+    "semantic_hash": "58a048d23b78bf9063a17fafc2edbbf9"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/reset-password.astro": {
+    "mtime": 1786689239.9974463,
+    "seen": 1787856777.988384,
+    "ast_hash": "dee029d1f20e306217530d3dcdf8c4cd",
+    "semantic_hash": "dee029d1f20e306217530d3dcdf8c4cd"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/signup.astro": {
+    "mtime": 1786689239.9984465,
+    "seen": 1787856777.9883845,
+    "ast_hash": "36ad16f067882b2b6cd58d5f9bfcd5e1",
+    "semantic_hash": "36ad16f067882b2b6cd58d5f9bfcd5e1"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/templates.astro": {
+    "mtime": 1786689240.0004463,
+    "seen": 1787856777.988385,
+    "ast_hash": "8ce52a7ca202d525a3419c124892789c",
+    "semantic_hash": "8ce52a7ca202d525a3419c124892789c"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/src/pages/terms.astro": {
+    "mtime": 1786689240.0004463,
+    "seen": 1787856777.9883854,
+    "ast_hash": "c15be3e1c84dd27a80e85feef39a2d07",
+    "semantic_hash": "c15be3e1c84dd27a80e85feef39a2d07"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/tsconfig.json": {
+    "mtime": 1786574005.6193366,
+    "seen": 1787856777.9883857,
+    "ast_hash": "f937d9d60a2fb3186a5b3efda5b9ef0c",
+    "semantic_hash": "f937d9d60a2fb3186a5b3efda5b9ef0c"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/AGENTS.md": {
+    "mtime": 1786573418.9890409,
+    "seen": 1787856777.9883866,
+    "ast_hash": "4d944a80d98bf8891d5b10081a86d3e1",
+    "semantic_hash": "4d944a80d98bf8891d5b10081a86d3e1"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/CLAUDE.md": {
+    "mtime": 1786573418.9890409,
+    "seen": 1787856777.9883869,
+    "ast_hash": "4d944a80d98bf8891d5b10081a86d3e1",
+    "semantic_hash": "4d944a80d98bf8891d5b10081a86d3e1"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/LFR_Track.md": {
+    "mtime": 1786567259.3756356,
+    "seen": 1787856777.9883876,
+    "ast_hash": "6bbf8c6f8a819093bf5537ba88e9a364",
+    "semantic_hash": "6bbf8c6f8a819093bf5537ba88e9a364"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/README.md": {
+    "mtime": 1786608284.3966799,
+    "seen": 1787856777.988388,
+    "ast_hash": "e41a7d6e41f522ae8054e5cda62917f8",
+    "semantic_hash": "e41a7d6e41f522ae8054e5cda62917f8"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/public/robots.txt": {
+    "mtime": 1786606507.9446418,
+    "seen": 1787856777.9883885,
+    "ast_hash": "30c0b66ba2c23c98fddadcc6ff423d70",
+    "semantic_hash": "30c0b66ba2c23c98fddadcc6ff423d70"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/public/favicon.svg": {
+    "mtime": 1786605976.196549,
+    "seen": 1787856777.988389,
+    "ast_hash": "fcc7c7599590043d0d84fe2c1fd82910",
+    "semantic_hash": "fcc7c7599590043d0d84fe2c1fd82910"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/public/images/og-default.png": {
+    "mtime": 1786601446.4723055,
+    "seen": 1787856777.9883897,
+    "ast_hash": "dfffbf13fac8e15290f8fb1f7c279766",
+    "semantic_hash": "dfffbf13fac8e15290f8fb1f7c279766"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/public/images/templates/competition-standard.png": {
+    "mtime": 1786688129.3839803,
+    "seen": 1787856777.9883902,
+    "ast_hash": "2144d40bd63a222e64a6488cbde23ea1",
+    "semantic_hash": "2144d40bd63a222e64a6488cbde23ea1"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/public/images/templates/figure-eight.png": {
+    "mtime": 1786688129.3729806,
+    "seen": 1787856777.9883907,
+    "ast_hash": "42cd3bff2d4eaa289e145983bbc18a7e",
+    "semantic_hash": "42cd3bff2d4eaa289e145983bbc18a7e"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/public/images/templates/junction-maze.png": {
+    "mtime": 1786688129.3779805,
+    "seen": 1787856777.9883912,
+    "ast_hash": "57961e22761abaf3511d6d47c45da76b",
+    "semantic_hash": "57961e22761abaf3511d6d47c45da76b"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/public/images/templates/s-curve-sprint.png": {
+    "mtime": 1786688129.3759806,
+    "seen": 1787856777.9883916,
+    "ast_hash": "3fb372ee0e701fe3811c98c1f3d884d8",
+    "semantic_hash": "3fb372ee0e701fe3811c98c1f3d884d8"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/public/images/templates/simple-loop.png": {
+    "mtime": 1786688129.3709807,
+    "seen": 1787856777.988392,
+    "ast_hash": "df10c53c23bee137b1c5a186b0acd27d",
+    "semantic_hash": "df10c53c23bee137b1c5a186b0acd27d"
+  },
+  "/home/anup/All_Types_of_Codes/Website related/LFR Track/public/images/templates/spiral-challenge.png": {
+    "mtime": 1786688129.3809805,
+    "seen": 1787856777.9883926,
+    "ast_hash": "683ad004b6462e2026474f86e80e2bcd",
+    "semantic_hash": "683ad004b6462e2026474f86e80e2bcd"
+  }
+}
