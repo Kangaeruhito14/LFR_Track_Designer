@@ -32,6 +32,7 @@ import {
   polylineLength,
   resampleUniform,
   selfIntersections,
+  totalTurning,
   type Bounds,
   type Pt,
 } from '../lib/geometry';
@@ -68,6 +69,8 @@ export interface TrackElement {
   /** Infinity for a straight run. */
   minRadiusMm: number;
   turns: number;
+  /** Total heading change along this element, in degrees. */
+  turningDeg: number;
   bounds: Bounds | null;
 }
 
@@ -80,6 +83,9 @@ export interface TrackModel {
   totalLengthMm: number;
   minRadiusMm: number;
   turns: number;
+  /** Total heading change across every centreline, in degrees. Distinguishes
+   *  a spiral from an oval, which turn counts alone cannot. */
+  turningDeg: number;
   /** Points where the track crosses itself — each needs a junction or a bridge. */
   crossings: Pt[];
   hasStart: boolean;
@@ -352,6 +358,7 @@ export function extractTrackModel(canvasJSON: AnyObj, opts: ExtractOptions): Tra
     let lengthMm = 0;
     let minRadiusMm = Infinity;
     let turns = 0;
+    let turningDeg = 0;
 
     if (points.length > 1) {
       lengthMm = polylineLength(points);
@@ -362,7 +369,9 @@ export function extractTrackModel(canvasJSON: AnyObj, opts: ExtractOptions): Tra
         minRadiusMm = minTurnRadius(points, { closed: geo?.closed ?? false }).radiusMm;
         // Turns are counted on a coarser resample so hand tremor does not
         // register as cornering.
-        turns = countTurns(resampleUniform(points, 8));
+        const coarse = resampleUniform(points, 8);
+        turns = countTurns(coarse);
+        turningDeg = (totalTurning(coarse) * 180) / Math.PI;
       }
     }
 
@@ -377,6 +386,7 @@ export function extractTrackModel(canvasJSON: AnyObj, opts: ExtractOptions): Tra
       lengthMm,
       minRadiusMm,
       turns,
+      turningDeg,
       bounds: points.length ? bounds(points) : null,
     });
   });
@@ -406,6 +416,7 @@ export function extractTrackModel(canvasJSON: AnyObj, opts: ExtractOptions): Tra
     totalLengthMm: centrelines.reduce((s, c) => s + c.lengthMm, 0),
     minRadiusMm,
     turns: centrelines.reduce((s, c) => s + c.turns, 0),
+    turningDeg: centrelines.reduce((s, c) => s + c.turningDeg, 0),
     crossings,
     hasStart,
     hasFinish,
