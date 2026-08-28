@@ -18,6 +18,7 @@ import TrackComponentsPanel from './TrackComponentsPanel';
 import ValidationPanel from './ValidationPanel';
 import CommandPalette from './CommandPalette';
 import ContextMenu, { getEditorContextMenuItems } from './ContextMenu';
+import ToolIcon from './ToolIcon';
 import KeyboardShortcutsHelp from './KeyboardShortcutsHelp';
 import { validateTrack, type ValidationResult } from './validator';
 import { createStartFinish, createCheckpoint, createJunction, createGap } from './components';
@@ -30,17 +31,17 @@ import PrintDialog from './PrintDialog';
 /** Measure needs real-world units, which do not exist yet — the button stays visibly disabled. */
 const MEASURE_DISABLED = 'Measure — needs the real-world unit system (coming in Phase 3)';
 
-const TOOLS: { id: Tool; label: string; shortcut: string; icon: string; disabled?: string }[] = [
-  { id: 'select', label: 'Select', shortcut: 'V', icon: '↖' },
-  { id: 'hand', label: 'Hand', shortcut: 'H', icon: '✋' },
-  { id: 'pen', label: 'Pen', shortcut: 'P', icon: '✏️' },
-  { id: 'line', label: 'Line', shortcut: 'L', icon: '/' },
-  { id: 'arc', label: 'Arc', shortcut: 'A', icon: '⌒' },
-  { id: 'rect', label: 'Rectangle', shortcut: 'R', icon: '▭' },
-  { id: 'circle', label: 'Circle', shortcut: 'C', icon: '○' },
-  { id: 'text', label: 'Text', shortcut: 'T', icon: 'T' },
-  { id: 'measure', label: 'Measure', shortcut: 'M', icon: '📏', disabled: MEASURE_DISABLED },
-  { id: 'eraser', label: 'Eraser', shortcut: 'E', icon: '🧹' },
+const TOOLS: { id: Tool; label: string; shortcut: string; disabled?: string }[] = [
+  { id: 'select', label: 'Select', shortcut: 'V' },
+  { id: 'hand', label: 'Hand', shortcut: 'H' },
+  { id: 'pen', label: 'Pen', shortcut: 'P' },
+  { id: 'line', label: 'Line', shortcut: 'L' },
+  { id: 'arc', label: 'Arc', shortcut: 'A' },
+  { id: 'rect', label: 'Rectangle', shortcut: 'R' },
+  { id: 'circle', label: 'Circle', shortcut: 'C' },
+  { id: 'text', label: 'Text', shortcut: 'T' },
+  { id: 'measure', label: 'Measure', shortcut: 'M', disabled: MEASURE_DISABLED },
+  { id: 'eraser', label: 'Eraser', shortcut: 'E' },
 ];
 
 const ZOOM_LEVELS = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4, 6, 8];
@@ -1295,7 +1296,7 @@ export default function TrackEditor() {
             }`}
             title={tool.disabled ? tool.disabled : `${tool.label} (${tool.shortcut})`}
           >
-            {tool.icon}
+            <ToolIcon name={tool.id} />
           </button>
         ))}
 
