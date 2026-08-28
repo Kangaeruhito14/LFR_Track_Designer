@@ -311,6 +311,90 @@ const TEMPLATES = {
   },
 };
 
+// ── preview renderer ──────────────────────────────────────────────────────
+
+/**
+ * Draw a template as an SVG thumbnail, from the same objects the editor loads.
+ *
+ * The shipped previews were AI-generated raster images at roughly 600 KB each,
+ * and they showed tracks that do not exist: the spiral preview's Y axis counted
+ * 0-700 and then back down 700-0, and its X axis printed "400" twice. Now that
+ * the templates have real geometry, a preview drawn from anything other than
+ * that geometry can only ever disagree with it.
+ *
+ * SVG rather than PNG: a few kilobytes instead of six hundred, sharp at any
+ * size, and it cannot drift from the design because it is generated from it.
+ */
+function renderPreviewSVG(objects, arena) {
+  const pad = 60;
+  const parts = [];
+
+  // A thumbnail is not a scale drawing. Cards render these about 150 px tall,
+  // so on a 6 m arena a true-to-scale 20 mm line comes out at 0.49 px and the
+  // Competition Standard circuit simply vanished, leaving only its arena border
+  // and the bridge diagonal visible. Weights are therefore scaled to the arena
+  // so every preview reads at the same visual thickness; the editor and the PDF
+  // remain the places where the line width is literal.
+  const k = (arena.h + pad * 2) / 150;
+  const w = (px) => Math.max(1, px * k);
+
+  for (const o of objects) {
+    const d = o.data?.type;
+    if (o.type === 'path') {
+      const dAttr = o.path
+        .map((c) => (c[0] === 'z' ? 'Z' : `${c[0]} ${c[1]} ${c[2]}`))
+        .join(' ');
+      parts.push(
+        `<path d="${dAttr}" fill="none" stroke="#111827" stroke-width="${w(2.4).toFixed(1)}" ` +
+        `stroke-linecap="round" stroke-linejoin="round"/>`,
+      );
+    } else if (d === 'marker') {
+      const cx = o.left + o.width / 2, cy = o.top + o.height / 2;
+      const mw = w(3), mh = w(11);
+      parts.push(
+        `<rect x="${(cx - mw / 2).toFixed(1)}" y="${(cy - mh / 2).toFixed(1)}" ` +
+        `width="${mw.toFixed(1)}" height="${mh.toFixed(1)}" rx="${w(0.6).toFixed(1)}" ` +
+        `fill="${o.fill}" transform="rotate(${o.angle} ${cx} ${cy})"/>`,
+      );
+    } else if (d === 'checkpoint') {
+      parts.push(
+        `<circle cx="${o.left + o.radius}" cy="${o.top + o.radius}" r="${w(5).toFixed(1)}" ` +
+        `fill="none" stroke="#A855F7" stroke-width="${w(1.4).toFixed(1)}"/>`,
+      );
+    } else if (d === 'junction' || d === 'bridge' || d === 'gap') {
+      const stroke = d === 'gap' ? '#EAB308' : '#6366F1';
+      const cx = o.left + o.width / 2, cy = o.top + o.height / 2;
+      const bw = Math.max(o.width, w(9)), bh = Math.max(o.height, w(9));
+      const dash = d === 'gap' ? ` stroke-dasharray="${w(2).toFixed(1)} ${w(1.6).toFixed(1)}"` : '';
+      parts.push(
+        `<rect x="${(cx - bw / 2).toFixed(1)}" y="${(cy - bh / 2).toFixed(1)}" ` +
+        `width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="${w(1.5).toFixed(1)}" ` +
+        `fill="none" stroke="${stroke}" stroke-width="${w(1.2).toFixed(1)}"${dash}` +
+        `${o.angle ? ` transform="rotate(${o.angle} ${cx} ${cy})"` : ''}/>`,
+      );
+    }
+  }
+
+  const grid = [];
+  const gridStep = Math.max(250, Math.round(arena.w / 12 / 250) * 250);
+  for (let x = 0; x <= arena.w; x += gridStep) {
+    grid.push(`<line x1="${x}" y1="0" x2="${x}" y2="${arena.h}"/>`);
+  }
+  for (let y = 0; y <= arena.h; y += gridStep) {
+    grid.push(`<line x1="0" y1="${y}" x2="${arena.w}" y2="${y}"/>`);
+  }
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${arena.w + pad * 2} ${arena.h + pad * 2}" ` +
+    `role="img" aria-label="Track preview">\n` +
+    `  <rect x="0" y="0" width="${arena.w}" height="${arena.h}" fill="#ffffff" stroke="#e5e7eb" ` +
+    `stroke-width="${w(1).toFixed(1)}" rx="${w(3).toFixed(1)}"/>\n` +
+    `  <g stroke="#eef1f5" stroke-width="${w(0.7).toFixed(1)}">${grid.join('')}</g>\n` +
+    `  ${parts.join('\n  ')}\n` +
+    `</svg>\n`
+  );
+}
+
 // ── build + validate ──────────────────────────────────────────────────────
 
 const out = {};
@@ -334,6 +418,17 @@ for (const [slug, build] of Object.entries(TEMPLATES)) {
 }
 import fs from 'node:fs';
 import path from 'node:path';
+
+// Write the previews alongside, so the thumbnail and the track can never
+// disagree — both come out of this run.
+const previewDir = path.join(process.cwd(), 'public', 'images', 'templates');
+fs.mkdirSync(previewDir, { recursive: true });
+for (const [slug, t] of Object.entries(out)) {
+  const svg = renderPreviewSVG(t.design.objects, t.arena);
+  fs.writeFileSync(path.join(previewDir, `${slug}.svg`), svg);
+  console.log(`  preview  ${slug}.svg  ${(svg.length / 1024).toFixed(1)} kB`);
+}
+
 const dest = path.join(process.cwd(), '.tmp', 'templates.json');
 fs.writeFileSync(dest, JSON.stringify(out, null, 1));
 console.log(`\nwritten to ${path.relative(process.cwd(), dest)}`);
