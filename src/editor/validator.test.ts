@@ -186,6 +186,51 @@ describe('the complexity score is transparent (§130)', () => {
   });
 });
 
+describe('sustained curvature (the spiral case)', () => {
+  it('rates a spiral above an oval of similar length', () => {
+    // Found while generating the shipped templates: a 3.5-revolution spiral
+    // closing to 136 mm scored 22 "Beginner" while a four-corner oval scored
+    // 44, because countTurns sees the spiral as one sustained turn.
+    const oval: any[] = [['M', 0, 500]];
+    for (let i = 1; i <= 240; i++) {
+      const a = (i / 240) * Math.PI * 2;
+      oval.push(['L', Math.cos(a) * 900 + 1500, Math.sin(a) * 500 + 1500]);
+    }
+    const spiralPts: any[] = [['M', 1500, 1500]];
+    for (let i = 1; i <= 600; i++) {
+      const t = (i / 600) * 3.5;
+      const a = t * Math.PI * 2;
+      const r = 120 + 240 * t;
+      spiralPts.push(['L', 1500 + Math.cos(a) * r, 1500 + Math.sin(a) * r]);
+    }
+    const mk = (d: any[]) => ({
+      objects: [{ type: 'path', left: 0, top: 0, scaleX: 1, scaleY: 1, path: d }],
+    });
+    const o = validateTrack(mk(oval), ARENA);
+    const sp = validateTrack(mk(spiralPts), ARENA);
+    expect(sp.stats.turningDeg).toBeGreaterThan(o.stats.turningDeg * 2);
+    expect(sp.score).toBeGreaterThan(o.score);
+  });
+
+  it('publishes the winding as a named score factor', () => {
+    const spiralPts: any[] = [['M', 1500, 1500]];
+    for (let i = 1; i <= 600; i++) {
+      const t = (i / 600) * 3;
+      const a = t * Math.PI * 2;
+      const r = 150 + 220 * t;
+      spiralPts.push(['L', 1500 + Math.cos(a) * r, 1500 + Math.sin(a) * r]);
+    }
+    const r = validateTrack(
+      { objects: [{ type: 'path', left: 0, top: 0, scaleX: 1, scaleY: 1, path: spiralPts }] },
+      ARENA,
+    );
+    const factor = r.scoreBreakdown.find((f) => f.label === 'Sustained curvature');
+    expect(factor).toBeDefined();
+    expect(factor!.points).toBeGreaterThan(0);
+    expect(factor!.detail).toMatch(/revolutions/);
+  });
+});
+
 describe('the model transforms Fabric coordinates', () => {
   it('honours left/top placement', () => {
     const m = extractTrackModel(
