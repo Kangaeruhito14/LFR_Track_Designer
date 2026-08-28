@@ -68,6 +68,8 @@ export interface TrackStats {
   estimatedLength: number;
   lengthLabel: string;
   turns: number;
+  /** Total heading change, in degrees. */
+  turningDeg: number;
   /** Millimetres; Infinity when the track is entirely straight. */
   minRadius: number;
   minRadiusLabel: string;
@@ -233,6 +235,7 @@ export function validateTrack(canvasJSON: any, config: ValidateConfig): Validati
       ? formatLength(model.totalLengthMm, 'm', 2)
       : formatLength(model.totalLengthMm, 'mm', 0),
     turns: model.turns,
+    turningDeg: Math.round(model.turningDeg),
     minRadius: model.minRadiusMm,
     minRadiusLabel: Number.isFinite(model.minRadiusMm)
       ? formatLength(model.minRadiusMm, 'mm', 0)
@@ -285,6 +288,18 @@ export function complexityScore(
 
   const turnPts = Math.min(model.turns * 2, 20);
   add('Turns', `${model.turns} direction change${model.turns === 1 ? '' : 's'}`, turnPts);
+
+  // Turn count alone misjudges sustained curvature: a 3.5-revolution spiral is
+  // one continuous same-handed turn, so it counted as 1 and scored below a
+  // four-corner oval despite being far harder to follow. Winding past the first
+  // full revolution is scored separately.
+  const revolutions = model.turningDeg / 360;
+  const windingPts = Math.min(Math.round(Math.max(0, revolutions - 1) * 6), 16);
+  add(
+    'Sustained curvature',
+    `${revolutions.toFixed(1)} full revolutions of turning`,
+    windingPts,
+  );
 
   // Tight radius is the single most demanding property for a follower.
   let radiusPts = 0;
