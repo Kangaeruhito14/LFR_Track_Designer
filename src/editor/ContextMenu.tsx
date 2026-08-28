@@ -30,9 +30,21 @@ export default function ContextMenu({ x, y, visible, onClose, items }: Props) {
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     };
     const keyHandler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('mousedown', handler);
+
+    // Register on the next tick, not this one.
+    //
+    // The right-click that opens this menu is still bubbling when React mounts
+    // the component and runs this effect. `document` sits above the canvas in
+    // that bubble path, so a listener added here is invoked for the very event
+    // that opened the menu — the target is the canvas, not the menu, so it
+    // closed itself immediately and the menu never appeared at all.
+    const arm = window.setTimeout(() => {
+      document.addEventListener('mousedown', handler);
+    }, 0);
     document.addEventListener('keydown', keyHandler);
+
     return () => {
+      window.clearTimeout(arm);
       document.removeEventListener('mousedown', handler);
       document.removeEventListener('keydown', keyHandler);
     };
