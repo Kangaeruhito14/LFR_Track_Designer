@@ -8,6 +8,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { brand, plans } from '../config/brand';
 import HeroTrack from '../components/HeroTrack.tsx';
 import Icon from '../components/Icon.astro';
+import RadiusDemo from '../components/RadiusDemo.tsx';
 
 const features = [
   {
@@ -137,15 +138,27 @@ const faqs = [
   </section>
 
   <!-- ════════════════ BUILT FOR ROBOTICS ════════════════ -->
+  <!--
+    This section used to assert that TrackForge "understands tracks" and then
+    show nothing that a general drawing tool could not also do. §180 says that
+    understanding is the only real differentiator, so it is demonstrated here
+    instead of claimed: drag the radius and the verdict changes, computed by
+    the same geometry kernel the editor's validator runs.
+  -->
   <section class="py-16 lg:py-24 border-t border-gray-200 dark:border-white/5">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-      <p class="text-sm font-medium text-primary uppercase tracking-widest mb-4">Purpose-built</p>
-      <h2 class="text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-        Built for Robotics Teams
-      </h2>
-      <p class="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mb-4">
-        Not a generic drawing tool. TrackForge understands tracks — paths, widths, junctions, obstacles, and competition dimensions.
-      </p>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl mb-10">
+        <p class="text-sm font-medium text-primary uppercase tracking-widest mb-4">Purpose-built</p>
+        <h2 class="text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white mb-4">
+          A drawing tool doesn't know a corner is too tight.
+        </h2>
+        <p class="text-lg text-gray-600 dark:text-gray-400">
+          TrackForge reads your design as a track — path, width, radius,
+          junctions, start and finish — and tells you what your robot will
+          actually do with it. Drag the corner and watch.
+        </p>
+      </div>
+      <RadiusDemo client:visible />
     </div>
   </section>
 
