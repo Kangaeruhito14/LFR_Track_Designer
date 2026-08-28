@@ -398,3 +398,124 @@ code, kbd, samp, pre {
   stroke-dasharray: 5 5;
   fill: none;
 }
+
+/* ── RadiusDemo ────────────────────────────────────────────────────────────
+   The interactive corner-radius demonstration on the homepage. Shares the
+   drafting language of the hero: paper mat, hairline grid, black centreline,
+   monospace dimensions. The only colour that moves is the verdict, so the
+   thing that changes as you drag is the thing the section is about.        */
+
+.tf-demo {
+  display: grid;
+  gap: 1.75rem;
+  align-items: center;
+}
+@media (min-width: 900px) {
+  .tf-demo { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 2.5rem; }
+}
+
+.tf-demo-figure { margin: 0; }
+.tf-demo-figure svg { width: 100%; height: auto; display: block; }
+
+.tf-demo-mat { fill: #ffffff; stroke: var(--color-gray-200, #e5e7eb); stroke-width: 1; }
+:root:not([data-theme='light']) .dark .tf-demo-mat,
+.dark .tf-demo-mat { fill: #0e1526; stroke: rgba(255, 255, 255, 0.08); }
+
+.tf-demo-grid line { stroke: var(--color-gray-200, #e5e7eb); stroke-width: 1; }
+.dark .tf-demo-grid line { stroke: rgba(255, 255, 255, 0.06); }
+
+.tf-demo-track {
+  fill: none;
+  stroke: #111827;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: stroke 220ms ease;
+}
+.dark .tf-demo-track { stroke: #f3f4f6; }
+.tf-demo-track.is-tight { stroke: #d97706; }
+.dark .tf-demo-track.is-tight { stroke: #f59e0b; }
+
+.tf-demo-callout line { stroke: var(--color-gray-400, #9ca3af); stroke-width: 1.5; }
+.tf-demo-callout .tf-demo-dot { fill: var(--color-gray-400, #9ca3af); }
+.tf-demo-callout.is-tight line,
+.tf-demo-callout.is-tight .tf-demo-dot { stroke: #d97706; fill: #d97706; }
+.dark .tf-demo-callout.is-tight line,
+.dark .tf-demo-callout.is-tight .tf-demo-dot { stroke: #f59e0b; fill: #f59e0b; }
+
+.tf-demo-dim {
+  font-family: var(--font-mono);
+  font-size: 26px;
+  fill: var(--color-gray-500, #6b7280);
+  letter-spacing: 0.04em;
+}
+.dark .tf-demo-dim { fill: var(--color-gray-400, #9ca3af); }
+.tf-demo-callout.is-tight .tf-demo-dim { fill: #b45309; }
+.dark .tf-demo-callout.is-tight .tf-demo-dim { fill: #fbbf24; }
+
+.tf-demo-panel { display: flex; flex-direction: column; gap: 1.25rem; }
+
+.tf-demo-control { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; align-items: center; }
+.tf-demo-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-gray-500, #6b7280);
+}
+.tf-demo-value {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  color: var(--color-gray-900, #111827);
+  text-align: right;
+}
+.dark .tf-demo-value { color: #ffffff; }
+.tf-demo-control input[type='range'] {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--color-primary, #10b981);
+  cursor: ew-resize;
+}
+
+.tf-demo-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 0; }
+.tf-demo-stats dt {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-gray-500, #6b7280);
+  margin-bottom: 0.2rem;
+}
+.tf-demo-stats dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  color: var(--color-gray-900, #111827);
+  font-variant-numeric: tabular-nums;
+}
+.dark .tf-demo-stats dd { color: #ffffff; }
+
+.tf-demo-verdict {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-gray-200, #e5e7eb);
+  background: var(--color-gray-50, #f9fafb);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--color-gray-600, #4b5563);
+  transition: border-color 220ms ease, background-color 220ms ease;
+}
+.dark .tf-demo-verdict {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-gray-400, #9ca3af);
+}
+.tf-demo-verdict strong { color: var(--color-gray-900, #111827); font-weight: 600; }
+.dark .tf-demo-verdict strong { color: #ffffff; }
+.tf-demo-verdict.is-tight { border-color: rgba(217, 119, 6, 0.35); background: rgba(217, 119, 6, 0.07); }
+.tf-demo-verdict.is-tight strong { color: #b45309; }
+.dark .tf-demo-verdict.is-tight strong { color: #fbbf24; }
+
+.tf-demo-note { margin: 0; font-size: 0.72rem; line-height: 1.5; color: var(--color-gray-500, #6b7280); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tf-demo-track, .tf-demo-verdict { transition: none; }
+}
