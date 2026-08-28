@@ -1,4 +1,5 @@
 ---
+import Icon from '../components/Icon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { brand } from '../config/brand';
 ---
@@ -8,7 +9,7 @@ import { brand } from '../config/brand';
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="mb-8">
         <p class="text-xs text-yellow-500 bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-3 py-2 mb-6">
-          ⚠️ This is a template document requiring professional legal review before enforcement.
+          <Icon name="warning" size={16} class="inline-block -mt-0.5 mr-1.5" /> This is a template document requiring professional legal review before enforcement.
         </p>
         <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">Privacy Policy</h1>
         <p class="text-sm text-gray-500">Last updated: August 2026</p>
