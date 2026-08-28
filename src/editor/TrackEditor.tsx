@@ -905,10 +905,14 @@ export default function TrackEditor() {
   const runValidation = useCallback(() => {
     const canvas = fabricRef.current;
     if (!canvas) return;
-    // No minRadius: real-world units do not exist yet, so a radius limit would be invented.
+    // The document is millimetre-native (store defaults: 6000 mm arena, 20 mm
+    // line), so the arena and the radius guideline are real values, not
+    // invented ones. They come from the project, never from the viewport.
+    const p = useEditorStore.getState().project;
     const result = validateTrack(serialize(canvas), {
-      canvasWidth: canvas.width || 800,
-      canvasHeight: canvas.height || 600,
+      canvasWidth: p.canvasWidth,
+      canvasHeight: p.canvasHeight,
+      trackWidth: p.trackWidth,
     });
     setValidation(result);
     setValidationOpen(true);

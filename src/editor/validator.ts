@@ -1,29 +1,58 @@
 /**
- * Track Validator — Analyzes track design for issues and metrics
+ * Track Validator — reads the semantic track model and reports what is true.
  *
- * Checks for:
- * - Missing start/finish markers
- * - Disconnected path segments
- * - Track within arena bounds
- * - Minimum turn radius violations
- * - Track statistics (length, turns, junctions)
+ * Rewritten 2026-08-28 after a live session found it declaring a broken design
+ * healthy. A circuit drawn by hand with the pen tool, with no start marker and
+ * no finish marker, produced:
+ *
+ *     COMPLEXITY SCORE 0/100 · Objects 1 · Segments 0 · ✗ Start · ✗ Finish
+ *     ✓ No issues found — track looks good!
+ *
+ * Three faults combined. Only objects stamped with `data.type` by the prefab
+ * components panel were counted, so hand-drawn geometry was invisible. The
+ * NO_START and NO_FINISH warnings were both gated on `trackSegments > 0`, so
+ * invisible geometry silenced them. And EMPTY_CANVAS only fired at zero
+ * objects, so one untagged path suppressed that too. The result told the user
+ * their track was fine when it could not be run.
+ *
+ * It now measures the drawing itself through `track-model`, which does not care
+ * whether a shape came from the pen, an import or the components panel.
+ *
+ * Statistics follow §129; the score follows §130, which requires the model be
+ * transparent and explicitly NOT presented as universal competition
+ * difficulty — hence `scoreBreakdown` and the "Design Complexity" naming.
  */
+import { extractTrackModel, type TrackModel } from './track-model';
+import { formatLength } from '../lib/geometry';
 
 export interface ValidationResult {
   isValid: boolean;
   errors: ValidationIssue[];
   warnings: ValidationIssue[];
+  info: ValidationIssue[];
   stats: TrackStats;
   score: number;
+  band: ComplexityBand;
+  scoreBreakdown: ScoreFactor[];
+  model: TrackModel;
 }
 
 export interface ValidationIssue {
-  type: 'error' | 'warning';
+  type: 'error' | 'warning' | 'info';
   code: string;
   message: string;
   objectIndex?: number;
 }
 
+export type ComplexityBand = 'Beginner' | 'Intermediate' | 'Advanced' | 'Extreme';
+
+export interface ScoreFactor {
+  label: string;
+  detail: string;
+  points: number;
+}
+
+/** The project-level statistics §129 asks for. */
 export interface TrackStats {
   totalObjects: number;
   trackSegments: number;
@@ -33,194 +62,262 @@ export interface TrackStats {
   hasFinish: boolean;
   markers: number;
   gaps: number;
+  obstacles: number;
+  bridges: number;
+  /** Millimetres of centreline. */
   estimatedLength: number;
+  lengthLabel: string;
+  turns: number;
+  /** Millimetres; Infinity when the track is entirely straight. */
+  minRadius: number;
+  minRadiusLabel: string;
+  crossings: number;
+  closedCircuit: boolean;
+  /** Bounding size of everything drawn, in millimetres. */
+  extentMm: { width: number; height: number };
 }
 
-/**
- * Validate a Fabric.js canvas for track design issues
- */
-export function validateTrack(canvasJSON: any, config: {
+export interface ValidateConfig {
   canvasWidth: number;
   canvasHeight: number;
+  trackWidth?: number;
+  /**
+   * Design guideline, in millimetres — not a competition rule. Below this a
+   * typical differential-drive follower starts cutting the corner. §131 uses
+   * 140 mm as its worked example; 100 mm is a permissive default.
+   */
   minRadius?: number;
-}): ValidationResult {
-  const errors: ValidationIssue[] = [];
-  const warnings: ValidationIssue[] = [];
-  const objects = canvasJSON.objects || [];
+}
 
-  const stats: TrackStats = {
-    totalObjects: objects.length,
-    trackSegments: 0,
-    junctions: 0,
-    checkpoints: 0,
-    hasStart: false,
-    hasFinish: false,
-    markers: 0,
-    gaps: 0,
-    estimatedLength: 0,
-  };
+const DEFAULT_MIN_RADIUS_MM = 100;
 
-  // Analyze each object
-  objects.forEach((obj: any, idx: number) => {
-    const data = obj.data || {};
+export function validateTrack(canvasJSON: any, config: ValidateConfig): ValidationResult {
+  const trackWidth = config.trackWidth ?? 20;
+  const minRadiusLimit = config.minRadius ?? DEFAULT_MIN_RADIUS_MM;
 
-    // Count by type
-    switch (data.type) {
-      case 'straight':
-        stats.trackSegments++;
-        stats.estimatedLength += data.length || 0;
-        break;
-      case 'arc':
-      case 's-curve':
-      case 'u-turn':
-        stats.trackSegments++;
-        break;
-      case 'junction':
-        stats.junctions++;
-        break;
-      case 'checkpoint':
-        stats.checkpoints++;
-        break;
-      case 'marker':
-        stats.markers++;
-        if (data.markerType === 'start') stats.hasStart = true;
-        if (data.markerType === 'finish') stats.hasFinish = true;
-        break;
-      case 'gap':
-        stats.gaps++;
-        break;
-    }
-
-    // Check bounds
-    const left = obj.left || 0;
-    const top = obj.top || 0;
-    if (left < -10 || top < -10 || left > config.canvasWidth + 10 || top > config.canvasHeight + 10) {
-      warnings.push({
-        type: 'warning',
-        code: 'OUT_OF_BOUNDS',
-        message: `Object "${obj.name || `Object ${idx + 1}`}" is outside the canvas boundary`,
-        objectIndex: idx,
-      });
-    }
-
-    // Check minimum radius for arcs
-    if (data.type === 'arc' && config.minRadius && data.radius < config.minRadius) {
-      warnings.push({
-        type: 'warning',
-        code: 'TIGHT_RADIUS',
-        message: `Arc radius (${data.radius}) is below minimum (${config.minRadius})`,
-        objectIndex: idx,
-      });
-    }
-
-    // Basic Collision Detection (Bounding Box Overlap)
-    // We only check segments against other segments that are not immediately adjacent
-    const isPathSegment = ['straight', 'arc', 's-curve', 'u-turn', 'junction'].includes(data.type);
-    if (isPathSegment) {
-      const width = obj.width || 0;
-      const height = obj.height || 0;
-      
-      // Look ahead to check for overlaps, skipping the immediate next segment (idx + 1)
-      // to avoid false positives for connected pieces.
-      for (let j = idx + 2; j < objects.length; j++) {
-        const objB = objects[j];
-        const isPathB = ['straight', 'arc', 's-curve', 'u-turn', 'junction'].includes(objB.data?.type);
-        
-        if (isPathB) {
-          const leftB = objB.left || 0;
-          const topB = objB.top || 0;
-          const widthB = objB.width || 0;
-          const heightB = objB.height || 0;
-          
-          // Simple AABB collision check
-          if (
-            left < leftB + widthB &&
-            left + width > leftB &&
-            top < topB + heightB &&
-            top + height > topB
-          ) {
-            // Check if there's a bridge involved
-            if (obj.data?.type !== 'bridge' && objB.data?.type !== 'bridge') {
-              errors.push({
-                type: 'error',
-                code: 'PATH_COLLISION',
-                message: `Track segment "${obj.name || `Object ${idx+1}`}" overlaps with "${objB.name || `Object ${j+1}`}"`,
-                objectIndex: idx,
-              });
-            }
-          }
-        }
-      }
-    }
+  const model = extractTrackModel(canvasJSON, {
+    arenaWidthMm: config.canvasWidth,
+    arenaHeightMm: config.canvasHeight,
+    trackWidthMm: trackWidth,
   });
 
-  // Global checks
-  if (objects.length === 0) {
+  const errors: ValidationIssue[] = [];
+  const warnings: ValidationIssue[] = [];
+  const info: ValidationIssue[] = [];
+
+  // ── Is there a track at all? ─────────────────────────────────────────────
+  if (model.elements.length === 0) {
     errors.push({
       type: 'error',
       code: 'EMPTY_CANVAS',
-      message: 'Canvas is empty — add track segments to create a design',
+      message: 'Canvas is empty — draw a line or add a track component to begin.',
+    });
+  } else if (model.centrelines.length === 0) {
+    errors.push({
+      type: 'error',
+      code: 'NO_TRACK_GEOMETRY',
+      message:
+        `${model.elements.length} object${model.elements.length === 1 ? '' : 's'} on the canvas, ` +
+        'but none of them is a line the robot could follow.',
     });
   }
 
-  if (!stats.hasStart && stats.trackSegments > 0) {
-    warnings.push({
-      type: 'warning',
+  const hasTrack = model.centrelines.length > 0;
+
+  // ── Competition requirements ─────────────────────────────────────────────
+  // Gated on real geometry, so hand-drawn tracks are held to the same bar as
+  // prefab ones. This is the gate that used to be wrong.
+  if (hasTrack && !model.hasStart) {
+    errors.push({
+      type: 'error',
       code: 'NO_START',
-      message: 'No start zone found — add a start marker for competition use',
+      message: 'No start marker — a track cannot be run without one.',
+    });
+  }
+  if (hasTrack && !model.hasFinish) {
+    errors.push({
+      type: 'error',
+      code: 'NO_FINISH',
+      message: 'No finish marker — a track cannot be scored without one.',
     });
   }
 
-  if (!stats.hasFinish && stats.trackSegments > 0) {
+  // ── Geometry the robot has to survive ────────────────────────────────────
+  for (const c of model.centrelines) {
+    if (Number.isFinite(c.minRadiusMm) && c.minRadiusMm < minRadiusLimit) {
+      warnings.push({
+        type: 'warning',
+        code: 'TIGHT_RADIUS',
+        message:
+          `"${c.name}" turns at ${formatLength(c.minRadiusMm, 'mm', 0)} radius, ` +
+          `tighter than the ${formatLength(minRadiusLimit, 'mm', 0)} guideline. ` +
+          'Most followers will cut this corner.',
+        objectIndex: c.index,
+      });
+    }
+
+    if (c.bounds) {
+      const b = c.bounds;
+      const out =
+        b.minX < 0 || b.minY < 0 || b.maxX > model.arena.widthMm || b.maxY > model.arena.heightMm;
+      if (out) {
+        errors.push({
+          type: 'error',
+          code: 'OUT_OF_BOUNDS',
+          message: `"${c.name}" leaves the ${formatLength(model.arena.widthMm, 'mm', 0)} × ${formatLength(model.arena.heightMm, 'mm', 0)} arena.`,
+          objectIndex: c.index,
+        });
+      }
+    }
+  }
+
+  // A track narrower than the line it is drawn with cannot be followed.
+  if (hasTrack && trackWidth <= 0) {
+    errors.push({
+      type: 'error',
+      code: 'INVALID_WIDTH',
+      message: 'Track width must be greater than zero.',
+    });
+  }
+
+  // ── Crossings need to be declared ────────────────────────────────────────
+  // A self-crossing is legal, but only if the designer said what happens there:
+  // a junction the robot must decide at, or a bridge that separates the levels.
+  const undeclared = model.crossings.length - model.junctions - model.bridges;
+  if (undeclared > 0) {
     warnings.push({
       type: 'warning',
-      code: 'NO_FINISH',
-      message: 'No finish zone found — add a finish marker for competition use',
+      code: 'UNDECLARED_CROSSING',
+      message:
+        `${undeclared} place${undeclared === 1 ? '' : 's'} where the track crosses itself with no ` +
+        'junction or bridge. The robot has no way to know which way to go.',
     });
   }
 
-  // Calculate complexity score (0-100)
-  const score = calculateComplexityScore(stats);
+  // ── Circuit shape ────────────────────────────────────────────────────────
+  if (hasTrack && !model.closedCircuit) {
+    info.push({
+      type: 'info',
+      code: 'OPEN_CIRCUIT',
+      message: 'Track is open — it starts and ends in different places. Fine for a sprint, not for laps.',
+    });
+  }
 
-  return {
-    isValid: errors.length === 0,
-    errors,
-    warnings,
-    stats,
-    score,
+  if (hasTrack && model.totalLengthMm < 500) {
+    warnings.push({
+      type: 'warning',
+      code: 'VERY_SHORT',
+      message: `Total path is only ${formatLength(model.totalLengthMm, 'mm', 0)} — shorter than most robots' stopping distance.`,
+    });
+  }
+
+  const { score, band, breakdown } = complexityScore(model, minRadiusLimit);
+
+  const extent = extentOf(model);
+
+  const stats: TrackStats = {
+    totalObjects: model.elements.length,
+    trackSegments: model.centrelines.length,
+    junctions: model.junctions,
+    checkpoints: model.checkpoints,
+    hasStart: model.hasStart,
+    hasFinish: model.hasFinish,
+    markers: model.markers,
+    gaps: model.gaps,
+    obstacles: model.obstacles,
+    bridges: model.bridges,
+    estimatedLength: model.totalLengthMm,
+    // formatLength takes millimetres and converts, so the value is passed
+    // through unscaled — only the unit changes.
+    lengthLabel: model.totalLengthMm >= 1000
+      ? formatLength(model.totalLengthMm, 'm', 2)
+      : formatLength(model.totalLengthMm, 'mm', 0),
+    turns: model.turns,
+    minRadius: model.minRadiusMm,
+    minRadiusLabel: Number.isFinite(model.minRadiusMm)
+      ? formatLength(model.minRadiusMm, 'mm', 0)
+      : '— (straight)',
+    crossings: model.crossings.length,
+    closedCircuit: model.closedCircuit,
+    extentMm: extent,
   };
+
+  return { isValid: errors.length === 0, errors, warnings, info, stats, score, band, scoreBreakdown: breakdown, model };
+}
+
+function extentOf(model: TrackModel): { width: number; height: number } {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const e of model.elements) {
+    if (!e.bounds) continue;
+    minX = Math.min(minX, e.bounds.minX);
+    minY = Math.min(minY, e.bounds.minY);
+    maxX = Math.max(maxX, e.bounds.maxX);
+    maxY = Math.max(maxY, e.bounds.maxY);
+  }
+  if (!Number.isFinite(minX)) return { width: 0, height: 0 };
+  return { width: Math.round(maxX - minX), height: Math.round(maxY - minY) };
 }
 
 /**
- * Calculate a complexity score based on track statistics
+ * Design Complexity Score (§130).
+ *
+ * Every point is attributable to a named factor, and the breakdown is shown to
+ * the user. It measures how demanding this design is to follow — deliberately
+ * NOT "how hard is this competition", which depends on the robot, the surface
+ * and the rules, none of which we know.
  */
-function calculateComplexityScore(stats: TrackStats): number {
-  let score = 0;
+export function complexityScore(
+  model: TrackModel,
+  minRadiusLimit: number,
+): { score: number; band: ComplexityBand; breakdown: ScoreFactor[] } {
+  const breakdown: ScoreFactor[] = [];
+  const add = (label: string, detail: string, points: number) => {
+    if (points > 0) breakdown.push({ label, detail, points });
+  };
 
-  // Base points
-  score += Math.min(stats.trackSegments * 5, 30);
+  // Length: a long track is more to get wrong, with diminishing returns.
+  const metres = model.totalLengthMm / 1000;
+  const lengthPts = Math.min(Math.round(metres * 3), 18);
+  add('Path length', `${metres.toFixed(2)} m of line`, lengthPts);
 
-  // Junction complexity
-  score += Math.min(stats.junctions * 10, 30);
+  const turnPts = Math.min(model.turns * 2, 20);
+  add('Turns', `${model.turns} direction change${model.turns === 1 ? '' : 's'}`, turnPts);
 
-  // Gaps add difficulty
-  score += Math.min(stats.gaps * 8, 16);
+  // Tight radius is the single most demanding property for a follower.
+  let radiusPts = 0;
+  if (Number.isFinite(model.minRadiusMm) && model.minRadiusMm > 0) {
+    const ratio = minRadiusLimit / model.minRadiusMm;
+    radiusPts = Math.min(Math.round(Math.max(0, ratio - 1) * 18), 22);
+    if (radiusPts > 0) {
+      add('Tight corners', `sharpest radius ${Math.round(model.minRadiusMm)} mm`, radiusPts);
+    }
+  }
 
-  // Checkpoints
-  score += Math.min(stats.checkpoints * 3, 12);
+  const junctionPts = Math.min(model.junctions * 8, 16);
+  add('Junctions', `${model.junctions} decision point${model.junctions === 1 ? '' : 's'}`, junctionPts);
 
-  // Start/finish markers
-  if (stats.hasStart) score += 4;
-  if (stats.hasFinish) score += 4;
+  const crossingPts = Math.min(model.crossings.length * 5, 10);
+  add('Crossings', `${model.crossings.length} self-intersection${model.crossings.length === 1 ? '' : 's'}`, crossingPts);
 
-  // Variety bonus
-  const typesPresent = [
-    stats.trackSegments > 0,
-    stats.junctions > 0,
-    stats.gaps > 0,
-    stats.checkpoints > 0,
-  ].filter(Boolean).length;
-  score += typesPresent * 2;
+  const gapPts = Math.min(model.gaps * 6, 12);
+  add('Gaps', `${model.gaps} break${model.gaps === 1 ? '' : 's'} in the line`, gapPts);
 
-  return Math.min(score, 100);
+  const obstaclePts = Math.min(model.obstacles * 3, 9);
+  add('Obstacles', `${model.obstacles} object${model.obstacles === 1 ? '' : 's'} to avoid`, obstaclePts);
+
+  const checkpointPts = Math.min(model.checkpoints * 2, 6);
+  add('Checkpoints', `${model.checkpoints}`, checkpointPts);
+
+  const score = Math.min(
+    breakdown.reduce((s, f) => s + f.points, 0),
+    100,
+  );
+
+  const band: ComplexityBand =
+    score >= 75 ? 'Extreme' : score >= 50 ? 'Advanced' : score >= 25 ? 'Intermediate' : 'Beginner';
+
+  return { score, band, breakdown };
 }

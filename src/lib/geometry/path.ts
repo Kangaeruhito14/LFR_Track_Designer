@@ -245,15 +245,33 @@ export function summariseCurvature(points: Pt[]): CurvatureSummary {
 }
 
 /**
- * Count direction changes above a threshold — "how many turns does this track
- * have?" in the sense a competitor means it, not the sense a vertex count does.
+ * Count the corners a competitor would count.
+ *
+ * The previous implementation counted direction REVERSALS, so a rounded
+ * rectangle — four corners, all turning the same way — scored 1. A track's
+ * turn count means "how many times does the robot have to corner", which is a
+ * different question, and the one answered here: a turn is a sustained heading
+ * change of at least `minTurnDeg`, ended either by turning the other way or by
+ * a straight run of at least `straightRunMm`.
  */
-export function countTurns(points: Pt[], minTurnDeg = 25): number {
+export function countTurns(points: Pt[], minTurnDeg = 25, straightRunMm = 60): number {
   if (points.length < 3) return 0;
   const threshold = (minTurnDeg * Math.PI) / 180;
+  // Below this a vertex is treated as going straight. Chosen under the
+  // per-vertex turn of the largest radius we care to resolve, so a gentle
+  // sweep still reads as a turn rather than as a straight.
+  const TINY = (0.2 * Math.PI) / 180;
+
   let turns = 0;
   let accumulated = 0;
   let sign = 0;
+  let straightDist = 0;
+
+  const flush = () => {
+    if (Math.abs(accumulated) >= threshold) turns++;
+    accumulated = 0;
+    sign = 0;
+  };
 
   for (let i = 1; i < points.length - 1; i++) {
     const h1 = Math.atan2(points[i].y - points[i - 1].y, points[i].x - points[i - 1].x);
@@ -262,16 +280,127 @@ export function countTurns(points: Pt[], minTurnDeg = 25): number {
     while (delta > Math.PI) delta -= 2 * Math.PI;
     while (delta < -Math.PI) delta += 2 * Math.PI;
 
-    const s = Math.sign(delta);
-    if (s !== 0 && s !== sign) {
-      if (Math.abs(accumulated) >= threshold) turns++;
-      accumulated = 0;
-      sign = s;
+    if (Math.abs(delta) < TINY) {
+      straightDist += dist(points[i], points[i + 1]);
+      if (straightDist >= straightRunMm) flush();
+      continue;
     }
+
+    straightDist = 0;
+    const s = Math.sign(delta);
+    if (sign !== 0 && s !== sign) flush();
+    sign = s;
     accumulated += delta;
   }
-  if (Math.abs(accumulated) >= threshold) turns++;
+  flush();
   return turns;
+}
+
+/**
+ * The tightest radius on a path, measured at a scale that matches the feature.
+ *
+ * Three-point curvature is exact for points on a circle but useless on a
+ * polyline whose vertices are further apart than the measuring window: a
+ * densely resampled polygon is straight along every chord and infinitely sharp
+ * at every vertex, so a gentle 300 mm sweep drawn in 5° steps measures as a
+ * sequence of hairpins. That is not a hypothetical — it made the editor report
+ * a hand-drawn 90 mm corner as 66 mm.
+ *
+ * So each point is measured at several baselines, and the estimate kept is the
+ * one whose baseline is commensurate with the radius it found (d ≈ R/3). A
+ * 40 mm hairpin is then measured over ~13 mm and a 300 mm sweep over ~100 mm,
+ * which is what makes both come out right.
+ */
+export function minTurnRadius(
+  points: Pt[],
+  opts: { closed?: boolean; spacingMm?: number } = {},
+): { radiusMm: number; index: number } {
+  const spacing = opts.spacingMm ?? 2;
+  const pts = resampleUniform(points, spacing);
+  const n = pts.length;
+  if (n < 5) return { radiusMm: Infinity, index: 0 };
+
+  // You cannot resolve a feature finer than your sampling. A polyline's own
+  // vertices are genuine corners of the stored geometry, so any baseline
+  // shorter than the spacing between them measures the polygon: at a vertex of
+  // a 300 mm arc sampled every 5 degrees, a 6 mm baseline reports 137 mm. The
+  // floor is set from the input's own segment length so the window always
+  // spans several original vertices.
+  const segs: number[] = [];
+  for (let i = 1; i < points.length; i++) {
+    const d = dist(points[i - 1], points[i]);
+    if (d > 0) segs.push(d);
+  }
+  segs.sort((a, b) => a - b);
+  const medianSeg = segs.length ? segs[Math.floor(segs.length / 2)] : spacing;
+  const minBaseline = Math.max(6, medianSeg * 3);
+
+  const ALL_SCALES_MM = [6, 9, 12, 18, 24, 36, 48, 72, 96, 144, 192];
+  const SCALES_MM = ALL_SCALES_MM.filter((d) => d >= minBaseline);
+  if (SCALES_MM.length === 0) SCALES_MM.push(ALL_SCALES_MM[ALL_SCALES_MM.length - 1]);
+
+  let best = Infinity;
+  let bestIdx = 0;
+
+  for (let i = 0; i < n; i++) {
+    let radiusHere = Infinity;
+    let bestScore = Infinity;
+
+    for (const d of SCALES_MM) {
+      const k = Math.max(1, Math.round(d / spacing));
+      let a: Pt, b: Pt, c: Pt;
+      if (opts.closed) {
+        a = pts[(i - k + n * 4) % n];
+        b = pts[i];
+        c = pts[(i + k) % n];
+      } else {
+        if (i - k < 0 || i + k >= n) continue;
+        a = pts[i - k];
+        b = pts[i];
+        c = pts[i + k];
+      }
+      const kappa = Math.abs(curvatureAt(a, b, c));
+      if (kappa === 0) continue;
+      const R = 1 / kappa;
+      // Keep the reading taken at a baseline proportional to the feature size.
+      const score = Math.abs(Math.log(R / 3 / d));
+      if (score < bestScore) {
+        bestScore = score;
+        radiusHere = R;
+      }
+    }
+
+    if (radiusHere < best) {
+      best = radiusHere;
+      bestIdx = i;
+    }
+  }
+  return { radiusMm: best, index: bestIdx };
+}
+
+/** Resample a polyline to a uniform spacing, in millimetres. */
+export function resampleUniform(points: Pt[], spacingMm: number): Pt[] {
+  if (points.length < 2 || spacingMm <= 0) return points.slice();
+  const out: Pt[] = [points[0]];
+  let carry = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    let segLen = dist(a, b);
+    if (segLen === 0) continue;
+    let t = 0;
+    while (carry + segLen >= spacingMm) {
+      const need = (spacingMm - carry) / segLen;
+      t += need * (1 - t);
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+      segLen -= spacingMm - carry;
+      carry = 0;
+    }
+    carry += segLen;
+  }
+  const last = points[points.length - 1];
+  if (dist(out[out.length - 1], last) > 1e-6) out.push(last);
+  return out;
 }
 
 // ── SVG ────────────────────────────────────────────────────────────────────
