@@ -7,7 +7,8 @@
 import { create } from 'zustand';
 
 export type Tool = 'select' | 'hand' | 'pen' | 'line' | 'arc' | 'rect' | 'circle' | 'text' | 'measure' | 'eraser';
-export type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'offline';
+/** 'signed-out' = there is no session to save into; work is kept locally instead. */
+export type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'offline' | 'signed-out';
 export type Unit = 'mm' | 'cm' | 'm' | 'inch';
 
 export interface EditorProject {
@@ -58,6 +59,7 @@ interface EditorStore {
   togglePropertiesPanel: () => void;
   toggleLayersPanel: () => void;
   toggleCommandPalette: () => void;
+  setCommandPaletteOpen: (open: boolean) => void;
 
   // History actions
   pushHistory: (json: string) => void;
@@ -115,6 +117,9 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
   })),
   toggleCommandPalette: () => set((s) => ({
     ui: { ...s.ui, commandPaletteOpen: !s.ui.commandPaletteOpen },
+  })),
+  setCommandPaletteOpen: (open) => set((s) => ({
+    ui: { ...s.ui, commandPaletteOpen: open },
   })),
 
   // History actions

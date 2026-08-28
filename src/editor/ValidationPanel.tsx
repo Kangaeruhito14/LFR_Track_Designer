@@ -18,23 +18,23 @@ export default function ValidationPanel({ result, open, onClose, onHighlightObje
   const scoreBg = result.score >= 70 ? 'bg-emerald-500/10' : result.score >= 40 ? 'bg-yellow-500/10' : 'bg-red-500/10';
 
   return (
-    <div className="absolute right-4 top-14 w-80 bg-[#0A0F1C] border border-white/10 rounded-2xl shadow-2xl z-50 overflow-hidden">
+    <div className="absolute right-4 top-14 w-80 bg-white dark:bg-[#0A0F1C] border border-gray-200 dark:border-white/10 rounded-2xl shadow-2xl z-50 overflow-hidden transition-colors">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/5">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-white/5">
         <div className="flex items-center gap-2">
           <span className={`text-lg`}>{result.isValid ? '✅' : '⚠️'}</span>
-          <h3 className="text-xs font-semibold text-white">Track Validation</h3>
+          <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Validation Results</h3>
         </div>
-        <button onClick={onClose} className="w-6 h-6 rounded-lg flex items-center justify-center text-gray-500 hover:text-white hover:bg-white/5 transition-all text-xs">✕</button>
+        <button onClick={onClose} className="p-1 rounded-lg text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">✕</button>
       </div>
 
       {/* Score */}
-      <div className="px-4 py-4 border-b border-white/5">
+      <div className="px-4 py-4 border-b border-gray-200 dark:border-white/5">
         <div className="flex items-center justify-between mb-2">
           <span className="text-[10px] text-gray-500 uppercase font-medium">Complexity Score</span>
           <span className={`text-lg font-bold ${scoreColor}`}>{result.score}/100</span>
         </div>
-        <div className="w-full h-2 rounded-full bg-white/5 overflow-hidden">
+        <div className="w-full h-2 rounded-full bg-gray-200 dark:bg-white/5 overflow-hidden">
           <div
             className={`h-full rounded-full transition-all ${scoreBg.replace('/10', '/30')}`}
             style={{ width: `${result.score}%` }}
@@ -43,7 +43,7 @@ export default function ValidationPanel({ result, open, onClose, onHighlightObje
       </div>
 
       {/* Stats */}
-      <div className="px-4 py-3 border-b border-white/5">
+      <div className="px-4 py-3 border-b border-gray-200 dark:border-white/5">
         <p className="text-[10px] text-gray-500 uppercase font-medium mb-2">Track Statistics</p>
         <div className="grid grid-cols-2 gap-2">
           {[
@@ -56,15 +56,15 @@ export default function ValidationPanel({ result, open, onClose, onHighlightObje
           ].map(([label, value]) => (
             <div key={String(label)} className="flex items-center justify-between">
               <span className="text-[10px] text-gray-500">{label}</span>
-              <span className="text-[10px] text-white font-medium">{value}</span>
+              <span className="text-[10px] text-gray-900 dark:text-white font-medium">{value}</span>
             </div>
           ))}
         </div>
-        <div className="flex items-center gap-3 mt-2 pt-2 border-t border-white/5">
-          <span className={`text-[10px] ${result.stats.hasStart ? 'text-emerald-400' : 'text-gray-600'}`}>
+        <div className="flex items-center gap-3 mt-2 pt-2 border-t border-gray-200 dark:border-white/5">
+          <span className={`text-[10px] ${result.stats.hasStart ? 'text-emerald-400' : 'text-gray-600 dark:text-gray-400'}`}>
             {result.stats.hasStart ? '✓' : '✗'} Start
           </span>
-          <span className={`text-[10px] ${result.stats.hasFinish ? 'text-emerald-400' : 'text-gray-600'}`}>
+          <span className={`text-[10px] ${result.stats.hasFinish ? 'text-emerald-400' : 'text-gray-600 dark:text-gray-400'}`}>
             {result.stats.hasFinish ? '✓' : '✗'} Finish
           </span>
         </div>
@@ -79,9 +79,9 @@ export default function ValidationPanel({ result, open, onClose, onHighlightObje
               <button
                 key={i}
                 onClick={() => err.objectIndex !== undefined && onHighlightObject?.(err.objectIndex)}
-                className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-red-500/5 transition-all mb-0.5"
+                className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-red-500/10 transition-all mb-0.5"
               >
-                <p className="text-[10px] text-red-300">{err.message}</p>
+                <p className="text-sm text-gray-700 dark:text-gray-300">{err.message}</p>
               </button>
             ))}
           </div>

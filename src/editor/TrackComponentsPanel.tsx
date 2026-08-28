@@ -101,19 +101,19 @@ export default function TrackComponentsPanel({ canvasRef, onComponentAdded }: Pr
   return (
     <div className="flex flex-col h-full">
       {/* Search */}
-      <div className="p-3 border-b border-white/5">
+      <div className="p-3 border-b border-gray-200 dark:border-white/5">
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search components..."
-          className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-xs placeholder-gray-500 focus:border-emerald-500/30 outline-none"
+          className="w-full px-3 py-2 rounded-lg bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white text-xs placeholder-gray-500 focus:border-emerald-500/30 outline-none"
         />
       </div>
 
       {/* Category Tabs */}
       {!search && (
-        <div className="flex gap-0.5 px-2 py-2 border-b border-white/5 overflow-x-auto">
+        <div className="flex gap-0.5 px-2 py-2 border-b border-gray-200 dark:border-white/5 overflow-x-auto">
           {CATEGORIES.map(cat => (
             <button
               key={cat}
@@ -137,11 +137,11 @@ export default function TrackComponentsPanel({ canvasRef, onComponentAdded }: Pr
             <button
               key={comp.id}
               onClick={() => addComponent(comp)}
-              className="flex flex-col items-center gap-1 p-3 rounded-xl border border-white/5 bg-white/[0.01] hover:bg-white/[0.04] hover:border-emerald-500/20 transition-all group"
+              className="flex flex-col items-center gap-1 p-3 rounded-xl border border-gray-200 dark:border-white/5 bg-white/[0.01] hover:bg-white/[0.04] hover:border-emerald-500/20 transition-all group"
               title={comp.description}
             >
               <span className="text-lg group-hover:scale-110 transition-transform">{comp.icon}</span>
-              <span className="text-[10px] text-gray-400 group-hover:text-white transition-colors">{comp.name}</span>
+              <span className="text-[10px] text-gray-600 dark:text-gray-400 group-hover:text-white transition-colors">{comp.name}</span>
             </button>
           ))}
         </div>

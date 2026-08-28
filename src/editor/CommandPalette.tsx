@@ -112,13 +112,13 @@ export default function CommandPalette({ open, onClose, onToolChange, onAction }
 
   return (
     <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[15vh]" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-white/50 dark:bg-black/60 backdrop-blur-sm transition-colors" />
       <div
-        className="relative w-full max-w-lg bg-[#0A0F1C] border border-white/10 rounded-2xl shadow-2xl overflow-hidden"
+        className="relative w-full max-w-lg bg-white dark:bg-[#0A0F1C] border border-gray-200 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden transition-colors"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-white/5">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-200 dark:border-white/5">
           <svg className="w-4 h-4 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
@@ -128,25 +128,25 @@ export default function CommandPalette({ open, onClose, onToolChange, onAction }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Type a command..."
-            className="flex-1 bg-transparent text-white text-sm placeholder-gray-500 outline-none"
+            className="w-full bg-transparent text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 text-sm font-medium focus:outline-none px-4 py-4"
           />
-          <kbd className="text-[10px] text-gray-600 bg-white/5 px-1.5 py-0.5 rounded border border-white/10">ESC</kbd>
+          <kbd className="text-[10px] text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-white/5 px-1.5 py-0.5 rounded border border-gray-200 dark:border-white/10">ESC</kbd>
         </div>
 
         {/* Results */}
         <div className="max-h-[50vh] overflow-y-auto py-2">
           {Object.entries(grouped).map(([category, cmds]) => (
             <div key={category}>
-              <p className="px-4 py-1.5 text-[10px] font-semibold text-gray-600 uppercase tracking-wider">{category}</p>
+              <p className="px-4 py-1.5 text-[10px] font-semibold text-gray-500 dark:text-gray-600 uppercase tracking-wider">{category}</p>
               {cmds.map(cmd => (
                 <button
                   key={cmd.id}
                   onClick={() => { cmd.action(); onClose(); }}
-                  className="w-full flex items-center justify-between px-4 py-2 text-sm text-gray-300 hover:bg-white/5 hover:text-white transition-all"
+                  className="w-full flex items-center justify-between px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white transition-all"
                 >
                   <span>{cmd.label}</span>
                   {cmd.shortcut && (
-                    <kbd className="text-[10px] text-gray-600 bg-white/5 px-1.5 py-0.5 rounded border border-white/10">{cmd.shortcut}</kbd>
+                    <kbd className="text-[10px] text-gray-600 dark:text-gray-500 bg-gray-100 dark:bg-white/5 px-1.5 py-0.5 rounded border border-gray-200 dark:border-white/10">{cmd.shortcut}</kbd>
                   )}
                 </button>
               ))}

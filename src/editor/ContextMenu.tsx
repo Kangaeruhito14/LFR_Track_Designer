@@ -49,21 +49,21 @@ export default function ContextMenu({ x, y, visible, onClose, items }: Props) {
   return (
     <div
       ref={ref}
-      className="fixed z-[90] min-w-[200px] bg-[#0A0F1C] border border-white/10 rounded-xl shadow-2xl py-1.5 overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+      className="fixed z-[90] min-w-[200px] bg-white dark:bg-[#0A0F1C] border border-gray-200 dark:border-white/10 rounded-xl shadow-2xl py-1.5 overflow-hidden animate-in fade-in zoom-in-95 duration-100 transition-colors"
       style={{ left: adjX, top: adjY }}
     >
       {items.map((item, i) => (
         <React.Fragment key={i}>
-          {item.divider && <div className="h-px bg-white/5 my-1" />}
+          {item.divider && <div className="h-px bg-gray-200 dark:bg-white/5 my-1.5 mx-3" />}
           <button
             onClick={() => { if (!item.disabled) { item.action(); onClose(); } }}
             disabled={item.disabled}
             className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-all ${
               item.disabled
-                ? 'text-gray-600 cursor-not-allowed'
+                ? 'text-gray-600 dark:text-gray-400 dark:text-gray-600 cursor-not-allowed'
                 : item.danger
-                  ? 'text-red-400 hover:bg-red-500/10'
-                  : 'text-gray-300 hover:bg-white/5 hover:text-white'
+                  ? 'text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10'
+                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white'
             }`}
           >
             <span className="flex items-center gap-2">
@@ -71,7 +71,7 @@ export default function ContextMenu({ x, y, visible, onClose, items }: Props) {
               <span>{item.label}</span>
             </span>
             {item.shortcut && (
-              <kbd className="text-[9px] text-gray-600 bg-white/5 px-1 py-0.5 rounded border border-white/10 ml-4">{item.shortcut}</kbd>
+              <kbd className="text-[9px] text-gray-600 dark:text-gray-400 dark:text-gray-600 bg-gray-100 dark:bg-white/5 px-1 py-0.5 rounded border border-gray-200 dark:border-white/10 ml-4">{item.shortcut}</kbd>
             )}
           </button>
         </React.Fragment>

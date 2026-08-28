@@ -3,21 +3,32 @@
  *
  * Features:
  * - Full Fabric.js canvas with drawing, selection, and manipulation
- * - 10-tool toolbar with keyboard shortcuts
- * - Properties panel with live object editing
- * - Layers panel with reordering
- * - Undo/redo with Ctrl+Z/Ctrl+Y
+ * - 10-tool toolbar with keyboard shortcuts (Measure is honestly disabled — see MEASURE_DISABLED)
+ * - Track components dock, properties panel, layers panel
+ * - Validation panel driven by ./validator
+ * - Undo/redo with Ctrl+Z/Ctrl+Y, command palette (Ctrl+K), context menu, shortcuts help (?)
  * - Grid, snapping, zoom, pan
- * - Autosave to Supabase
- * - PNG/SVG export
- * - Command palette (Ctrl+K)
+ * - Autosave to Supabase with a localStorage draft fallback when signed out
+ * - PNG/WebP/SVG/PDF/.tfg export
  */
 import React, { useEffect, useRef, useCallback, useState } from 'react';
 import { useEditorStore, type Tool } from './store';
 import { enableNodeEditMode, disableNodeEditMode } from './bezier';
+import TrackComponentsPanel from './TrackComponentsPanel';
+import ValidationPanel from './ValidationPanel';
+import CommandPalette from './CommandPalette';
+import ContextMenu, { getEditorContextMenuItems } from './ContextMenu';
+import KeyboardShortcutsHelp from './KeyboardShortcutsHelp';
+import { validateTrack, type ValidationResult } from './validator';
+import { createStartFinish, createCheckpoint, createJunction, createGap } from './components';
+import * as ops from './operations';
+import { jsPDF } from 'jspdf';
 
 // ── Constants ─────────────────────────────────────
-const TOOLS: { id: Tool; label: string; shortcut: string; icon: string }[] = [
+/** Measure needs real-world units, which do not exist yet — the button stays visibly disabled. */
+const MEASURE_DISABLED = 'Measure — needs the real-world unit system (coming in Phase 3)';
+
+const TOOLS: { id: Tool; label: string; shortcut: string; icon: string; disabled?: string }[] = [
   { id: 'select', label: 'Select', shortcut: 'V', icon: '↖' },
   { id: 'hand', label: 'Hand', shortcut: 'H', icon: '✋' },
   { id: 'pen', label: 'Pen', shortcut: 'P', icon: '✏️' },
@@ -26,7 +37,7 @@ const TOOLS: { id: Tool; label: string; shortcut: string; icon: string }[] = [
   { id: 'rect', label: 'Rectangle', shortcut: 'R', icon: '▭' },
   { id: 'circle', label: 'Circle', shortcut: 'C', icon: '○' },
   { id: 'text', label: 'Text', shortcut: 'T', icon: 'T' },
-  { id: 'measure', label: 'Measure', shortcut: 'M', icon: '📏' },
+  { id: 'measure', label: 'Measure', shortcut: 'M', icon: '📏', disabled: MEASURE_DISABLED },
   { id: 'eraser', label: 'Eraser', shortcut: 'E', icon: '🧹' },
 ];
 
@@ -37,22 +48,76 @@ const SAVE_STATUS = {
   saving: { color: 'text-yellow-400', dot: 'bg-yellow-400', label: 'Saving...' },
   unsaved: { color: 'text-orange-400', dot: 'bg-orange-400', label: 'Unsaved' },
   offline: { color: 'text-red-400', dot: 'bg-red-400', label: 'Offline' },
+  'signed-out': { color: 'text-cyan-500 dark:text-cyan-400', dot: 'bg-cyan-400', label: 'Not signed in' },
 };
+
+/** Local draft key — keeps work alive across a refresh when there is no cloud save. */
+const DRAFT_KEY = 'trackforge-editor-draft';
+
+/** Fabric 6 drops unknown props on serialise unless they are listed explicitly. */
+const CUSTOM_PROPS = ['name', 'data'];
+
+const SHAPE_TOOLS: Tool[] = ['rect', 'circle', 'line', 'text'];
+
+// ── Module helpers ────────────────────────────────
+/** One Supabase client for the whole editor session, created lazily on first use. */
+let supabasePromise: Promise<any> | null = null;
+function getSupabase(): Promise<any> {
+  if (!supabasePromise) {
+    supabasePromise = (async () => {
+      const url = (import.meta as any).env?.PUBLIC_SUPABASE_URL || '';
+      const key = (import.meta as any).env?.PUBLIC_SUPABASE_ANON_KEY || '';
+      if (!url || !key) return null;
+      try {
+        const { createClient } = await import('@supabase/supabase-js');
+        return createClient(url, key);
+      } catch {
+        return null;
+      }
+    })();
+  }
+  return supabasePromise;
+}
+
+const isDark = () => document.documentElement.classList.contains('dark');
+/** Line colour that reads against the current canvas background. */
+const inkColor = () => (isDark() ? '#ffffff' : '#000000');
+const serialize = (canvas: any) => canvas.toObject(CUSTOM_PROPS);
+
+/**
+ * The track component factories default to black ink, which is invisible on the dark
+ * canvas. Anything added while the dark theme is active gets the dark-theme ink instead.
+ */
+function retintForTheme(obj: any) {
+  if (!obj || !isDark()) return;
+  if (obj.stroke === '#000000') obj.set('stroke', '#ffffff');
+  if (obj.fill === '#000000') obj.set('fill', '#ffffff');
+  const children = typeof obj.getObjects === 'function' ? obj.getObjects() : null;
+  if (Array.isArray(children) && children.length) {
+    children.forEach(retintForTheme);
+    obj.set('dirty', true);
+  }
+}
 
 // ── Component ─────────────────────────────────────
 export default function TrackEditor() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const fabricRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isLoadingRef = useRef(false);
   const editingPathRef = useRef<any>(null);
+  const arcRef = useRef<{ start: any; preview: any } | null>(null);
+  const erasingRef = useRef(false);
+  const panRef = useRef<{ x: number; y: number } | null>(null);
 
   const {
     project, ui, history,
     setProject, setProjectName, setTool, setZoom,
     setGridVisible, setSnapEnabled, setSaveStatus, setSelectedCount,
-    togglePropertiesPanel, toggleLayersPanel, toggleCommandPalette,
+    togglePropertiesPanel, toggleLayersPanel, toggleCommandPalette, setCommandPaletteOpen,
     pushHistory, undo, redo,
   } = useEditorStore();
 
@@ -60,17 +125,38 @@ export default function TrackEditor() {
   const [selectedProps, setSelectedProps] = useState<any>(null);
   const [layers, setLayers] = useState<any[]>([]);
 
+  // Mounted panels
+  const [componentsOpen, setComponentsOpen] = useState(false);
+  const [validation, setValidation] = useState<ValidationResult | null>(null);
+  const [validationOpen, setValidationOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [ctxMenu, setCtxMenu] = useState({ visible: false, x: 0, y: 0 });
+  const [notice, setNotice] = useState<string | null>(null);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [draftRestored, setDraftRestored] = useState(false);
+
   // ── Initialize Fabric Canvas ──────────────────
   useEffect(() => {
     if (!canvasRef.current || fabricRef.current) return;
+    let cancelled = false;
+    let teardown: (() => void) | null = null;
 
     const initCanvas = async () => {
       const fabric = await import('fabric');
+      if (cancelled || !canvasRef.current) return;
+
+      // operations.ts reads Group / ActiveSelection off the global — Fabric 6 is ESM-only
+      // and never installs it itself, so publish it once here.
+      (window as any).fabric = fabric;
+
+      const wrapper = wrapperRef.current;
+      const width = wrapper ? wrapper.clientWidth : window.innerWidth - 320;
+      const height = wrapper ? wrapper.clientHeight : window.innerHeight - 80;
 
       const canvas = new fabric.Canvas(canvasRef.current!, {
-        backgroundColor: '#FFFFFF',
-        width: window.innerWidth - 320,
-        height: window.innerHeight - 80,
+        backgroundColor: isDark() ? '#101828' : '#ffffff',
+        width,
+        height,
         selection: true,
         preserveObjectStacking: true,
         stopContextMenu: true,
@@ -78,6 +164,11 @@ export default function TrackEditor() {
       });
 
       fabricRef.current = canvas;
+
+      // Fabric 6 declares `freeDrawingBrush` but never assigns it — construct it explicitly
+      // or drawing mode is a no-op.
+      canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
+      configureBrush(canvas);
 
       // Events
       canvas.on('selection:created', handleSelection);
@@ -88,13 +179,28 @@ export default function TrackEditor() {
       });
 
       canvas.on('object:modified', () => markDirty());
-      canvas.on('object:added', () => {
+      canvas.on('object:added', (e: any) => {
+        if (e?.target?.data?.__transient) return;
+        if (!isLoadingRef.current) {
+          // Only the track component factories ship with hardcoded black ink.
+          if (e?.target?.data?.type) retintForTheme(e.target);
+          markDirty();
+        }
+        updateLayers();
+      });
+      canvas.on('object:removed', (e: any) => {
+        if (e?.target?.data?.__transient) return;
         if (!isLoadingRef.current) markDirty();
         updateLayers();
       });
-      canvas.on('object:removed', () => {
-        markDirty();
-        updateLayers();
+
+      // Freehand strokes are real geometry — label them before they land on the canvas so the
+      // layers panel, the history snapshot and the saved document all carry the same object.
+      canvas.on('before:path:created', (e: any) => {
+        const path = e?.path;
+        if (!path) return;
+        path.set('name', 'Freehand Path');
+        path.data = { ...(path.data || {}), type: 'freehand' };
       });
 
       // Mouse wheel zoom
@@ -118,8 +224,8 @@ export default function TrackEditor() {
         }
       });
 
-      // Click outside to exit path edit mode
       canvas.on('mouse:down', (opt: any) => {
+        // Click outside to exit path edit mode
         if (editingPathRef.current) {
           const target = opt.target;
           if (!target || target.data?.isNode !== true) {
@@ -127,36 +233,106 @@ export default function TrackEditor() {
             editingPathRef.current = null;
           }
         }
+
+        const ev = opt.e as MouseEvent;
+        if (ev && ev.button === 2) { openContextMenu(canvas, opt); return; }
+
+        const tool = currentTool();
+        if (tool === 'eraser') { erasingRef.current = true; eraseAt(canvas, opt); return; }
+        if (tool === 'arc') { arcRef.current = { start: canvas.getScenePoint(opt.e), preview: null }; return; }
+        if (tool === 'hand' && ev) { panRef.current = { x: ev.clientX, y: ev.clientY }; canvas.setCursor('grabbing'); return; }
       });
 
-      // Resize handler
-      const handleResize = () => {
-        canvas.setDimensions({
-          width: window.innerWidth - 320,
-          height: window.innerHeight - 80,
-        });
-        canvas.renderAll();
-      };
-      window.addEventListener('resize', handleResize);
+      canvas.on('mouse:move', (opt: any) => {
+        const tool = currentTool();
+        if (tool === 'eraser' && erasingRef.current) { eraseAt(canvas, opt); return; }
+        if (tool === 'arc' && arcRef.current) { updateArcPreview(fabric, canvas, opt); return; }
+        if (tool === 'hand' && panRef.current) {
+          const ev = opt.e as MouseEvent;
+          canvas.relativePan(new fabric.Point(ev.clientX - panRef.current.x, ev.clientY - panRef.current.y));
+          panRef.current = { x: ev.clientX, y: ev.clientY };
+        }
+      });
 
-      // Load project from URL
+      canvas.on('mouse:up', (opt: any) => {
+        erasingRef.current = false;
+        if (panRef.current) { panRef.current = null; canvas.setCursor('grab'); }
+        if (arcRef.current) commitArc(fabric, canvas, opt);
+      });
+
+      // Resize handler via ResizeObserver
+      let resizeTimer: any;
+      const resizeObserver = new ResizeObserver((entries) => {
+        if (!fabricRef.current) return;
+        const entry = entries[0];
+        if (entry) {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            if (!fabricRef.current) return;
+            fabricRef.current.setDimensions({
+              width: entry.contentRect.width,
+              height: entry.contentRect.height,
+            });
+            fabricRef.current.renderAll();
+          }, 100);
+        }
+      });
+      if (wrapperRef.current) {
+        resizeObserver.observe(wrapperRef.current);
+      }
+
+      // Keep canvas background + brush in step with the theme toggle
+      const themeObserver = new MutationObserver(() => {
+        canvas.backgroundColor = isDark() ? '#101828' : '#ffffff';
+        configureBrush(canvas);
+        canvas.requestRenderAll();
+      });
+      themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+      // Load project from URL, or fall back to the local draft
       const pathParts = window.location.pathname.split('/');
       const slug = pathParts[pathParts.length - 1];
       if (slug && slug !== 'new') {
         await loadProject(slug, canvas);
+      } else {
+        const restored = await restoreLocalDraft(canvas);
+        if (restored && !cancelled) setDraftRestored(true);
       }
 
       // Push initial history state
-      pushHistory(JSON.stringify(canvas.toJSON()));
+      pushHistory(JSON.stringify(serialize(canvas)));
 
-      return () => {
-        window.removeEventListener('resize', handleResize);
+      teardown = () => {
+        clearTimeout(resizeTimer);
+        resizeObserver.disconnect();
+        themeObserver.disconnect();
         canvas.dispose();
+        fabricRef.current = null;
       };
+      if (cancelled) teardown();
     };
 
     initCanvas();
+
+    return () => {
+      cancelled = true;
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+      if (teardown) teardown();
+    };
   }, []);
+
+  /** Always read the live tool — canvas handlers are bound once and must not go stale. */
+  function currentTool(): Tool {
+    return useEditorStore.getState().ui.activeTool;
+  }
+
+  function configureBrush(canvas: any) {
+    const brush = canvas?.freeDrawingBrush;
+    if (!brush) return;
+    brush.width = Math.max(1, useEditorStore.getState().project.trackWidth / 10);
+    brush.color = inkColor();
+  }
 
   function handleSelection() {
     const canvas = fabricRef.current;
@@ -185,13 +361,16 @@ export default function TrackEditor() {
   function updateLayers() {
     const canvas = fabricRef.current;
     if (!canvas) return;
-    const objects = canvas.getObjects().map((obj: any, idx: number) => ({
-      index: idx,
-      type: obj.type || 'object',
-      name: obj.name || `${obj.type} ${idx + 1}`,
-      visible: obj.visible !== false,
-      locked: obj.lockMovementX && obj.lockMovementY,
-    }));
+    const objects = canvas.getObjects()
+      .map((obj: any, idx: number) => ({
+        index: idx,
+        type: obj.type || 'object',
+        name: obj.name || `${obj.type} ${idx + 1}`,
+        visible: obj.visible !== false,
+        locked: obj.lockMovementX && obj.lockMovementY,
+        transient: obj.data?.__transient === true,
+      }))
+      .filter((l: any) => !l.transient);
     setLayers(objects.reverse());
   }
 
@@ -199,9 +378,159 @@ export default function TrackEditor() {
     setSaveStatus('unsaved');
     const canvas = fabricRef.current;
     if (canvas) {
-      pushHistory(JSON.stringify(canvas.toJSON()));
+      pushHistory(JSON.stringify(serialize(canvas)));
+      persistLocalDraft();
     }
     debouncedSave();
+  }
+
+  // ── Eraser ────────────────────────────────────
+  /** Removes the topmost object under the pointer. Target find is skipped while erasing,
+   *  so we search the object list directly instead of using canvas.findTarget(). */
+  function eraseAt(canvas: any, opt: any) {
+    const target = opt.target || canvas.searchPossibleTargets(canvas.getObjects(), canvas.getViewportPoint(opt.e));
+    if (!target || target.data?.__transient) return;
+    canvas.remove(target);
+    canvas.requestRenderAll();
+  }
+
+  // ── Arc tool ──────────────────────────────────
+  /**
+   * Builds the quarter-ellipse that fills the drag rectangle: it starts where the drag
+   * started, ends where it ended, and bulges through the corner the drag sweeps past.
+   * Holding Shift bulges through the opposite corner.
+   */
+  function buildArcPath(fabric: any, x0: number, y0: number, x1: number, y1: number, flip: boolean) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const rx = Math.abs(dx);
+    const ry = Math.abs(dy);
+    const common = {
+      fill: 'transparent',
+      stroke: inkColor(),
+      strokeWidth: Math.max(1, useEditorStore.getState().project.trackWidth / 10),
+      strokeLineCap: 'round' as const,
+      objectCaching: false,
+    };
+
+    // A drag that is flat in one axis has no bulge — that is a straight segment, not an arc.
+    if (rx < 2 || ry < 2) {
+      const line = new fabric.Path(`M ${x0} ${y0} L ${x1} ${y1}`, { ...common, name: 'Track Straight' });
+      line.data = {
+        type: 'straight',
+        length: Math.round(Math.hypot(dx, dy)),
+        angle: Math.round((Math.atan2(dy, dx) * 180) / Math.PI),
+      };
+      return line;
+    }
+
+    let sweep = dx * dy > 0 ? 1 : 0;
+    if (flip) sweep = sweep === 1 ? 0 : 1;
+    const arc = new fabric.Path(`M ${x0} ${y0} A ${rx} ${ry} 0 0 ${sweep} ${x1} ${y1}`, { ...common, name: 'Track Arc' });
+    arc.data = { type: 'arc', radius: Math.round((rx + ry) / 2), rx: Math.round(rx), ry: Math.round(ry) };
+    return arc;
+  }
+
+  function updateArcPreview(fabric: any, canvas: any, opt: any) {
+    const state = arcRef.current;
+    if (!state) return;
+    const end = canvas.getScenePoint(opt.e);
+    if (state.preview) canvas.remove(state.preview);
+
+    const preview = buildArcPath(fabric, state.start.x, state.start.y, end.x, end.y, !!(opt.e as MouseEvent).shiftKey);
+    preview.set({ selectable: false, evented: false, excludeFromExport: true, opacity: 0.7 });
+    preview.data = { ...(preview.data || {}), __transient: true };
+    state.preview = preview;
+    canvas.add(preview);
+    canvas.requestRenderAll();
+  }
+
+  function commitArc(fabric: any, canvas: any, opt: any) {
+    const state = arcRef.current;
+    arcRef.current = null;
+    if (!state) return;
+    if (state.preview) canvas.remove(state.preview);
+
+    const end = canvas.getScenePoint(opt.e);
+    if (Math.hypot(end.x - state.start.x, end.y - state.start.y) < 5) {
+      canvas.requestRenderAll();
+      return;
+    }
+
+    const arc = buildArcPath(fabric, state.start.x, state.start.y, end.x, end.y, !!(opt.e as MouseEvent).shiftKey);
+    canvas.add(arc);
+    canvas.requestRenderAll();
+  }
+
+  // ── Context menu ──────────────────────────────
+  function openContextMenu(canvas: any, opt: any) {
+    const ev = opt.e as MouseEvent;
+    const target = opt.target;
+    if (target && !canvas.getActiveObjects().includes(target)) {
+      canvas.setActiveObject(target);
+      canvas.requestRenderAll();
+      handleSelection();
+    }
+    setCtxMenu({ visible: true, x: ev.clientX, y: ev.clientY });
+  }
+
+  // ── Local draft ───────────────────────────────
+  function persistLocalDraft() {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    try {
+      const p = useEditorStore.getState().project;
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        projectId: p.id,
+        name: p.name,
+        trackWidth: p.trackWidth,
+        unit: p.unit,
+        canvasWidth: p.canvasWidth,
+        canvasHeight: p.canvasHeight,
+        design: serialize(canvas),
+        savedAt: new Date().toISOString(),
+      }));
+    } catch {
+      // Storage full or blocked — the cloud save path is unaffected.
+    }
+  }
+
+  function clearLocalDraft() {
+    try { localStorage.removeItem(DRAFT_KEY); } catch { /* nothing to clear */ }
+  }
+
+  /** Restores the last unsaved draft when the editor opens without a project id. */
+  async function restoreLocalDraft(canvas: any): Promise<boolean> {
+    let draft: any;
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return false;
+      draft = JSON.parse(raw);
+    } catch {
+      return false;
+    }
+    if (!draft || draft.projectId) return false;
+    if (!draft.design?.objects?.length) return false;
+
+    setProject({
+      name: draft.name || 'Untitled Track',
+      trackWidth: draft.trackWidth || 20,
+      unit: draft.unit || 'mm',
+      canvasWidth: draft.canvasWidth || 6000,
+      canvasHeight: draft.canvasHeight || 6000,
+    });
+
+    isLoadingRef.current = true;
+    try {
+      await canvas.loadFromJSON(draft.design);
+      canvas.renderAll();
+      updateLayers();
+      return true;
+    } catch {
+      return false;
+    } finally {
+      isLoadingRef.current = false;
+    }
   }
 
   // ── Autosave ──────────────────────────────────
@@ -210,34 +539,60 @@ export default function TrackEditor() {
     saveTimerRef.current = setTimeout(saveProject, 2000);
   }
 
+  /**
+   * A save that did not happen must never look like one that did.
+   *
+   * The work is kept in this tab either way, and the message names the actual
+   * database complaint rather than a generic apology, so a failure is
+   * diagnosable instead of merely disappointing.
+   */
+  function reportSaveFailure(error: { message?: string; code?: string } | Error) {
+    persistLocalDraft();
+    setSaveStatus('offline');
+    const message =
+      'message' in error && error.message ? error.message : 'The server rejected the save.';
+    const code = 'code' in error && error.code ? ` (${error.code})` : '';
+    setSaveNotice(`Could not save${code}: ${message} Your work is kept in this tab.`);
+    console.error('[TrackForge] project save failed', error);
+  }
+
   async function saveProject() {
     const canvas = fabricRef.current;
     if (!canvas) return;
     setSaveStatus('saving');
 
+    const supabase = await getSupabase();
+    if (!supabase) {
+      persistLocalDraft();
+      setSaveStatus('offline');
+      setSaveNotice('Cloud save is not configured — your work is kept in this tab.');
+      return;
+    }
+
     try {
-      const { createClient } = await import('@supabase/supabase-js');
-      const supabase = createClient(
-        (import.meta as any).env?.PUBLIC_SUPABASE_URL || '',
-        (import.meta as any).env?.PUBLIC_SUPABASE_ANON_KEY || ''
-      );
-
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) {
+        // No session: say so instead of leaving the indicator stuck on "Saving...".
+        persistLocalDraft();
+        setSaveStatus('signed-out');
+        setSaveNotice('Sign in to save — your work is kept in this tab.');
+        return;
+      }
 
-      const designJson = canvas.toJSON();
+      const designJson = serialize(canvas);
       const { project: proj } = useEditorStore.getState();
 
       if (proj.id) {
-        await supabase.from('projects').update({
+        const { error } = await supabase.from('projects').update({
           design_json: designJson,
           name: proj.name,
           line_width: proj.trackWidth,
           unit: proj.unit,
           updated_at: new Date().toISOString(),
         }).eq('id', proj.id);
+        if (error) return reportSaveFailure(error);
       } else {
-        const { data } = await supabase.from('projects').insert({
+        const { data, error } = await supabase.from('projects').insert({
           owner_id: user.id,
           name: proj.name,
           design_json: designJson,
@@ -248,26 +603,33 @@ export default function TrackEditor() {
           status: 'draft',
         }).select().single();
 
-        if (data) {
-          setProject({ id: data.id });
-          window.history.replaceState({}, '', `/app/editor/${data.id}`);
+        // Never fall through to "Saved" on a failed write. Discarding this
+        // error is how the editor came to report success for months while the
+        // insert was rejected by a broken database trigger on every attempt.
+        if (error || !data) {
+          return reportSaveFailure(error ?? new Error('The server accepted the request but returned no project.'));
         }
+
+        setProject({ id: data.id });
+        window.history.replaceState({}, '', `/app/editor/${data.id}`);
       }
 
       setSaveStatus('saved');
+      setSaveNotice(null);
+      setDraftRestored(false);
+      clearLocalDraft();
     } catch {
+      persistLocalDraft();
       setSaveStatus('offline');
+      setSaveNotice('Could not reach the server — your work is kept in this tab.');
     }
   }
 
   async function loadProject(id: string, canvas: any) {
     try {
       isLoadingRef.current = true;
-      const { createClient } = await import('@supabase/supabase-js');
-      const supabase = createClient(
-        (import.meta as any).env?.PUBLIC_SUPABASE_URL || '',
-        (import.meta as any).env?.PUBLIC_SUPABASE_ANON_KEY || ''
-      );
+      const supabase = await getSupabase();
+      if (!supabase) { isLoadingRef.current = false; return; }
 
       const { data } = await supabase.from('projects').select('*').eq('id', id).single();
       if (!data) { isLoadingRef.current = false; return; }
@@ -282,20 +644,24 @@ export default function TrackEditor() {
       });
 
       if (data.design_json && typeof data.design_json === 'object' && Object.keys(data.design_json).length > 0) {
-        canvas.loadFromJSON(data.design_json, () => {
-          canvas.renderAll();
-          updateLayers();
-          isLoadingRef.current = false;
-        });
-      } else {
-        isLoadingRef.current = false;
+        await canvas.loadFromJSON(data.design_json);
+        canvas.renderAll();
+        updateLayers();
       }
+      isLoadingRef.current = false;
 
       await supabase.from('projects').update({ last_opened_at: new Date().toISOString() }).eq('id', id);
     } catch {
       isLoadingRef.current = false;
     }
   }
+
+  // ── Notices ───────────────────────────────────
+  const showNotice = useCallback((message: string) => {
+    setNotice(message);
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => setNotice(null), 5000);
+  }, []);
 
   // ── Tool Actions ──────────────────────────────
   const applyTool = useCallback((tool: Tool) => {
@@ -305,6 +671,7 @@ export default function TrackEditor() {
 
     canvas.isDrawingMode = false;
     canvas.selection = false;
+    canvas.skipTargetFind = false;
     canvas.defaultCursor = 'crosshair';
     canvas.hoverCursor = 'crosshair';
 
@@ -315,21 +682,25 @@ export default function TrackEditor() {
         canvas.hoverCursor = 'move';
         break;
       case 'hand':
+        canvas.skipTargetFind = true;
         canvas.defaultCursor = 'grab';
         canvas.hoverCursor = 'grab';
         break;
       case 'pen':
         canvas.isDrawingMode = true;
-        if (canvas.freeDrawingBrush) {
-          canvas.freeDrawingBrush.width = Math.max(1, project.trackWidth / 10);
-          canvas.freeDrawingBrush.color = '#000000';
-        }
+        configureBrush(canvas);
+        break;
+      case 'arc':
+        // Drags must draw, not grab objects.
+        canvas.skipTargetFind = true;
         break;
       case 'eraser':
-        canvas.defaultCursor = 'not-allowed';
+        canvas.skipTargetFind = true;
+        canvas.defaultCursor = 'cell';
+        canvas.hoverCursor = 'cell';
         break;
     }
-  }, [project.trackWidth]);
+  }, []);
 
   const addShape = useCallback(async (type: string) => {
     const canvas = fabricRef.current;
@@ -338,19 +709,21 @@ export default function TrackEditor() {
     let obj: any;
     const cx = (canvas.width || 800) / 2;
     const cy = (canvas.height || 600) / 2;
+    const defaultColor = inkColor();
 
     switch (type) {
       case 'rect':
-        obj = new fabric.Rect({ left: cx - 60, top: cy - 40, width: 120, height: 80, fill: 'transparent', stroke: '#000000', strokeWidth: 2, rx: 0, ry: 0 });
+        obj = new fabric.Rect({ left: cx - 60, top: cy - 40, width: 120, height: 80, fill: 'transparent', stroke: defaultColor, strokeWidth: 2, rx: 0, ry: 0, name: 'Rectangle' } as any);
         break;
       case 'circle':
-        obj = new fabric.Circle({ left: cx - 40, top: cy - 40, radius: 40, fill: 'transparent', stroke: '#000000', strokeWidth: 2 });
+        obj = new fabric.Circle({ left: cx - 40, top: cy - 40, radius: 40, fill: 'transparent', stroke: defaultColor, strokeWidth: 2, name: 'Circle' } as any);
         break;
       case 'line':
-        obj = new fabric.Line([cx - 80, cy, cx + 80, cy], { stroke: '#000000', strokeWidth: Math.max(1, project.trackWidth / 10) });
+        obj = new fabric.Line([cx - 80, cy, cx + 80, cy], { stroke: defaultColor, strokeWidth: Math.max(1, project.trackWidth / 10), name: 'Track Straight' } as any);
+        obj.data = { type: 'straight', length: 160, angle: 0 };
         break;
       case 'text':
-        obj = new fabric.IText('Text', { left: cx - 20, top: cy - 12, fontSize: 24, fill: '#000000', fontFamily: 'Inter, sans-serif' });
+        obj = new fabric.IText('Text', { left: cx - 20, top: cy - 12, fontSize: 24, fill: defaultColor, fontFamily: 'Inter, sans-serif', name: 'Text' } as any);
         break;
     }
     if (obj) {
@@ -360,6 +733,13 @@ export default function TrackEditor() {
       applyTool('select');
     }
   }, [project.trackWidth, applyTool]);
+
+  /** Toolbar, keyboard and command palette all route through here. */
+  const handleToolCommand = useCallback((tool: Tool) => {
+    if (tool === 'measure') { showNotice(MEASURE_DISABLED); return; }
+    if (SHAPE_TOOLS.includes(tool)) { void addShape(tool); return; }
+    applyTool(tool);
+  }, [addShape, applyTool, showNotice]);
 
   // ── Zoom ──────────────────────────────────────
   const zoomIn = useCallback(() => {
@@ -394,29 +774,30 @@ export default function TrackEditor() {
   }, []);
 
   // ── Undo / Redo ───────────────────────────────
-  const handleUndo = useCallback(() => {
-    const json = undo();
-    if (json && fabricRef.current) {
-      isLoadingRef.current = true;
-      fabricRef.current.loadFromJSON(JSON.parse(json), () => {
-        fabricRef.current.renderAll();
-        updateLayers();
-        isLoadingRef.current = false;
-      });
+  const restoreSnapshot = useCallback(async (json: string) => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    isLoadingRef.current = true;
+    try {
+      await canvas.loadFromJSON(JSON.parse(json));
+      canvas.renderAll();
+      updateLayers();
+    } catch {
+      // Corrupt snapshot — leave the canvas as it is rather than blanking the design.
+    } finally {
+      isLoadingRef.current = false;
     }
   }, []);
 
+  const handleUndo = useCallback(() => {
+    const json = undo();
+    if (json) void restoreSnapshot(json);
+  }, [restoreSnapshot]);
+
   const handleRedo = useCallback(() => {
     const json = redo();
-    if (json && fabricRef.current) {
-      isLoadingRef.current = true;
-      fabricRef.current.loadFromJSON(JSON.parse(json), () => {
-        fabricRef.current.renderAll();
-        updateLayers();
-        isLoadingRef.current = false;
-      });
-    }
-  }, []);
+    if (json) void restoreSnapshot(json);
+  }, [restoreSnapshot]);
 
   // ── Export ─────────────────────────────────────
   const exportPNG = useCallback((multiplier = 2) => {
@@ -435,21 +816,175 @@ export default function TrackEditor() {
     const svg = canvas.toSVG();
     const blob = new Blob([svg], { type: 'image/svg+xml' });
     const a = document.createElement('a');
-    a.download = `${project.name}.svg`;
+    a.download = `${project.name || 'track'}.svg`;
     a.href = URL.createObjectURL(blob);
+    a.click();
+  }, [project.name]);
+
+  const exportPDF = useCallback(async () => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    const svgStr = canvas.toSVG();
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(svgStr, 'image/svg+xml');
+    const svgElement = doc.documentElement;
+
+    // Quick approximation: save as A4 or based on canvas size
+    const pdf = new jsPDF({
+      orientation: canvas.width > canvas.height ? 'landscape' : 'portrait',
+      unit: 'px',
+      format: [canvas.width, canvas.height]
+    });
+
+    await pdf.html(svgElement as any, {
+      callback: (doc) => {
+        doc.save(`${project.name || 'track'}.pdf`);
+      },
+      x: 0,
+      y: 0
+    });
+  }, [project.name]);
+
+  const exportWebP = useCallback((multiplier = 2) => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    const dataURL = canvas.toDataURL({
+      format: 'webp',
+      quality: 0.9,
+      multiplier,
+    });
+    const a = document.createElement('a');
+    a.download = `${project.name || 'track'}.webp`;
+    a.href = dataURL;
     a.click();
   }, [project.name]);
 
   const exportJSON = useCallback(() => {
     const canvas = fabricRef.current;
     if (!canvas) return;
-    const json = JSON.stringify(canvas.toJSON(), null, 2);
+    const json = JSON.stringify(serialize(canvas), null, 2);
     const blob = new Blob([json], { type: 'application/json' });
     const a = document.createElement('a');
-    a.download = `${project.name}.json`;
+    a.download = `${project.name || 'track'}.tfg`;
     a.href = URL.createObjectURL(blob);
     a.click();
   }, [project.name]);
+
+  const importTFG = useCallback(() => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.tfg,.json';
+    input.onchange = (e: any) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const canvas = fabricRef.current;
+        if (!canvas) return;
+        try {
+          const json = JSON.parse(ev.target?.result as string);
+          isLoadingRef.current = true;
+          await canvas.loadFromJSON(json);
+          canvas.renderAll();
+          updateLayers();
+          isLoadingRef.current = false;
+          pushHistory(JSON.stringify(serialize(canvas)));
+          persistLocalDraft();
+        } catch (err) {
+          isLoadingRef.current = false;
+          console.error("Failed to parse file", err);
+          alert("Invalid project file");
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  }, [pushHistory]);
+
+  // ── Validation ────────────────────────────────
+  const runValidation = useCallback(() => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    // No minRadius: real-world units do not exist yet, so a radius limit would be invented.
+    const result = validateTrack(serialize(canvas), {
+      canvasWidth: canvas.width || 800,
+      canvasHeight: canvas.height || 600,
+    });
+    setValidation(result);
+    setValidationOpen(true);
+  }, []);
+
+  const highlightObject = useCallback((index: number) => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    const obj = canvas.getObjects()[index];
+    if (!obj) return;
+    applyTool('select');
+    canvas.discardActiveObject();
+    canvas.setActiveObject(obj);
+    canvas.requestRenderAll();
+    handleSelection();
+  }, [applyTool]);
+
+  // ── Action dispatcher (command palette + context menu) ──
+  const runAction = useCallback(async (action: string) => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    const cx = (canvas.width || 800) / 2;
+    const cy = (canvas.height || 600) / 2;
+    const trackWidth = useEditorStore.getState().project.trackWidth;
+
+    const addComponent = async (factory: Promise<any>) => {
+      const obj = await factory;
+      if (!obj) return;
+      canvas.add(obj);
+      canvas.setActiveObject(obj);
+      canvas.requestRenderAll();
+      applyTool('select');
+    };
+
+    switch (action) {
+      case 'undo': handleUndo(); break;
+      case 'redo': handleRedo(); break;
+      case 'copy': await ops.copy(canvas); break;
+      case 'paste': await ops.paste(canvas); break;
+      case 'duplicate': await ops.duplicate(canvas); break;
+      case 'delete': deleteSelected(); break;
+      case 'selectAll': ops.selectAll(canvas); handleSelection(); break;
+      case 'group': ops.group(canvas); handleSelection(); break;
+      case 'ungroup': ops.ungroup(canvas); handleSelection(); break;
+      case 'lock': ops.lock(canvas); markDirty(); break;
+      case 'unlock': ops.unlock(canvas); markDirty(); break;
+      case 'align-left': ops.align(canvas, 'left'); markDirty(); break;
+      case 'align-center-h': ops.align(canvas, 'center-h'); markDirty(); break;
+      case 'align-right': ops.align(canvas, 'right'); markDirty(); break;
+      case 'align-top': ops.align(canvas, 'top'); markDirty(); break;
+      case 'align-center-v': ops.align(canvas, 'center-v'); markDirty(); break;
+      case 'align-bottom': ops.align(canvas, 'bottom'); markDirty(); break;
+      case 'flipH': ops.flipHorizontal(canvas); markDirty(); break;
+      case 'flipV': ops.flipVertical(canvas); markDirty(); break;
+      case 'rotate90': ops.rotate(canvas, 90); markDirty(); handleSelection(); break;
+      case 'bringToFront': ops.bringToFront(canvas); markDirty(); break;
+      case 'sendToBack': ops.sendToBack(canvas); markDirty(); break;
+      case 'toggleGrid': setGridVisible(!useEditorStore.getState().ui.gridVisible); break;
+      case 'zoomFit': zoomFit(); break;
+      case 'zoomIn': zoomIn(); break;
+      case 'zoomOut': zoomOut(); break;
+      case 'exportPNG': exportPNG(2); break;
+      case 'exportSVG': exportSVG(); break;
+      case 'exportJSON': exportJSON(); break;
+      case 'exportPDF': await exportPDF(); break;
+      case 'save': await saveProject(); break;
+      case 'addStart': await addComponent(createStartFinish(cx, cy, 100, 60, 'start')); break;
+      case 'addFinish': await addComponent(createStartFinish(cx, cy, 100, 60, 'finish')); break;
+      case 'addCheckpoint': await addComponent(createCheckpoint(cx, cy, 60, 'CP1')); break;
+      case 'addJunctionT': await addComponent(createJunction(cx, cy, 120, 't', { trackWidth, strokeColor: inkColor() })); break;
+      case 'addCrossing': await addComponent(createJunction(cx, cy, 120, 'x', { trackWidth, strokeColor: inkColor() })); break;
+      case 'addGap': await addComponent(createGap(cx, cy, 40)); break;
+      case 'validate': runValidation(); break;
+    }
+  }, [applyTool, deleteSelected, handleUndo, handleRedo, zoomIn, zoomOut, zoomFit,
+      exportPNG, exportSVG, exportJSON, exportPDF, runValidation, setGridVisible]);
 
   // ── Property Update ───────────────────────────
   const updateProperty = useCallback((key: string, value: any) => {
@@ -477,6 +1012,11 @@ export default function TrackEditor() {
     handleSelection();
   }, []);
 
+  // Keep the pen brush in step with the track width
+  useEffect(() => {
+    configureBrush(fabricRef.current);
+  }, [project.trackWidth]);
+
   // ── Keyboard Shortcuts ────────────────────────
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -485,6 +1025,15 @@ export default function TrackEditor() {
       const ctrl = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
 
+      // '?' toggles the shortcuts overlay from anywhere
+      if (key === '?') { e.preventDefault(); setShortcutsOpen(o => !o); return; }
+
+      // While an overlay owns the screen, do not fire editor shortcuts behind it
+      if (shortcutsOpen || ui.commandPaletteOpen) {
+        if (key === 'escape') { setShortcutsOpen(false); setCommandPaletteOpen(false); }
+        if (!(ctrl && key === 'k')) return;
+      }
+
       // Ctrl shortcuts
       if (ctrl) {
         if (key === 'z' && !e.shiftKey) { e.preventDefault(); handleUndo(); return; }
@@ -492,14 +1041,20 @@ export default function TrackEditor() {
         if (key === 'y') { e.preventDefault(); handleRedo(); return; }
         if (key === 's') { e.preventDefault(); saveProject(); return; }
         if (key === 'k') { e.preventDefault(); toggleCommandPalette(); return; }
-        if (key === 'a') { e.preventDefault(); const c = fabricRef.current; if (c) { c.discardActiveObject(); const all = c.getObjects(); if (all && all.length > 0) { const fabric = (window as any).fabric; if (fabric && fabric.ActiveSelection) { const sel = new fabric.ActiveSelection(all, { canvas: c }); c.setActiveObject(sel); c.renderAll(); } } } return; }
+        if (key === 'c') { e.preventDefault(); void runAction('copy'); return; }
+        if (key === 'v') { e.preventDefault(); void runAction('paste'); return; }
+        if (key === 'd') { e.preventDefault(); void runAction('duplicate'); return; }
+        if (key === 'g') { e.preventDefault(); void runAction(e.shiftKey ? 'ungroup' : 'group'); return; }
+        if (key === 'a') { e.preventDefault(); void runAction('selectAll'); return; }
         if (key === '0') { e.preventDefault(); zoomFit(); return; }
         return;
       }
 
+      if (key === 'escape') { setCtxMenu(m => (m.visible ? { ...m, visible: false } : m)); setValidationOpen(false); return; }
+
       // Tool shortcuts
       const toolMap: Record<string, Tool> = { v: 'select', h: 'hand', p: 'pen', l: 'line', a: 'arc', r: 'rect', c: 'circle', t: 'text', m: 'measure', e: 'eraser' };
-      if (toolMap[key]) { applyTool(toolMap[key]); return; }
+      if (toolMap[key]) { handleToolCommand(toolMap[key]); return; }
 
       // Other shortcuts
       if (key === 'g') { setGridVisible(!ui.gridVisible); return; }
@@ -516,32 +1071,63 @@ export default function TrackEditor() {
     window.addEventListener('keydown', handler);
     window.addEventListener('keyup', upHandler);
     return () => { window.removeEventListener('keydown', handler); window.removeEventListener('keyup', upHandler); };
-  }, [ui.activeTool, ui.gridVisible, handleUndo, handleRedo, deleteSelected, zoomIn, zoomOut, zoomFit, applyTool]);
+  }, [ui.activeTool, ui.gridVisible, ui.commandPaletteOpen, shortcutsOpen, handleUndo, handleRedo,
+      deleteSelected, zoomIn, zoomOut, zoomFit, applyTool, handleToolCommand, runAction]);
 
   const saveInfo = SAVE_STATUS[ui.saveStatus];
 
+  // Context menu items are built from the live selection at open time
+  const activeObject = ctxMenu.visible ? fabricRef.current?.getActiveObject() : null;
+  const contextItems = ctxMenu.visible
+    ? getEditorContextMenuItems({
+        hasSelection: !!activeObject,
+        selectionCount: fabricRef.current?.getActiveObjects().length || 0,
+        isGroup: activeObject?.type === 'group',
+        isLocked: !!(activeObject?.lockMovementX && activeObject?.lockMovementY),
+        onAction: (action: string) => { void runAction(action); },
+      })
+    : [];
+
   return (
-    <div ref={containerRef} className="flex h-screen w-full bg-[#0B1220] overflow-hidden" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div ref={containerRef} className="flex h-screen w-full bg-gray-50 dark:bg-[#0B1220] transition-colors duration-200 overflow-hidden" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
       {/* ── Left Toolbar ── */}
-      <div className="flex flex-col items-center w-14 bg-[#0A0F1C] border-r border-white/5 py-3 gap-0.5 shrink-0">
-        <a href="/app" className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/5 transition-all mb-3" title="Dashboard">
+      <div className="flex flex-col items-center w-14 bg-white dark:bg-[#0A0F1C] border-r border-gray-200 dark:border-white/5 py-3 gap-0.5 shrink-0 transition-colors duration-200">
+        <a href="/app" className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 transition-all mb-3" title="Dashboard">
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
         </a>
-        <div className="w-8 h-px bg-white/5 mb-2" />
+
+        <button
+          onClick={() => setComponentsOpen(o => !o)}
+          aria-pressed={componentsOpen}
+          aria-controls="track-components-dock"
+          className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm transition-all ${
+            componentsOpen ? 'bg-cyan-500/20 text-cyan-600 dark:text-cyan-400' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5'
+          }`}
+          title="Track components"
+        >
+          ⊞
+        </button>
+        <div className="w-8 h-px bg-gray-200 dark:bg-white/5 my-2" />
 
         {TOOLS.map(tool => (
           <button
             key={tool.id}
             onClick={() => {
-              if (['rect', 'circle', 'line', 'text'].includes(tool.id)) addShape(tool.id);
-              else applyTool(tool.id);
+              if (tool.disabled) { showNotice(tool.disabled); return; }
+              handleToolCommand(tool.id);
             }}
+            aria-disabled={tool.disabled ? true : undefined}
+            aria-pressed={tool.disabled ? undefined : ui.activeTool === tool.id}
             className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm transition-all ${
-              ui.activeTool === tool.id ? 'bg-emerald-500/20 text-emerald-400' : 'text-gray-400 hover:text-white hover:bg-white/5'
+              tool.disabled
+                ? 'text-gray-500 dark:text-gray-500 opacity-40 cursor-not-allowed'
+                : ui.activeTool === tool.id
+                  ? 'bg-emerald-500/20 text-emerald-500 dark:text-emerald-400'
+                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5'
             }`}
-            title={`${tool.label} (${tool.shortcut})`}
+            title={tool.disabled ? tool.disabled : `${tool.label} (${tool.shortcut})`}
           >
             {tool.icon}
           </button>
@@ -549,81 +1135,139 @@ export default function TrackEditor() {
 
         <div className="flex-1" />
 
+        <button onClick={() => setShortcutsOpen(true)} className="w-10 h-10 rounded-xl flex items-center justify-center text-xs text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 transition-all" title="Keyboard shortcuts (?)">
+          ?
+        </button>
+
         {/* Undo/Redo */}
-        <button onClick={handleUndo} className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:text-white hover:bg-white/5 transition-all" title="Undo (Ctrl+Z)" disabled={history.undoStack.length < 2}>
+        <button onClick={handleUndo} className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 transition-all" title="Undo (Ctrl+Z)" disabled={history.undoStack.length < 2}>
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l4-4M3 10l4 4" /></svg>
         </button>
-        <button onClick={handleRedo} className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:text-white hover:bg-white/5 transition-all" title="Redo (Ctrl+Y)" disabled={history.redoStack.length === 0}>
+        <button onClick={handleRedo} className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 transition-all" title="Redo (Ctrl+Y)" disabled={history.redoStack.length === 0}>
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M21 10H11a5 5 0 00-5 5v2M21 10l-4-4M21 10l-4 4" /></svg>
         </button>
       </div>
 
+      {/* ── Track Components Dock ── */}
+      {componentsOpen && (
+        <aside id="track-components-dock" aria-label="Track components" className="flex flex-col w-[220px] bg-white dark:bg-[#0A0F1C] border-r border-gray-200 dark:border-white/5 shrink-0 transition-colors duration-200">
+          <div className="flex items-center justify-between px-3 py-2.5 border-b border-gray-200 dark:border-white/5">
+            <h2 className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Components</h2>
+            <button onClick={() => setComponentsOpen(false)} className="w-6 h-6 rounded-lg text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 text-xs" title="Close components">✕</button>
+          </div>
+          <div className="flex-1 min-h-0">
+            <TrackComponentsPanel
+              canvasRef={fabricRef}
+              onComponentAdded={() => { applyTool('select'); updateLayers(); }}
+            />
+          </div>
+        </aside>
+      )}
+
       {/* ── Canvas Area ── */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 relative bg-gray-100 dark:bg-transparent">
         {/* Top Bar */}
-        <div className="flex items-center justify-between h-12 px-4 bg-[#0A0F1C] border-b border-white/5 shrink-0">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between min-h-[48px] py-2 px-4 bg-white dark:bg-[#0A0F1C] border-b border-gray-200 dark:border-white/5 shrink-0 transition-colors duration-200 gap-2">
+          <div className="flex items-center gap-3 flex-wrap">
             <input
               type="text"
               value={project.name}
               onChange={(e) => setProjectName(e.target.value)}
               onBlur={() => debouncedSave()}
-              className="bg-transparent text-white text-sm font-medium focus:outline-none focus:bg-white/5 px-2 py-1 rounded-lg border border-transparent focus:border-white/10 w-48"
+              aria-label="Project name"
+              className="bg-transparent text-gray-900 dark:text-white text-sm font-medium focus:outline-none focus:bg-gray-100 dark:focus:bg-white/5 px-2 py-1 rounded-lg border border-transparent focus:border-gray-200 dark:focus:border-white/10 w-32 sm:w-48"
             />
             <span className={`flex items-center gap-1.5 text-xs ${saveInfo.color}`}>
               <span className={`w-1.5 h-1.5 rounded-full ${saveInfo.dot}`} />
               {saveInfo.label}
             </span>
+            {saveNotice && (
+              <span role="status" className="flex items-center gap-2 text-[11px] text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg px-2 py-1">
+                {saveNotice}
+                {ui.saveStatus === 'signed-out' && (
+                  <a href="/login" className="text-emerald-600 dark:text-emerald-400 font-medium underline underline-offset-2">Sign in</a>
+                )}
+              </span>
+            )}
+            {draftRestored && (
+              <span role="status" className="flex items-center gap-2 text-[11px] text-cyan-700 dark:text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 rounded-lg px-2 py-1">
+                Restored unsaved work from this browser
+                <button onClick={() => setDraftRestored(false)} className="text-gray-500 hover:text-gray-900 dark:hover:text-white" title="Dismiss">✕</button>
+              </span>
+            )}
+            {notice && (
+              <span role="status" aria-live="polite" className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2 py-1">
+                {notice}
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1 sm:gap-2 ml-auto">
+            <button onClick={runValidation}
+              aria-expanded={validationOpen}
+              className={`px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-medium transition-all ${validationOpen ? 'bg-emerald-500/10 text-emerald-500 dark:text-emerald-400' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
+              title="Validate the current track">
+              Validate
+            </button>
             <button onClick={() => setGridVisible(!ui.gridVisible)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${ui.gridVisible ? 'bg-emerald-500/10 text-emerald-400' : 'text-gray-500 hover:text-gray-300'}`}>
+              aria-pressed={ui.gridVisible}
+              className={`px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-medium transition-all ${ui.gridVisible ? 'bg-emerald-500/10 text-emerald-500 dark:text-emerald-400' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}>
               Grid
             </button>
             <button onClick={() => setSnapEnabled(!ui.snapEnabled)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${ui.snapEnabled ? 'bg-cyan-500/10 text-cyan-400' : 'text-gray-500 hover:text-gray-300'}`}>
+              aria-pressed={ui.snapEnabled}
+              className={`px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-medium transition-all ${ui.snapEnabled ? 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}>
               Snap
             </button>
 
-            <div className="flex items-center gap-1 ml-2 border-l border-white/5 pl-2">
-              <button onClick={zoomOut} className="w-7 h-7 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 flex items-center justify-center text-sm">−</button>
-              <span className="text-xs text-gray-400 w-12 text-center font-mono">{Math.round(ui.zoom * 100)}%</span>
-              <button onClick={zoomIn} className="w-7 h-7 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 flex items-center justify-center text-sm">+</button>
-              <button onClick={zoomFit} className="w-7 h-7 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 flex items-center justify-center text-xs" title="Reset (Ctrl+0)">⊡</button>
+            <div className="hidden sm:flex items-center gap-1 ml-2 border-l border-gray-200 dark:border-white/5 pl-2">
+              <button onClick={zoomOut} className="w-7 h-7 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 flex items-center justify-center text-sm" title="Zoom out (−)">−</button>
+              <span className="text-xs text-gray-600 dark:text-gray-400 w-12 text-center font-mono">{Math.round(ui.zoom * 100)}%</span>
+              <button onClick={zoomIn} className="w-7 h-7 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 flex items-center justify-center text-sm" title="Zoom in (+)">+</button>
+              <button onClick={zoomFit} className="w-7 h-7 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 flex items-center justify-center text-xs" title="Reset (Ctrl+0)">⊡</button>
             </div>
 
             {/* Export Dropdown */}
-            <div className="relative ml-2 group">
-              <button className="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-semibold hover:bg-emerald-500/20 transition-all">
-                Export ▾
+            <div className="relative ml-2 group z-50">
+              <button className="px-3 py-1.5 rounded-lg bg-emerald-500 text-white text-xs font-semibold hover:bg-emerald-600 transition-all">
+                Export / Save ▾
               </button>
-              <div className="absolute right-0 top-full mt-1 w-40 bg-[#0A0F1C] border border-white/10 rounded-xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 py-1">
-                <button onClick={() => exportPNG(1)} className="w-full px-3 py-2 text-left text-xs text-gray-300 hover:bg-white/5 transition-all">PNG (1x)</button>
-                <button onClick={() => exportPNG(2)} className="w-full px-3 py-2 text-left text-xs text-gray-300 hover:bg-white/5 transition-all">PNG (2x)</button>
-                <button onClick={() => exportPNG(4)} className="w-full px-3 py-2 text-left text-xs text-gray-300 hover:bg-white/5 transition-all">PNG (4x)</button>
-                <div className="h-px bg-white/5 my-1" />
-                <button onClick={exportSVG} className="w-full px-3 py-2 text-left text-xs text-gray-300 hover:bg-white/5 transition-all">SVG</button>
-                <button onClick={exportJSON} className="w-full px-3 py-2 text-left text-xs text-gray-300 hover:bg-white/5 transition-all">JSON</button>
+              <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-[#0A0F1C] border border-gray-200 dark:border-white/10 rounded-xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all py-1">
+                <button onClick={importTFG} className="w-full px-4 py-2 text-left text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-white/5 transition-all">Open Project (.tfg)</button>
+                <button onClick={exportJSON} className="w-full px-4 py-2 text-left text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-white/5 transition-all">Save Project (.tfg)</button>
+                <div className="h-px bg-gray-200 dark:bg-white/5 my-1" />
+                <button onClick={() => exportPNG(1)} className="w-full px-4 py-2 text-left text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 transition-all">Export as PNG (1x)</button>
+                <button onClick={() => exportPNG(4)} className="w-full px-4 py-2 text-left text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 transition-all">Export as PNG (High Res)</button>
+                <button onClick={() => exportWebP(4)} className="w-full px-4 py-2 text-left text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 transition-all">Export as WebP</button>
+                <div className="h-px bg-gray-200 dark:bg-white/5 my-1" />
+                <button onClick={exportSVG} className="w-full px-4 py-2 text-left text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 transition-all">Adobe Illustrator (SVG)</button>
+                <button onClick={exportPDF} className="w-full px-4 py-2 text-left text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 transition-all">Vector PDF</button>
               </div>
             </div>
           </div>
         </div>
 
         {/* Canvas */}
-        <div className="flex-1 relative overflow-hidden" style={{
+        <div ref={wrapperRef} className="flex-1 relative overflow-hidden bg-white dark:bg-[#101828] transition-colors duration-200" style={{
           backgroundImage: ui.gridVisible
-            ? `linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)`
+            ? `linear-gradient(rgba(128,128,128,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(128,128,128,0.1) 1px, transparent 1px)`
             : 'none',
           backgroundSize: `${ui.gridSize}px ${ui.gridSize}px`,
-          backgroundColor: '#101828',
         }}>
           <canvas ref={canvasRef} />
         </div>
 
+        {/* Validation results */}
+        <ValidationPanel
+          result={validation}
+          open={validationOpen}
+          onClose={() => setValidationOpen(false)}
+          onHighlightObject={highlightObject}
+        />
+
         {/* Bottom Status Bar */}
-        <div className="flex items-center justify-between h-7 px-4 bg-[#0A0F1C] border-t border-white/5 shrink-0">
-          <div className="flex items-center gap-4 text-[11px] text-gray-500 font-mono">
+        <div className="hidden sm:flex items-center justify-between h-7 px-4 bg-white dark:bg-[#0A0F1C] border-t border-gray-200 dark:border-white/5 shrink-0 transition-colors duration-200">
+          <div className="flex items-center gap-4 text-[11px] text-gray-500 dark:text-gray-500 font-mono">
             <span>{project.unit}</span>
             <span>W: {project.trackWidth}{project.unit}</span>
             <span>{project.canvasWidth}×{project.canvasHeight}</span>
@@ -637,14 +1281,16 @@ export default function TrackEditor() {
       </div>
 
       {/* ── Right Panel ── */}
-      <div className="w-[260px] bg-[#0A0F1C] border-l border-white/5 flex flex-col shrink-0">
-        <div className="flex border-b border-white/5">
+      <div className="hidden md:flex w-[260px] bg-white dark:bg-[#0A0F1C] border-l border-gray-200 dark:border-white/5 flex-col shrink-0 transition-colors duration-200">
+        <div className="flex border-b border-gray-200 dark:border-white/5">
           <button onClick={togglePropertiesPanel}
-            className={`flex-1 py-3 text-xs font-medium transition-all ${ui.propertiesPanelOpen ? 'text-emerald-400 border-b-2 border-emerald-400' : 'text-gray-500 hover:text-gray-300'}`}>
+            aria-pressed={ui.propertiesPanelOpen}
+            className={`flex-1 py-3 text-xs font-medium transition-all ${ui.propertiesPanelOpen ? 'text-emerald-500 dark:text-emerald-400 border-b-2 border-emerald-500 dark:border-emerald-400' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}>
             Properties
           </button>
           <button onClick={toggleLayersPanel}
-            className={`flex-1 py-3 text-xs font-medium transition-all ${ui.layersPanelOpen ? 'text-emerald-400 border-b-2 border-emerald-400' : 'text-gray-500 hover:text-gray-300'}`}>
+            aria-pressed={ui.layersPanelOpen}
+            className={`flex-1 py-3 text-xs font-medium transition-all ${ui.layersPanelOpen ? 'text-emerald-500 dark:text-emerald-400 border-b-2 border-emerald-500 dark:border-emerald-400' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}>
             Layers ({layers.length})
           </button>
         </div>
@@ -654,12 +1300,12 @@ export default function TrackEditor() {
           <div className="flex-1 overflow-y-auto p-4">
             {!selectedProps ? (
               <div className="text-center py-8">
-                <p className="text-xs text-gray-500">Select an object to edit its properties</p>
-                <p className="text-[10px] text-gray-600 mt-2">Tip: Draw shapes with R, C, L, T keys</p>
+                <p className="text-xs text-gray-500 dark:text-gray-500">Select an object to edit its properties</p>
+                <p className="text-[10px] text-gray-600 dark:text-gray-400 dark:text-gray-600 mt-2">Tip: Draw shapes with R, C, L, T keys</p>
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="text-[10px] text-emerald-400 uppercase tracking-wider font-semibold mb-2">{selectedProps.type}</div>
+                <div className="text-[10px] text-emerald-600 dark:text-emerald-400 uppercase tracking-wider font-semibold mb-2">{selectedProps.type}</div>
 
                 <div>
                   <label className="block text-[10px] font-medium text-gray-500 mb-1 uppercase tracking-wider">Position</label>
@@ -689,18 +1335,18 @@ export default function TrackEditor() {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-medium text-gray-500 mb-1 uppercase tracking-wider">Stroke</label>
+                  <label className="block text-[10px] font-medium text-gray-500 dark:text-gray-500 mb-1 uppercase tracking-wider">Stroke</label>
                   <div className="flex items-center gap-2">
-                    <input type="color" value={selectedProps.stroke} onChange={(e) => updateProperty('stroke', e.target.value)} className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 cursor-pointer" />
+                    <input type="color" aria-label="Stroke colour" value={selectedProps.stroke} onChange={(e) => updateProperty('stroke', e.target.value)} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 cursor-pointer" />
                     <PropInput label="px" value={selectedProps.strokeWidth} onChange={(v) => updateProperty('strokeWidth', Number(v))} />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-medium text-gray-500 mb-1 uppercase tracking-wider">Fill</label>
+                  <label className="block text-[10px] font-medium text-gray-500 dark:text-gray-500 mb-1 uppercase tracking-wider">Fill</label>
                   <div className="flex items-center gap-2">
-                    <input type="color" value={selectedProps.fill === 'transparent' ? '#ffffff' : selectedProps.fill} onChange={(e) => updateProperty('fill', e.target.value)} className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 cursor-pointer" />
-                    <button onClick={() => updateProperty('fill', 'transparent')} className="px-2 py-1.5 text-[10px] rounded-lg bg-white/5 text-gray-400 hover:text-white border border-white/10">
+                    <input type="color" aria-label="Fill colour" value={selectedProps.fill === 'transparent' ? '#ffffff' : selectedProps.fill} onChange={(e) => updateProperty('fill', e.target.value)} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 cursor-pointer" />
+                    <button onClick={() => updateProperty('fill', 'transparent')} className="px-2 py-1.5 text-[10px] rounded-lg bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-white/10">
                       None
                     </button>
                   </div>
@@ -719,7 +1365,7 @@ export default function TrackEditor() {
           <div className="flex-1 overflow-y-auto p-2">
             {layers.length === 0 ? (
               <div className="text-center py-8">
-                <p className="text-xs text-gray-500">No objects on canvas</p>
+                <p className="text-xs text-gray-500 dark:text-gray-500">No objects on canvas</p>
               </div>
             ) : (
               <div className="space-y-0.5">
@@ -731,13 +1377,13 @@ export default function TrackEditor() {
                       if (!canvas) return;
                       const objects = canvas.getObjects();
                       const obj = objects[layer.index];
-                      if (obj) { canvas.setActiveObject(obj); canvas.renderAll(); }
+                      if (obj) { canvas.setActiveObject(obj); canvas.renderAll(); handleSelection(); }
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-gray-400 hover:bg-white/5 hover:text-white transition-all text-left"
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white transition-all text-left"
                   >
-                    <span className="w-4 text-center text-[10px] text-gray-600">{layer.index}</span>
+                    <span className="w-4 text-center text-[10px] text-gray-500 dark:text-gray-600">{layer.index}</span>
                     <span className="truncate flex-1">{layer.name}</span>
-                    <span className="text-[10px] text-gray-600">{layer.type}</span>
+                    <span className="text-[10px] text-gray-500 dark:text-gray-600">{layer.type}</span>
                   </button>
                 ))}
               </div>
@@ -746,14 +1392,14 @@ export default function TrackEditor() {
         )}
 
         {/* Track Settings */}
-        <div className="border-t border-white/5 p-4 space-y-3 shrink-0">
+        <div className="border-t border-gray-200 dark:border-white/5 p-4 space-y-3 shrink-0">
           <h3 className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Track</h3>
           <div className="flex items-center gap-2">
-            <input type="number" value={project.trackWidth} min={1} max={200}
+            <input type="number" value={project.trackWidth} min={1} max={200} aria-label="Track width"
               onChange={(e) => setProject({ trackWidth: Number(e.target.value) })}
-              className="flex-1 px-2 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white text-xs w-20" />
-            <select value={project.unit} onChange={(e) => setProject({ unit: e.target.value as any })}
-              className="px-2 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 text-xs">
+              className="flex-1 px-2 py-1.5 rounded-lg bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white text-xs w-20" />
+            <select value={project.unit} onChange={(e) => setProject({ unit: e.target.value as any })} aria-label="Unit"
+              className="px-2 py-1.5 rounded-lg bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 text-xs">
               <option value="mm">mm</option>
               <option value="cm">cm</option>
               <option value="m">m</option>
@@ -762,6 +1408,24 @@ export default function TrackEditor() {
           </div>
         </div>
       </div>
+
+      {/* ── Overlays ── */}
+      <CommandPalette
+        open={ui.commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        onToolChange={handleToolCommand}
+        onAction={(action: string) => { void runAction(action); }}
+      />
+
+      <KeyboardShortcutsHelp open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+
+      <ContextMenu
+        x={ctxMenu.x}
+        y={ctxMenu.y}
+        visible={ctxMenu.visible}
+        onClose={() => setCtxMenu(m => ({ ...m, visible: false }))}
+        items={contextItems}
+      />
     </div>
   );
 }
@@ -770,12 +1434,13 @@ export default function TrackEditor() {
 function PropInput({ label, value, onChange }: { label: string; value: number | string; onChange: (v: string) => void }) {
   return (
     <div className="flex items-center gap-1">
-      <span className="text-[10px] text-gray-600 w-3">{label}</span>
+      <span className="text-[10px] text-gray-500 dark:text-gray-600 w-3">{label}</span>
       <input
         type="number"
         value={value}
+        aria-label={label}
         onChange={(e) => onChange(e.target.value)}
-        className="flex-1 px-2 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white text-xs min-w-0"
+        className="flex-1 px-2 py-1.5 rounded-lg bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white text-xs min-w-0"
       />
     </div>
   );
