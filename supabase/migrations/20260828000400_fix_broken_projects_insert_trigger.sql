@@ -65,12 +65,25 @@ revoke execute on function public.increment_template_use() from public, anon, au
 -- ── 3. Re-attach it as an AFTER trigger ────────────────────────────────────
 -- AFTER, not BEFORE: bumping another table's counter is a side effect, and it
 -- should not be able to abort the insert it is counting.
+--
+-- The live trigger is named `on_project_created_from_template`. An earlier
+-- draft of this migration dropped two names that do not exist on this
+-- database, which would have left the original trigger in place alongside the
+-- new one and counted every template use twice. Verified against
+-- pg_get_triggerdef before writing this.
+drop trigger if exists on_project_created_from_template on public.projects;
 drop trigger if exists increment_template_use_trigger on public.projects;
 drop trigger if exists trg_increment_template_use on public.projects;
 
 create trigger trg_increment_template_use
   after insert on public.projects
   for each row execute function public.increment_template_use();
+
+-- ── 3b. Remove the duplicate updated_at trigger ────────────────────────────
+-- `set_projects_updated` and `set_updated_at_projects` are both BEFORE UPDATE
+-- FOR EACH ROW on the same table calling the same function, so every update
+-- ran it twice. Keep one.
+drop trigger if exists set_projects_updated on public.projects;
 
 -- ── 4. Guard rail ──────────────────────────────────────────────────────────
 -- Prove the path works before this migration is considered applied. If an
