@@ -2,7 +2,7 @@
   "name": "trackforge",
   "type": "module",
   "version": "0.1.0",
-  "description": "TrackForge — A production-grade LFR / Robotics Track Designer SaaS Platform",
+  "description": "TrackForge \u2014 A production-grade LFR / Robotics Track Designer SaaS Platform",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -12,7 +12,10 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "templates:kernel": "mkdir -p .tmp && printf \"export * from '../src/lib/geometry/index';\\nexport { validateTrack } from '../src/editor/validator';\\nexport { extractTrackModel } from '../src/editor/track-model';\\n\" > .tmp/entry.ts && esbuild .tmp/entry.ts --bundle --format=esm --platform=node --outfile=.tmp/track-kernel.mjs --log-level=error",
+    "templates:build": "npm run templates:kernel && node scripts/generate-templates.mjs",
+    "templates:push": "node scripts/push-templates.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.1",
