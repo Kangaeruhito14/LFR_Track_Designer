@@ -20,8 +20,14 @@ import { minTurnRadius, polylineLength, type Pt } from '../lib/geometry';
 /** The guideline the editor's validator uses, in millimetres. */
 const MIN_RADIUS_GUIDELINE = 100;
 
-const ARENA = { w: 1200, h: 760 };
-const MARGIN = 130;
+/** Slider bounds, in millimetres. The maximum stays under half the mat's short
+ *  side so the corner radius is never silently clamped — a callout reading
+ *  "R 260" on a corner actually drawn at 240 would be a lie. */
+const MIN_R = 40;
+const MAX_R = 220;
+
+const ARENA = { w: 1200, h: 700 };
+const MARGIN = 110;
 const TRACK_WIDTH = 20;
 
 /** A closed circuit whose four corners share one adjustable radius. */
@@ -57,7 +63,14 @@ function circuit(radiusMm: number): Pt[] {
   return pts;
 }
 
-export default function RadiusDemo() {
+interface Props {
+  /** Rendered above the controls, so the copy and the readout share a column. */
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+}
+
+export default function RadiusDemo({ eyebrow, title, description }: Props) {
   const [radius, setRadius] = useState(70);
 
   const { d, lengthMm, measuredRadius, tooTight } = useMemo(() => {
@@ -130,12 +143,20 @@ export default function RadiusDemo() {
       </figure>
 
       <div className="tf-demo-panel">
+        {(eyebrow || title || description) && (
+          <header className="tf-demo-intro">
+            {eyebrow && <p className="tf-demo-eyebrow">{eyebrow}</p>}
+            {title && <h2 className="tf-demo-title">{title}</h2>}
+            {description && <p className="tf-demo-desc">{description}</p>}
+          </header>
+        )}
+
         <label className="tf-demo-control">
           <span className="tf-demo-label">Corner radius</span>
           <input
             type="range"
-            min={40}
-            max={260}
+            min={MIN_R}
+            max={MAX_R}
             step={1}
             value={radius}
             onChange={(e) => setRadius(Number(e.target.value))}
