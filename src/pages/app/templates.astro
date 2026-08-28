@@ -123,18 +123,36 @@ import AppLayout from '../../layouts/AppLayout.astro';
         const template = filtered.find((t: any) => t.id === templateId);
         if (!template) return;
 
-        // Create project from template
+        // Create the project from the template, recording where it came from.
+        //
+        // `template_id` matters twice. It is the attribution the spec asks for
+        // in §172, and it is what the `increment_template_use` trigger reads to
+        // count the use — server side, in the same transaction as the insert.
+        //
+        // The count used to be done here, from the browser:
+        //     supabase.from('templates').update({ use_count: ... })
+        // `templates` has only a SELECT policy, so that UPDATE matched zero
+        // rows every time and PostgREST answered 200 with an empty array. The
+        // result was discarded, so the page reported nothing and no template
+        // use has ever been counted.
         const { data: project, error } = await supabase.from('projects').insert({
           owner_id: user.id,
+          template_id: templateId,
           name: `${template.name} (copy)`,
           design_json: template.design_json,
           line_width: template.line_width || 20,
           status: 'draft',
         }).select().single();
 
+        if (error) {
+          console.error('[TrackForge] could not create project from template', error);
+          const label = btn.textContent;
+          btn.textContent = 'Could not open';
+          btn.setAttribute('disabled', 'true');
+          window.setTimeout(() => { btn.textContent = label; btn.removeAttribute('disabled'); }, 2600);
+          return;
+        }
         if (project) {
-          // Increment use_count
-          await supabase.from('templates').update({ use_count: (template.use_count || 0) + 1 }).eq('id', templateId);
           window.location.href = `/app/editor/${project.id}`;
         }
       });
