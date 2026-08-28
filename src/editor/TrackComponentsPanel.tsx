@@ -121,7 +121,7 @@ export default function TrackComponentsPanel({ canvasRef, onComponentAdded }: Pr
               className={`px-2.5 py-1 rounded-lg text-[10px] font-medium transition-all shrink-0 ${
                 activeCategory === cat
                   ? 'bg-emerald-500/15 text-emerald-400'
-                  : 'text-gray-500 hover:text-gray-300 hover:bg-white/5'
+                  : 'text-gray-500 hover:text-gray-300 hover:bg-gray-900/5 dark:hover:bg-white/5'
               }`}
             >
               {cat}
@@ -137,11 +137,11 @@ export default function TrackComponentsPanel({ canvasRef, onComponentAdded }: Pr
             <button
               key={comp.id}
               onClick={() => addComponent(comp)}
-              className="flex flex-col items-center gap-1 p-3 rounded-xl border border-gray-200 dark:border-white/5 bg-white/[0.01] hover:bg-white/[0.04] hover:border-emerald-500/20 transition-all group"
+              className="flex flex-col items-center gap-1 p-3 rounded-xl border border-gray-200 dark:border-white/5 bg-white/[0.01] hover:bg-gray-900/[0.04] dark:hover:bg-white/[0.04] hover:border-emerald-500/20 transition-all group"
               title={comp.description}
             >
               <span className="text-lg group-hover:scale-110 transition-transform">{comp.icon}</span>
-              <span className="text-[10px] text-gray-600 dark:text-gray-400 group-hover:text-white transition-colors">{comp.name}</span>
+              <span className="text-[10px] text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">{comp.name}</span>
             </button>
           ))}
         </div>

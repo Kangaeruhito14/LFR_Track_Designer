@@ -27,7 +27,7 @@ import { brand, plans } from '../config/brand';
             'relative p-8 rounded-2xl border transition-all duration-300',
             plan.highlighted
               ? 'border-primary/40 bg-primary/5 shadow-glow scale-[1.02]'
-              : 'border-gray-200 dark:border-white/5 bg-white/[0.02] hover:border-white/10'
+              : 'border-gray-200 dark:border-white/5 bg-white/[0.02] hover:border-gray-900/15 dark:hover:border-white/10'
           ]}>
             {plan.highlighted && (
               <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-primary text-gray-900 dark:text-white text-xs font-semibold">
@@ -46,7 +46,7 @@ import { brand, plans } from '../config/brand';
                 'block w-full text-center px-6 py-3 rounded-xl text-sm font-semibold transition-all',
                 plan.highlighted
                   ? 'bg-primary hover:bg-primary-light text-gray-900 dark:text-white shadow-lg shadow-primary/25'
-                  : 'bg-gray-100 dark:bg-white/5 hover:bg-white/10 text-gray-900 dark:text-white border border-gray-200 dark:border-white/10'
+                  : 'bg-gray-100 dark:bg-white/5 hover:bg-gray-900/10 dark:hover:bg-white/10 text-gray-900 dark:text-white border border-gray-200 dark:border-white/10'
               ]}
             >
               {plan.cta}

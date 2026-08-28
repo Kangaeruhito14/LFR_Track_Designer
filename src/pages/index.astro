@@ -103,7 +103,7 @@ const faqs = [
             </a>
             <a
               href="/templates"
-              class="w-full sm:w-auto px-8 py-3.5 text-base font-medium text-gray-700 dark:text-gray-300 hover:text-white rounded-xl border border-gray-200 dark:border-white/10 hover:border-white/20 hover:bg-white/5 transition-all duration-300 text-center"
+              class="w-full sm:w-auto px-8 py-3.5 text-base font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white rounded-xl border border-gray-200 dark:border-white/10 hover:border-gray-900/25 dark:hover:border-white/20 hover:bg-gray-900/5 dark:hover:bg-white/5 transition-all duration-300 text-center"
             >
               {brand.hero.ctaSecondary}
             </a>
@@ -163,7 +163,7 @@ const faqs = [
 
       <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
         {features.map((feature) => (
-          <div class="group relative p-6 rounded-2xl border border-gray-200 dark:border-white/5 bg-white/[0.02] hover:bg-white/[0.04] hover:border-primary/20 transition-all duration-300">
+          <div class="group relative p-6 rounded-2xl border border-gray-200 dark:border-white/5 bg-white/[0.02] hover:bg-gray-900/[0.04] dark:hover:bg-white/[0.04] hover:border-primary/20 transition-all duration-300">
             <div class="text-3xl mb-4">{feature.icon}</div>
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">{feature.title}</h3>
             <p class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{feature.description}</p>
@@ -223,7 +223,7 @@ const faqs = [
             'relative p-6 rounded-2xl border transition-all duration-300',
             plan.highlighted
               ? 'border-primary/40 bg-primary/5 shadow-glow'
-              : 'border-gray-200 dark:border-white/5 bg-white/[0.02] hover:border-white/10'
+              : 'border-gray-200 dark:border-white/5 bg-white/[0.02] hover:border-gray-900/15 dark:hover:border-white/10'
           ]}>
             {plan.highlighted && (
               <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-primary text-gray-900 dark:text-white text-xs font-semibold">
@@ -242,7 +242,7 @@ const faqs = [
                 'block w-full text-center px-4 py-2.5 rounded-xl text-sm font-semibold transition-all',
                 plan.highlighted
                   ? 'bg-primary hover:bg-primary-light text-gray-900 dark:text-white shadow-lg shadow-primary/20'
-                  : 'bg-gray-100 dark:bg-white/5 hover:bg-white/10 text-gray-900 dark:text-white border border-gray-200 dark:border-white/10'
+                  : 'bg-gray-100 dark:bg-white/5 hover:bg-gray-900/10 dark:hover:bg-white/10 text-gray-900 dark:text-white border border-gray-200 dark:border-white/10'
               ]}
             >
               {plan.cta}
@@ -273,7 +273,7 @@ const faqs = [
 
       <div class="space-y-4">
         {faqs.map((faq, i) => (
-          <details class="group p-5 rounded-xl border border-gray-200 dark:border-white/5 bg-white/[0.02] hover:border-white/10 transition-all">
+          <details class="group p-5 rounded-xl border border-gray-200 dark:border-white/5 bg-white/[0.02] hover:border-gray-900/15 dark:hover:border-white/10 transition-all">
             <summary class="flex items-center justify-between cursor-pointer list-none text-gray-900 dark:text-white font-medium text-sm">
               {faq.q}
               <svg class="w-5 h-5 text-gray-500 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -308,7 +308,7 @@ const faqs = [
         </a>
         <a
           href="/templates"
-          class="w-full sm:w-auto px-8 py-3.5 text-base font-medium text-gray-700 dark:text-gray-300 hover:text-white rounded-xl border border-gray-200 dark:border-white/10 hover:border-white/20 hover:bg-white/5 transition-all duration-300 text-center"
+          class="w-full sm:w-auto px-8 py-3.5 text-base font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white rounded-xl border border-gray-200 dark:border-white/10 hover:border-gray-900/25 dark:hover:border-white/20 hover:bg-gray-900/5 dark:hover:bg-white/5 transition-all duration-300 text-center"
         >
           {brand.finalCta.ctaSecondary}
         </a>
