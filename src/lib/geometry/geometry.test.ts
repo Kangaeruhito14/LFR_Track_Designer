@@ -25,6 +25,7 @@ import {
   bounds,
   boundsSize,
   countTurns,
+  totalTurning,
   cubicAt,
   cubicTangentAt,
   curvatureAt,
@@ -176,6 +177,30 @@ describe('curvature', () => {
     });
     // Four bends alternate direction, so at least three reversals register.
     expect(countTurns(s)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('measures total turning, which turn counts alone miss', () => {
+    // A closed loop turns through one full revolution however many corners it
+    // has, so an oval and a rounded rectangle agree; a spiral does not.
+    const circle: ReturnType<typeof pt>[] = [];
+    for (let i = 0; i <= 360; i += 2) {
+      const a = (i * Math.PI) / 180;
+      circle.push(pt(Math.cos(a) * 500, Math.sin(a) * 500));
+    }
+    expect(totalTurning(circle)).toBeCloseTo(Math.PI * 2, 1);
+
+    const spiralPts = samplePath(
+      spiral(pt(0, 0), { turns: 3, innerRadiusMm: 100, spacingMm: 200, resolution: 200 }),
+      { resolutionMm: 5 },
+    );
+    // Three revolutions of winding, where countTurns sees one sustained turn.
+    expect(totalTurning(spiralPts)).toBeGreaterThan(Math.PI * 2 * 2.5);
+    expect(countTurns(spiralPts)).toBeLessThanOrEqual(2);
+  });
+
+  it('reports no turning for a straight line', () => {
+    const line = [pt(0, 0), pt(100, 0), pt(200, 0), pt(300, 0)];
+    expect(totalTurning(line)).toBeCloseTo(0, 6);
   });
 });
 
