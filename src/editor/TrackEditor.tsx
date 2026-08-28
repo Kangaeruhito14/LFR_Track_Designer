@@ -61,6 +61,9 @@ const CUSTOM_PROPS = ['name', 'data'];
 
 const SHAPE_TOOLS: Tool[] = ['rect', 'circle', 'line', 'text'];
 
+/** Half-size of a shape placed by a click rather than a drag, in millimetres. */
+const DEFAULT_SHAPE = 80;
+
 // ── Module helpers ────────────────────────────────
 /** One Supabase client for the whole editor session, created lazily on first use. */
 let supabasePromise: Promise<any> | null = null;
@@ -82,6 +85,52 @@ function getSupabase(): Promise<any> {
 }
 
 const isDark = () => document.documentElement.classList.contains('dark');
+
+/** Browsers cap a canvas at 16384 px per side and roughly 268 Mpx of area. */
+const MAX_CANVAS_SIDE = 16384;
+const MAX_CANVAS_AREA = 268_000_000;
+
+/**
+ * Write a raster export as a Blob, not a data URL.
+ *
+ * "Export as PNG (High Res)" is a 4x multiplier, which on a 1284x924 canvas is
+ * 5136x3696 — about 19 megapixels. As a base64 data: URL that is tens of
+ * megabytes, and Chrome silently refuses to download an anchor href that large,
+ * so the menu item did nothing at all. An object URL has no such limit.
+ *
+ * The multiplier is also clamped to what the browser can actually rasterise;
+ * past the limit `toDataURL` returns a blank or truncated image rather than
+ * failing loudly, which would be a silent corrupt export.
+ */
+async function exportRaster(
+  canvas: any,
+  format: 'png' | 'webp',
+  multiplier: number,
+  name: string,
+  quality: number,
+  notify: (m: string) => void,
+) {
+  if (!canvas) return;
+  const w = canvas.width || 800;
+  const h = canvas.height || 600;
+  const capSide = Math.min(MAX_CANVAS_SIDE / w, MAX_CANVAS_SIDE / h);
+  const capArea = Math.sqrt(MAX_CANVAS_AREA / (w * h));
+  const safe = Math.max(1, Math.min(multiplier, capSide, capArea));
+  if (safe < multiplier) {
+    notify(`Reduced to ${safe.toFixed(1)}x — ${multiplier}x exceeds what the browser can render.`);
+  }
+
+  const dataURL: string = canvas.toDataURL({ format, quality, multiplier: safe });
+  const blob = await (await fetch(dataURL)).blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.download = `${name || 'track'}.${format}`;
+  a.href = url;
+  a.click();
+  // Give the download a tick to start before the URL is invalidated.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 /** Line colour that reads against the current canvas background. */
 const inkColor = () => (isDark() ? '#ffffff' : '#000000');
 const serialize = (canvas: any) => canvas.toObject(CUSTOM_PROPS);
@@ -135,7 +184,7 @@ export default function TrackEditor() {
   const [validation, setValidation] = useState<ValidationResult | null>(null);
   const [validationOpen, setValidationOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [ctxMenu, setCtxMenu] = useState({ visible: false, x: 0, y: 0 });
+  const [ctxMenu, setCtxMenu] = useState({ visible: false, x: 0, y: 0, onObject: false });
   const [notice, setNotice] = useState<string | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [draftRestored, setDraftRestored] = useState(false);
@@ -245,6 +294,10 @@ export default function TrackEditor() {
         const tool = currentTool();
         if (tool === 'eraser') { erasingRef.current = true; eraseAt(canvas, opt); return; }
         if (tool === 'arc') { arcRef.current = { start: canvas.getScenePoint(opt.e), preview: null }; return; }
+        if (SHAPE_TOOLS.includes(tool)) {
+          shapeRef.current = { tool, start: canvas.getScenePoint(opt.e), preview: null };
+          return;
+        }
         if (tool === 'hand' && ev) { panRef.current = { x: ev.clientX, y: ev.clientY }; canvas.setCursor('grabbing'); return; }
       });
 
@@ -252,6 +305,7 @@ export default function TrackEditor() {
         const tool = currentTool();
         if (tool === 'eraser' && erasingRef.current) { eraseAt(canvas, opt); return; }
         if (tool === 'arc' && arcRef.current) { updateArcPreview(fabric, canvas, opt); return; }
+        if (shapeRef.current) { updateShapePreview(fabric, canvas, opt); return; }
         if (tool === 'hand' && panRef.current) {
           const ev = opt.e as MouseEvent;
           canvas.relativePan(new fabric.Point(ev.clientX - panRef.current.x, ev.clientY - panRef.current.y));
@@ -263,6 +317,7 @@ export default function TrackEditor() {
         erasingRef.current = false;
         if (panRef.current) { panRef.current = null; canvas.setCursor('grab'); }
         if (arcRef.current) commitArc(fabric, canvas, opt);
+        if (shapeRef.current) commitShape(fabric, canvas, opt);
       });
 
       // Resize handler via ResizeObserver
@@ -436,6 +491,118 @@ export default function TrackEditor() {
     return arc;
   }
 
+  /** Smallest drag that counts as "I meant to size this", in scene units. */
+  const DRAG_THRESHOLD = 6;
+
+  /** Build the shape a drag from `a` to `b` describes. */
+  function buildDragShape(fabric: any, tool: Tool, a: {x:number;y:number}, b: {x:number;y:number}, shift: boolean) {
+    const stroke = inkColor();
+    const width = Math.max(1, useEditorStore.getState().project.trackWidth / 10);
+    let left = Math.min(a.x, b.x);
+    let top = Math.min(a.y, b.y);
+    let w = Math.abs(b.x - a.x);
+    let h = Math.abs(b.y - a.y);
+    // Shift constrains to a square / circle, the way every editor does it.
+    if (shift && tool !== 'line') {
+      const side = Math.max(w, h);
+      if (b.x < a.x) left = a.x - side;
+      if (b.y < a.y) top = a.y - side;
+      w = side;
+      h = side;
+    }
+
+    if (tool === 'rect') {
+      const o = new fabric.Rect({ left, top, width: w, height: h, fill: 'transparent',
+        stroke, strokeWidth: width, name: 'Rectangle' } as any);
+      o.data = { type: 'obstacle', shape: 'rect' };
+      return o;
+    }
+    if (tool === 'circle') {
+      const o = new fabric.Ellipse({ left, top, rx: w / 2, ry: h / 2, fill: 'transparent',
+        stroke, strokeWidth: width, name: 'Circle' } as any);
+      o.data = { type: 'obstacle', shape: 'ellipse' };
+      return o;
+    }
+    if (tool === 'line') {
+      let end = { x: b.x, y: b.y };
+      if (shift) {
+        // Snap to the nearest 45 degrees.
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+        const len = Math.hypot(dx, dy);
+        end = { x: a.x + Math.cos(ang) * len, y: a.y + Math.sin(ang) * len };
+      }
+      const o = new fabric.Line([a.x, a.y, end.x, end.y], { stroke,
+        strokeWidth: width, strokeLineCap: 'round', name: 'Track Straight' } as any);
+      o.data = { type: 'straight',
+        length: Math.round(Math.hypot(end.x - a.x, end.y - a.y)),
+        angle: Math.round((Math.atan2(end.y - a.y, end.x - a.x) * 180) / Math.PI) };
+      return o;
+    }
+    return null;
+  }
+
+  function updateShapePreview(fabric: any, canvas: any, opt: any) {
+    const state = shapeRef.current;
+    if (!state || state.tool === 'text') return;
+    const end = canvas.getScenePoint(opt.e);
+    if (state.preview) canvas.remove(state.preview);
+    const preview = buildDragShape(fabric, state.tool, state.start, end, !!(opt.e as MouseEvent).shiftKey);
+    if (!preview) return;
+    preview.set({ selectable: false, evented: false, excludeFromExport: true, opacity: 0.7 });
+    preview.data = { ...(preview.data || {}), __transient: true };
+    state.preview = preview;
+    canvas.add(preview);
+    canvas.requestRenderAll();
+  }
+
+  /**
+   * Finish a shape drag.
+   *
+   * A drag shorter than the threshold is treated as a click, and places a
+   * default-sized shape centred on that point — so a single click still adds
+   * something, but it lands where the user clicked rather than in the middle of
+   * the canvas.
+   */
+  function commitShape(fabric: any, canvas: any, opt: any) {
+    const state = shapeRef.current;
+    shapeRef.current = null;
+    if (!state) return;
+    if (state.preview) { canvas.remove(state.preview); state.preview = null; }
+
+    const end = canvas.getScenePoint(opt.e);
+    const dragged = Math.hypot(end.x - state.start.x, end.y - state.start.y) >= DRAG_THRESHOLD;
+
+    if (state.tool === 'text') {
+      const t = new fabric.IText('Text', { left: state.start.x, top: state.start.y,
+        fontSize: 24, fill: inkColor(),
+        fontFamily: 'Inter, sans-serif', name: 'Text' } as any);
+      canvas.add(t);
+      canvas.setActiveObject(t);
+      // Enter editing straight away, so typing types instead of firing the
+      // single-key tool shortcuts.
+      t.enterEditing?.();
+      t.selectAll?.();
+      canvas.requestRenderAll();
+      applyTool('select');
+      return;
+    }
+
+    const target = dragged
+      ? end
+      : { x: state.start.x + DEFAULT_SHAPE, y: state.start.y + DEFAULT_SHAPE };
+    const origin = dragged
+      ? state.start
+      : { x: state.start.x - DEFAULT_SHAPE, y: state.start.y - DEFAULT_SHAPE };
+
+    const obj = buildDragShape(fabric, state.tool, origin, target, !!(opt.e as MouseEvent).shiftKey);
+    if (!obj) return;
+    canvas.add(obj);
+    canvas.setActiveObject(obj);
+    canvas.requestRenderAll();
+    applyTool('select');
+  }
+
   function updateArcPreview(fabric: any, canvas: any, opt: any) {
     const state = arcRef.current;
     if (!state) return;
@@ -476,7 +643,11 @@ export default function TrackEditor() {
       canvas.requestRenderAll();
       handleSelection();
     }
-    setCtxMenu({ visible: true, x: ev.clientX, y: ev.clientY });
+    // The menu describes what was right-clicked, not what happens to be
+    // selected elsewhere. Right-clicking empty canvas with an object still
+    // selected used to offer "Bring to Front" for a thing the pointer was
+    // nowhere near.
+    setCtxMenu({ visible: true, x: ev.clientX, y: ev.clientY, onObject: !!target });
   }
 
   // ── Local draft ───────────────────────────────
@@ -669,6 +840,18 @@ export default function TrackEditor() {
   }, []);
 
   // ── Tool Actions ──────────────────────────────
+  /**
+   * In-progress shape drag.
+   *
+   * Rectangle, Circle, Line and Text used to call `addShape`, which placed a
+   * fixed-size object at the canvas CENTRE and switched straight back to
+   * Select. Dragging a rectangle in one corner and a circle in another put both
+   * on top of each other in the middle: the tools looked like drawing tools,
+   * showed a crosshair, and behaved like stamps. They now draw where you drag,
+   * with a live preview, following the same pattern the Arc tool already used.
+   */
+  const shapeRef = useRef<{ tool: Tool; start: { x: number; y: number }; preview: any } | null>(null);
+
   const applyTool = useCallback((tool: Tool) => {
     setTool(tool);
     const canvas = fabricRef.current;
@@ -696,6 +879,10 @@ export default function TrackEditor() {
         configureBrush(canvas);
         break;
       case 'arc':
+      case 'rect':
+      case 'circle':
+      case 'line':
+      case 'text':
         // Drags must draw, not grab objects.
         canvas.skipTargetFind = true;
         break;
@@ -707,44 +894,11 @@ export default function TrackEditor() {
     }
   }, []);
 
-  const addShape = useCallback(async (type: string) => {
-    const canvas = fabricRef.current;
-    if (!canvas) return;
-    const fabric = await import('fabric');
-    let obj: any;
-    const cx = (canvas.width || 800) / 2;
-    const cy = (canvas.height || 600) / 2;
-    const defaultColor = inkColor();
-
-    switch (type) {
-      case 'rect':
-        obj = new fabric.Rect({ left: cx - 60, top: cy - 40, width: 120, height: 80, fill: 'transparent', stroke: defaultColor, strokeWidth: 2, rx: 0, ry: 0, name: 'Rectangle' } as any);
-        break;
-      case 'circle':
-        obj = new fabric.Circle({ left: cx - 40, top: cy - 40, radius: 40, fill: 'transparent', stroke: defaultColor, strokeWidth: 2, name: 'Circle' } as any);
-        break;
-      case 'line':
-        obj = new fabric.Line([cx - 80, cy, cx + 80, cy], { stroke: defaultColor, strokeWidth: Math.max(1, project.trackWidth / 10), name: 'Track Straight' } as any);
-        obj.data = { type: 'straight', length: 160, angle: 0 };
-        break;
-      case 'text':
-        obj = new fabric.IText('Text', { left: cx - 20, top: cy - 12, fontSize: 24, fill: defaultColor, fontFamily: 'Inter, sans-serif', name: 'Text' } as any);
-        break;
-    }
-    if (obj) {
-      canvas.add(obj);
-      canvas.setActiveObject(obj);
-      canvas.renderAll();
-      applyTool('select');
-    }
-  }, [project.trackWidth, applyTool]);
-
   /** Toolbar, keyboard and command palette all route through here. */
   const handleToolCommand = useCallback((tool: Tool) => {
     if (tool === 'measure') { showNotice(MEASURE_DISABLED); return; }
-    if (SHAPE_TOOLS.includes(tool)) { void addShape(tool); return; }
     applyTool(tool);
-  }, [addShape, applyTool, showNotice]);
+  }, [applyTool, showNotice]);
 
   // ── Zoom ──────────────────────────────────────
   const zoomIn = useCallback(() => {
@@ -806,13 +960,7 @@ export default function TrackEditor() {
 
   // ── Export ─────────────────────────────────────
   const exportPNG = useCallback((multiplier = 2) => {
-    const canvas = fabricRef.current;
-    if (!canvas) return;
-    const url = canvas.toDataURL({ format: 'png', quality: 1, multiplier });
-    const a = document.createElement('a');
-    a.download = `${project.name}.png`;
-    a.href = url;
-    a.click();
+    void exportRaster(fabricRef.current, 'png', multiplier, project.name, 1, setSaveNotice);
   }, [project.name]);
 
   const exportSVG = useCallback(() => {
@@ -863,17 +1011,7 @@ export default function TrackEditor() {
   }, [printModel, printOptions]);
 
   const exportWebP = useCallback((multiplier = 2) => {
-    const canvas = fabricRef.current;
-    if (!canvas) return;
-    const dataURL = canvas.toDataURL({
-      format: 'webp',
-      quality: 0.9,
-      multiplier,
-    });
-    const a = document.createElement('a');
-    a.download = `${project.name || 'track'}.webp`;
-    a.href = dataURL;
-    a.click();
+    void exportRaster(fabricRef.current, 'webp', multiplier, project.name, 0.9, setSaveNotice);
   }, [project.name]);
 
   const exportJSON = useCallback(() => {
@@ -1043,6 +1181,12 @@ export default function TrackEditor() {
     const handler = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
 
+      // Typing into a text object must type, not fire tool shortcuts. Without
+      // this, entering "LAP 1" on the canvas selects the Line tool, the Arc
+      // tool and the Pen tool, and leaves stray geometry behind.
+      const editingText = fabricRef.current?.getActiveObject?.();
+      if (editingText && (editingText as any).isEditing) return;
+
       const ctrl = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
 
@@ -1050,8 +1194,8 @@ export default function TrackEditor() {
       if (key === '?') { e.preventDefault(); setShortcutsOpen(o => !o); return; }
 
       // While an overlay owns the screen, do not fire editor shortcuts behind it
-      if (shortcutsOpen || ui.commandPaletteOpen) {
-        if (key === 'escape') { setShortcutsOpen(false); setCommandPaletteOpen(false); }
+      if (shortcutsOpen || ui.commandPaletteOpen || printDialogOpen) {
+        if (key === 'escape') { setShortcutsOpen(false); setCommandPaletteOpen(false); setPrintDialogOpen(false); }
         if (!(ctrl && key === 'k')) return;
       }
 
@@ -1092,17 +1236,18 @@ export default function TrackEditor() {
     window.addEventListener('keydown', handler);
     window.addEventListener('keyup', upHandler);
     return () => { window.removeEventListener('keydown', handler); window.removeEventListener('keyup', upHandler); };
-  }, [ui.activeTool, ui.gridVisible, ui.commandPaletteOpen, shortcutsOpen, handleUndo, handleRedo,
-      deleteSelected, zoomIn, zoomOut, zoomFit, applyTool, handleToolCommand, runAction]);
+  }, [ui.activeTool, ui.gridVisible, ui.commandPaletteOpen, shortcutsOpen, printDialogOpen,
+      handleUndo, handleRedo, deleteSelected, zoomIn, zoomOut, zoomFit, applyTool,
+      handleToolCommand, runAction]);
 
   const saveInfo = SAVE_STATUS[ui.saveStatus];
 
   // Context menu items are built from the live selection at open time
-  const activeObject = ctxMenu.visible ? fabricRef.current?.getActiveObject() : null;
+  const activeObject = ctxMenu.visible && ctxMenu.onObject ? fabricRef.current?.getActiveObject() : null;
   const contextItems = ctxMenu.visible
     ? getEditorContextMenuItems({
         hasSelection: !!activeObject,
-        selectionCount: fabricRef.current?.getActiveObjects().length || 0,
+        selectionCount: activeObject ? (fabricRef.current?.getActiveObjects().length || 1) : 0,
         isGroup: activeObject?.type === 'group',
         isLocked: !!(activeObject?.lockMovementX && activeObject?.lockMovementY),
         onAction: (action: string) => { void runAction(action); },
