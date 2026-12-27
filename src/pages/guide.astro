@@ -48,7 +48,7 @@ const CONTENTS = [
 
       <section id="parts">
         <h2>Use ready-made parts</h2>
-        <p>The library has zigzags, humps, waves, spirals, loops, crossings, forks, split diamonds, ovals and more. Drag a part onto the board, or click it and then click where it should go. While you place it, <kbd>R</kbd> turns it and <kbd>F</kbd> mirrors it.</p>
+        <p>The library has zigzags, humps, waves, spirals, loops, crossings, forks, split diamonds, ovals and more. Drag a part onto the board, or click it and then click where it should go. While you place it, <kbd>R</kbd> turns it and <kbd>F</kbd> mirrors it. Hold <kbd>Shift</kbd> to place several.</p>
         <p>Ends snap to each other, with the right direction. To join two ends that are far apart, take <b>Connect ends</b> with <kbd>C</kbd> and click one after the other: the studio finds a smooth way between them, and <kbd>Tab</kbd> shows other ways.</p>
         <p>A part keeps its numbers. Select it, and change its width, height, radius or number of teeth on the right. If you need to change single points, <b>Track → Convert to lines</b> turns it into a plain line.</p>
       </section>
@@ -112,8 +112,8 @@ const CONTENTS = [
           <li>Print at 100 %. In most programs this is called “Actual size”. Never “Fit to page”.</li>
           <li>Measure the bar on the first page with a ruler. It has to be 100 mm long. If it is not, the printer has changed the size.</li>
           <li>Lay the pages out as the map shows. Letters are rows, numbers are columns.</li>
-          <li>Cut off the margin on one side of each pair, along the cutting marks.</li>
-          <li>Put the pages over each other until the crosses meet, and tape them from behind.</li>
+          <li>Cut each page along its right and its bottom edge, from tick to tick.</li>
+          <li>Lay the cut edge over the next page until the grey crosses meet, and tape the joint from below. Tape on top can catch a wheel or a sensor.</li>
           <li>Measure the whole mat once before you tape it to the floor.</li>
         </ol>
         <p>For a print shop, send the PDF and one sentence: “Please print at 100 %, without scaling.” Then measure the width of the mat when you pick it up. Matt material is better than glossy, because glossy vinyl reflects the light of the sensors.</p>
@@ -127,7 +127,7 @@ const CONTENTS = [
       <section id="trace">
         <h2>Photos and old drawings</h2>
         <p>Do you have a photo or a scan of a track? Choose <b>File → Add photo to trace…</b>, then <b>Set scale from a known length</b>, and drag along something whose real length you know. Draw over the photo. It never prints.</p>
-        <p>Drawings from Illustrator, Inkscape or CAD can be opened as SVG or DXF with <b>File → Open or import file…</b>. The studio asks how large the drawing really is, and turns its lines into lines you can edit.</p>
+        <p>Drawings from Illustrator, Inkscape, Figma or CAD can be opened when they are saved as SVG: <b>File → Open or import file…</b> The studio asks how large the drawing really is, and turns its lines into lines you can edit.</p>
       </section>
 
       <section id="keep">
