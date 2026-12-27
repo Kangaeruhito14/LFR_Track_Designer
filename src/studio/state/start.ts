@@ -8,6 +8,8 @@ import { emptyOldBin, loadTrack } from '@/storage/tracks';
 import { findTemplate } from '@/templates';
 import { createDocument } from '@/core/document/create';
 import type { TrackDocument } from '@/core/document/types';
+import { newTrackFor } from '@/core/rules/new-track';
+import { PROFILES } from '@/core/rules/profiles';
 import { newId } from '@/core/document/ids';
 import { say } from '@/ui/messages';
 import { beginTrack, textOf } from './autosave';
@@ -52,6 +54,11 @@ async function open(): Promise<void> {
       beginFromAddress(found.build());
       return;
     }
+  }
+  const rulebook = PROFILES.find((p) => p.id === query.get('rules'));
+  if (rulebook) {
+    beginFromAddress(newTrackFor(rulebook));
+    return;
   }
   beginTrack(createDocument(), null);
   openDialog('new');
