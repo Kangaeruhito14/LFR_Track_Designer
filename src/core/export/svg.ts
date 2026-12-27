@@ -4,9 +4,10 @@ import type { Segment } from '../geometry/segment';
 import { segEnd, segStart } from '../geometry/segment';
 import * as B from '../geometry/bounds';
 import { buildScene } from '../scene/build';
-import { type Contour, MITER_LIMIT, type Scene, type SceneNode } from '../scene/nodes';
+import { type Contour, MITER_LIMIT, type Scene, type SceneNode, polygon } from '../scene/nodes';
 import { LINE_HEIGHT, TEXT_FONT } from '../text';
 import { trimNumber } from '../units';
+import { outlinesOf } from './outline';
 
 /** A thousandth of a millimetre is far finer than any printer. */
 const n = (v: number): string => trimNumber(v, 3);
@@ -99,9 +100,24 @@ export function sceneToSvg(scene: Scene, options: SvgFileOptions = {}): string {
     + `${svgBody(scene.nodes, options)}</svg>`;
 }
 
-/** The track as it prints, ready to save. */
-export const exportSvg = (doc: TrackDocument, options: { transparent?: boolean; placementMarks?: boolean } = {}): string =>
-  `<?xml version="1.0" encoding="UTF-8"?>\n${sceneToSvg(
-    buildScene(doc, { print: true, placementMarks: options.placementMarks }),
-    { title: doc.title, transparent: options.transparent, assets: doc.assets },
-  )}\n`;
+export interface SvgExportOptions {
+  readonly transparent?: boolean;
+  readonly placementMarks?: boolean;
+}
+
+const printed = (doc: TrackDocument, { placementMarks }: SvgExportOptions): Scene => buildScene(doc, { print: true, placementMarks });
+const fileOf = (doc: TrackDocument, scene: Scene, { transparent }: SvgExportOptions): string =>
+  `<?xml version="1.0" encoding="UTF-8"?>\n${sceneToSvg(scene, { title: doc.title, transparent, assets: doc.assets })}\n`;
+
+/** The track as it prints, ready to save. Lines are strokes with their true width. */
+export const exportSvg = (doc: TrackDocument, options: SvgExportOptions = {}): string => fileOf(doc, printed(doc, options), options);
+
+/** The same with one filled shape for each colour instead of lines. Null when the outlines cannot be worked out. */
+export function exportSvgOutlines(doc: TrackDocument, options: SvgExportOptions = {}): string | null {
+  const scene = printed(doc, options);
+  const outlines = outlinesOf(scene);
+  if (!outlines) return null;
+  const shapes = outlines.map(({ color, loops }): SceneNode => ({ kind: 'shape', id: color, contours: loops.map(polygon), fill: color }));
+  const only = (kind: SceneNode['kind']) => scene.nodes.filter((x) => x.kind === kind);
+  return fileOf(doc, { ...scene, nodes: [...only('image'), ...shapes, ...only('text')] }, options);
+}
