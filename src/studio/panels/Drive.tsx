@@ -3,14 +3,15 @@ import { ROBOT_FIELDS, ROBOT_PRESETS, type RobotProfile } from '@/core/robot/pro
 import { type DriveResult, STRAIN_STEP_MM, sensorOffsets } from '@/core/robot/drive';
 import type { Turn } from '@/core/document/types';
 import { formatDistance } from '@/core/units';
+import { Button, IconButton } from '@/ui/Button';
+import { Icon, type IconName } from '@/ui/Icon';
 import type { Choice } from '../analysis.worker';
 import { SPEED_COLORS } from '../canvas/Drive';
 import { useAnalysis } from '../state/analysis';
 import { pause, play, runDrive, seek, useDrive } from '../state/drive';
 import { TURN_NAME, chooseTurn } from '../state/route';
 import { currentDoc, edit, useDoc, useStudio, zoomTo } from '../state/store';
-import { Button, IconButton, NumberField, Segmented, Select } from '../ui/controls';
-import { Icon, type IconName } from '../ui/Icon';
+import { NumberField, Segmented, Select } from '../ui/controls';
 import { Section } from './Properties';
 
 const seconds = (s: number): string => `${s.toFixed(1)} s`;
