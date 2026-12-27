@@ -9,4 +9,5 @@ export function newId(prefix = ''): string {
 }
 
 /** What an id may look like. `/` separates a component from the index of one of its lines. */
-export const ID_PATTERN = /^[A-Za-z0-9_-]{1,40}(\/[0-9]{1,3})?$/;
+/** Never starts with two underscores, so an id can safely be the key of an object. */
+export const ID_PATTERN = /^(?!__)[A-Za-z0-9_-]{1,40}(\/[0-9]{1,3})?$/;
