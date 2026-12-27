@@ -2,10 +2,13 @@
 import { LAYER } from '../document/create';
 import { addElements, changeElement, elementById } from '../document/edit';
 import { newId } from '../document/ids';
+import { markerPreset } from '../document/presets';
 import { anchorAt, trackPaths } from '../document/paths';
 import type { MarkerElement, TrackDocument } from '../document/types';
 import { patchNode } from '../geometry/shape';
 import { findRoute } from '../topology/route';
+import { contextOf } from './checks/check';
+import { cornerMarkers } from './checks/marks';
 import type { Fix } from './types';
 
 export function applyFix(doc: TrackDocument, fix: Fix): TrackDocument {
@@ -23,6 +26,8 @@ export function applyFix(doc: TrackDocument, fix: Fix): TrackDocument {
         e.type === 'path' ? { ...e, shape: patchNode(e.shape, fix.nodeId, { radius: fix.radius }) } : e);
     case 'add-marker':
       return addMarker(doc, fix.marker);
+    case 'corner-markers':
+      return addCornerMarkers(doc);
   }
 }
 
@@ -45,8 +50,29 @@ function addMarker(doc: TrackDocument, kind: 'start' | 'finish'): TrackDocument 
   return addElements(doc, [marker]);
 }
 
+/** Puts a marker on the left of the line at every change of bend that has none yet. */
+export function addCornerMarkers(doc: TrackDocument): TrackDocument {
+  const layerId = elementLayer(doc);
+  return addElements(doc, cornerMarkers(contextOf(doc, [])).missing.map(({ path, s, forward }): MarkerElement => {
+    const { name: _, hint: __, ...look } = markerPreset('corner', path.widthMm);
+    return {
+      id: newId('e'), type: 'marker', layerId, kind: 'corner', place: { on: 'path', at: anchorAt(path, s) }, ...look,
+      ...(forward ? {} : { reversed: true }),
+    };
+  }));
+}
+
 const elementLayer = (doc: TrackDocument): string =>
   (doc.layers.find((l) => l.id === LAYER.markings) ?? doc.layers[doc.layers.length - 1]).id;
 
 export const canFix = (doc: TrackDocument, fix: Fix): boolean =>
-  fix.kind === 'use-turns' || fix.kind === 'add-marker' || !elementById(doc, fix.pathId)?.locked;
+  !('pathId' in fix) || !elementById(doc, fix.pathId)?.locked;
+
+/** What the button for a repair says. */
+export const FIX_LABEL: Readonly<Record<Fix['kind'], string>> = {
+  'snap-end': 'Close the gap',
+  'use-turns': 'Use this way',
+  'add-marker': 'Add it',
+  'fit-corner': 'Use the largest radius that fits',
+  'corner-markers': 'Add all missing markers',
+};
