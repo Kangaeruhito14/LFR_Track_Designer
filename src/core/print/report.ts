@@ -2,8 +2,9 @@
 import type { TrackDocument } from '../document/types';
 import * as B from '../geometry/bounds';
 import type { Vec } from '../geometry/vec';
-import { STATUS_TEXT, allFindings } from '../rules/report';
-import type { Finding, RuleReport, RuleResult } from '../rules/types';
+import { show } from '../rules/checks/check';
+import { type Problem, STATUS_TEXT, problemsOf } from '../rules/report';
+import type { RuleReport, RuleResult } from '../rules/types';
 import { type SceneNode, circle } from '../scene/nodes';
 import { shorten, wrapText } from '../text';
 import { trimNumber } from '../units';
@@ -67,7 +68,7 @@ const place = (p: Vec): string => `x ${trimNumber(p.x, 0)}, y ${trimNumber(p.y, 
 export function reportPages(doc: TrackDocument, report: RuleReport, paper: PaperSize, date: string): Page[] {
   const flow = new Flow(paper.widthMm, paper.heightMm);
   const { profile } = report;
-  const findings = allFindings(report);
+  const problems = problemsOf(report);
 
   flow.text(shorten(doc.title, 8, flow.inner, true), 8, { bold: true, after: 1 });
   const credits = [doc.titleBlock.event, doc.titleBlock.designer && `Designed by ${doc.titleBlock.designer}`, `Checked ${date}`];
@@ -78,20 +79,25 @@ export function reportPages(doc: TrackDocument, report: RuleReport, paper: Paper
   if (doc.rules.custom) flow.text('The rules were edited for this track.', 3.6);
   flow.y += 4;
 
-  // The track, with a number at every finding.
+  // The track, with the number of the problem at every place.
   const { widthMm: W, heightMm: H } = doc.board;
   const scale = Math.min(flow.inner / W, 92 / H);
   const at = { x: M + (flow.inner - W * scale) / 2, y: flow.y };
   flow.page.view = { area: B.rect(0, 0, W, H), ...at, scale };
   flow.put(rules([rectangle(at.x, at.y, W * scale, H * scale)], 0.3, INK));
-  findings.forEach((f, i) => {
-    const p = f.at[0];
-    if (!p || p.x < 0 || p.y < 0 || p.x > W || p.y > H) return;
-    const c = { x: at.x + p.x * scale, y: at.y + p.y * scale };
-    flow.put(
-      { kind: 'shape', id: '', contours: [circle(c, 2.1)], fill: f.severity === 'info' ? '#0369a1' : '#b91c1c', stroke: { color: '#ffffff', widthMm: 0.4, join: 'round' } },
-      words(c.x, c.y + 0.95, String(i + 1), i < 9 ? 2.8 : 2.3, { align: 'middle', bold: true, color: '#ffffff' }),
-    );
+  const taken: Vec[] = [];
+  problems.forEach((problem, i) => {
+    for (const { at: [p] } of problem.places) {
+      if (!p || p.x < 0 || p.y < 0 || p.x > W || p.y > H) continue;
+      const c = { x: at.x + p.x * scale, y: at.y + p.y * scale };
+      // Numbers on top of each other cannot be read. The list still counts every place.
+      if (taken.some((t) => Math.hypot(t.x - c.x, t.y - c.y) < 3.6)) continue;
+      taken.push(c);
+      flow.put(
+        { kind: 'shape', id: '', contours: [circle(c, 2.1)], fill: problem.severity === 'info' ? '#0369a1' : '#b91c1c', stroke: { color: '#ffffff', widthMm: 0.4, join: 'round' } },
+        words(c.x, c.y + 0.95, String(i + 1), i < 9 ? 2.8 : 2.3, { align: 'middle', bold: true, color: '#ffffff' }),
+      );
+    }
   });
   flow.y += H * scale + 6;
 
@@ -102,9 +108,9 @@ export function reportPages(doc: TrackDocument, report: RuleReport, paper: Paper
   ));
   flow.y += 10;
 
-  if (findings.length > 0) {
+  if (problems.length > 0) {
     flow.heading('What was found');
-    findings.forEach((f, i) => findingRow(flow, f, i + 1));
+    problems.forEach((p, i) => problemRow(flow, p, i + 1));
   }
 
   flow.heading('Rule by rule');
@@ -123,13 +129,25 @@ export function reportPages(doc: TrackDocument, report: RuleReport, paper: Paper
   }));
 }
 
-function findingRow(flow: Flow, f: Finding, number: number): void {
+/** So many places are listed with where they are. */
+const LISTED = 24;
+
+function problemRow(flow: Flow, problem: Problem, number: number): void {
   const x = 8;
-  const detail = `${f.detail}${f.clause ? ` Rule ${f.clause}.` : ''}`;
+  const { places } = problem;
+  const count = places.length + problem.more;
+  const [only] = places;
+  const detail = `${count === 1 ? only.detail : problem.detail}${problem.clause ? ` Rule ${problem.clause}.` : ''}`.trim();
   flow.need(5 + wrapText(detail, 3.2, flow.inner - x).length * 4.5);
   flow.put(words(M, flow.y + 3.6, String(number), 3.6, { bold: true }));
-  flow.text(`${f.title}  (${SEVERITY[f.severity]}${f.at[0] ? `, ${place(f.at[0])}` : ''})`, 3.6, { x, bold: true });
-  flow.text(detail, 3.2, { x, after: 1.6 });
+  const where = count > 1 ? `, in ${count} places` : only.at[0] ? `, ${place(only.at[0])}` : '';
+  flow.text(`${problem.title}  (${SEVERITY[problem.severity]}${where})`, 3.6, { x, bold: true });
+  if (detail) flow.text(detail, 3.2, { x, after: count > 1 ? 0.4 : 1.6 });
+  if (count === 1) return;
+  const spots = places.slice(0, LISTED).map((f) =>
+    [f.measured !== undefined && f.unit !== undefined ? show(f.measured, f.unit) : '', f.at[0] ? `at ${trimNumber(f.at[0].x, 0)}, ${trimNumber(f.at[0].y, 0)}` : ''].filter(Boolean).join(' '));
+  const rest = count - Math.min(places.length, LISTED);
+  flow.text(`${spots.filter(Boolean).join('  ·  ')}${rest > 0 ? `  ·  and ${rest} more` : ''}`, 2.8, { x, color: MUTED, after: 1.6 });
 }
 
 function ruleRow(flow: Flow, r: RuleResult): void {
