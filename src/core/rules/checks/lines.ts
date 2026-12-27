@@ -1,6 +1,6 @@
 /** Checks on the lines themselves: length, width, bends, spacing. */
 import { type BendInfo, findBends } from '../../analysis/bends';
-import { CLEARANCE_ERROR_MM, closeApproaches, edgeGaps } from '../../analysis/clearance';
+import { CLEARANCE_ERROR_MM, MAX_REACH_MM, closeApproaches, edgeGaps } from '../../analysis/clearance';
 import { resolveAnchor } from '../../document/paths';
 import { pointAtS } from '../../geometry/path';
 import type { Check, CheckContext, Measure } from './check';
@@ -82,7 +82,7 @@ export const LINE_CHECKS: Readonly<Record<string, Check>> = {
   },
   'line-spacing': {
     label: 'Distance between neighbouring lines', unit: 'mm', uses: ['min'], problem: 'Two lines run too close together',
-    uncertainty: CLEARANCE_ERROR_MM,
+    uncertainty: CLEARANCE_ERROR_MM, most: MAX_REACH_MM / 2,
     run: (ctx, limit) => {
       if (ctx.paths.length === 0) return { measures: null };
       const list = closeApproaches(ctx.doc, (limit.min ?? 0) + 1);
@@ -94,7 +94,7 @@ export const LINE_CHECKS: Readonly<Record<string, Check>> = {
   },
   'free-space': {
     label: 'Free space beside the line', unit: 'mm', uses: ['min'], problem: 'There is too little free space beside the line',
-    uncertainty: CLEARANCE_ERROR_MM,
+    uncertainty: CLEARANCE_ERROR_MM, most: MAX_REACH_MM / 2,
     run: (ctx, limit) => {
       if (ctx.paths.length === 0) return { measures: null };
       const widest = Math.max(...ctx.paths.map((p) => p.widthMm));
