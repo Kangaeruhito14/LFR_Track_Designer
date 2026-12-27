@@ -21,17 +21,21 @@ export function download(data: Blob | string | Uint8Array<ArrayBuffer>, name: st
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** Opens the system's file dialog. Null when the person closes it. */
-export function pickFile(accept: string): Promise<File | null> {
+/** Opens the system's file dialog. Empty when the person closes it. */
+export function pickFiles(accept: string, multiple = true): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = accept;
-    input.addEventListener('change', () => resolve(input.files?.[0] ?? null), { once: true });
-    input.addEventListener('cancel', () => resolve(null), { once: true });
+    input.multiple = multiple;
+    input.addEventListener('change', () => resolve([...(input.files ?? [])]), { once: true });
+    input.addEventListener('cancel', () => resolve([]), { once: true });
     input.click();
   });
 }
+
+/** The same for a single file. Null when the person closes it. */
+export const pickFile = async (accept: string): Promise<File | null> => (await pickFiles(accept, false))[0] ?? null;
 
 export async function copyText(text: string): Promise<boolean> {
   try {
