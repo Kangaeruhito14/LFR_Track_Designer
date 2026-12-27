@@ -4,10 +4,11 @@ import { CHECKS } from '@/core/rules/checks';
 import type { Check, LimitField } from '@/core/rules/checks/check';
 import { profileOf } from '@/core/rules/report';
 import type { Limit, RuleItem, RuleProfile, Severity } from '@/core/rules/types';
+import { Button, IconButton } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
 import { currentDoc, edit, set } from '../state/store';
-import { Button, IconButton, NumberField, Select, TextField } from '../ui/controls';
+import { NumberField, Select, TextField } from '../ui/controls';
 import { Dialog, closeDialog } from '../ui/Dialog';
-import { Icon } from '../ui/Icon';
 
 const FIELD: Readonly<Record<LimitField, string>> = { min: 'At least', max: 'At most', target: 'Exactly', tolerance: 'Give or take', allowed: 'Allowed' };
 const checkOf = (item: RuleItem): Check | undefined => (Object.hasOwn(CHECKS, item.check) ? CHECKS[item.check] : undefined);
