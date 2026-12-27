@@ -2,7 +2,7 @@
 import { trackPaths } from '../document/paths';
 import type { TrackDocument } from '../document/types';
 import { buildGraph } from '../topology/graph';
-import { findRoute } from '../topology/route';
+import { findRoute, isLap } from '../topology/route';
 import { findBends } from './bends';
 
 export interface TrackFacts {
@@ -28,7 +28,7 @@ export function factsOf(doc: TrackDocument): TrackFacts {
   return {
     inkMm: trackPaths(doc).reduce((sum, p) => sum + p.path.length, 0),
     routeMm: complete ? route.lengthMm : null,
-    lap: route.status === 'lap',
+    lap: isLap(route),
     bends: round.length,
     tightestMm: round.length > 0 ? round.reduce((r, b) => Math.min(r, b.radiusMm), Infinity) : null,
     corners: bends.length - round.length,
