@@ -84,6 +84,14 @@ export async function duplicateTrack(id: string): Promise<string | null> {
   return doc.id;
 }
 
+/** Gives a stored track another name. Returns false when it is gone, or was changed in another tab at the same moment. */
+export async function renameTrack(id: string, title: string): Promise<boolean> {
+  const loaded = await loadTrack(id);
+  if (!loaded) return false;
+  const picture = (await listTracks()).find((t) => t.id === id)?.picture ?? '';
+  return (await saveTrack({ ...loaded.doc, title, updatedAt: new Date().toISOString() }, loaded.revision, picture)).ok;
+}
+
 async function setDeleted(id: string, deletedAt: string | undefined): Promise<void> {
   await transaction(['tracks'], 'readwrite', async (s) => {
     const info = await done(s('tracks').get(id) as IDBRequest<TrackInfo | undefined>);
@@ -120,7 +128,7 @@ export async function emptyOldBin(now = new Date()): Promise<void> {
   if (old.length > 0) await deleteForGood(old);
 }
 
-/** Removes everything this site has ever stored in this browser. */
+/** Removes everything this site has ever stored in this browser. Reload the page afterwards. */
 export async function deleteEverything(): Promise<void> {
   tellOtherTabs({ type: 'cleared' });
   closeChannel();
@@ -129,5 +137,7 @@ export async function deleteEverything(): Promise<void> {
     const keys = Array.from({ length: store.length }, (_, i) => store.key(i));
     for (const key of keys) if (key?.startsWith('trackforge')) store.removeItem(key);
   }
+  // The copy of the site for use without a connection. The next visit makes a new one.
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
   if (typeof caches !== 'undefined') for (const name of await caches.keys()) await caches.delete(name);
 }
