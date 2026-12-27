@@ -2,7 +2,7 @@
  * Documents made to cause trouble. They reach us as files and as shared links, so opening one must
  * never crash the program, freeze it, or make it claim something it did not check.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { findBends } from '../src/core/analysis/bends';
 import { closeApproaches } from '../src/core/analysis/clearance';
 import { estimateSpeed } from '../src/core/analysis/course';
@@ -23,6 +23,9 @@ function open(input: Raw): { doc: TrackDocument; warnings: readonly string[] } {
   if (!result.ok) throw new Error(result.error);
   return result;
 }
+// Each test sets its own limit with `within`. The runner's limit must not be the shorter one.
+vi.setConfig({ testTimeout: 30_000 });
+
 const within = (ms: number, work: () => void): void => {
   const start = performance.now();
   work();
