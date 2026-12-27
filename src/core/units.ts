@@ -104,3 +104,6 @@ function calculate(text: string, units: Readonly<Record<string, number>>, bare: 
   if (i < input.length || !Number.isFinite(result)) return null;
   return sawUnit ? result : result * bare;
 }
+
+/** "1 line", "3 lines" */
+export const countOf = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
