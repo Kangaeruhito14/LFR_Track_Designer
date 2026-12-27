@@ -168,9 +168,14 @@ export function NumberField({
   return bare ? field : <Field label={label} hint={hint} htmlFor={id} onScrub={scrub} wide={wide}>{field}</Field>;
 }
 
-/** Commits when the person leaves the field or presses Enter. With `live`, every key counts: for text that can be seen on the board. */
-export function TextField({ label, value, onChange, placeholder, name, lines, hint, wide = true, maxLength = 200, bare, live }: {
-  label: string; value: string; onChange: (value: string) => void; placeholder?: string; name?: string; lines?: number; hint?: string; wide?: boolean; maxLength?: number; bare?: boolean; live?: boolean;
+const takeKeyboard = (input: HTMLInputElement | null): void => { input?.focus(); input?.select(); };
+
+/**
+ * Commits when the person leaves the field or presses Enter. `live` reports every key, for text that can be seen
+ * on the board. `ready` puts the keyboard into the field as soon as it appears.
+ */
+export function TextField({ label, value, onChange, placeholder, name, lines, hint, wide = true, maxLength = 200, bare, live, ready }: {
+  label: string; value: string; onChange: (value: string) => void; placeholder?: string; name?: string; lines?: number; hint?: string; wide?: boolean; maxLength?: number; bare?: boolean; live?: boolean; ready?: boolean;
 }) {
   const id = useId();
   const [typed, setTyped] = useState<string | null>(null);
@@ -193,7 +198,7 @@ export function TextField({ label, value, onChange, placeholder, name, lines, hi
   const field = lines ? (
     <textarea {...shared} rows={lines} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); }} />
   ) : (
-    <input {...shared} autoComplete="off" onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur(); }} />
+    <input {...shared} ref={ready ? takeKeyboard : undefined} autoComplete="off" onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur(); }} />
   );
   return bare ? field : <Field label={label} hint={hint} htmlFor={id} wide={wide}>{field}</Field>;
 }
