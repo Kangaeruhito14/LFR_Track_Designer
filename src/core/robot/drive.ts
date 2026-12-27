@@ -48,6 +48,9 @@ export interface DriveResult {
   readonly courseMm: number;
 }
 
+/** How hard a robot is driven unless someone says otherwise, as a share of what its tyres can hold. */
+export const DEFAULT_PACE = 0.85;
+
 export interface DriveOptions {
   readonly robot?: RobotProfile;
   /** How hard it is driven: 1 is the limit of grip and motors, and leaves nothing to spare. */
@@ -199,7 +202,7 @@ function findLine(dark: readonly number[], offsets: readonly number[], expected:
 
 export function drive(doc: TrackDocument, options: DriveOptions = {}): DriveResult {
   const robot = options.robot ?? doc.robot;
-  const pace = clamp(options.pace ?? 0.7, 0.1, 1.2);
+  const pace = clamp(options.pace ?? DEFAULT_PACE, 0.1, 1.2);
   const route: Route = findRoute(doc);
   const estimate = route.status === 'reached' || route.status === 'lap' ? estimateSpeed(doc, robot, route) : null;
   const nothing = { frames: [], seconds: 0, strain: [], courseMm: 0 };
