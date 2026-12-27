@@ -5,9 +5,9 @@ import { contrast } from '../color';
 import { findPath, trackPaths } from '../document/paths';
 import { findRoute } from '../topology/route';
 import { CHECKS } from './checks';
-import { applyFix } from './fix';
+import { applyAll, applyFix } from './fix';
 import { PROFILES, findProfile } from './profiles';
-import { allFindings, checkTrack } from './report';
+import { allFindings, checkTrack, problemsOf } from './report';
 import type { Limit, RuleProfile } from './types';
 
 const profile = (check: string, limit: Limit): RuleProfile => ({
@@ -318,6 +318,43 @@ it('checks every component against every profile without failing', () => {
 it('leaves elements alone when nothing can be repaired', () => {
   const doc = change(withEnds(straight()), 'a', { locked: true });
   expect(checkTrack(doc).drawing).toEqual([]);
+});
+
+describe('one entry for each kind of problem', () => {
+  const lines = (widths: (number | undefined)[]) => withElements(board(3000, 6000), ...widths.map((widthMm, i) =>
+    line(`l${i}`, [[200, 200 + i * 80], [2200, 200 + i * 80]], false, widthMm === undefined ? {} : { widthMm })));
+
+  it('counts the places instead of repeating the problem', () => {
+    const report = checkTrack(lines([undefined, undefined, undefined]), profile('line-width', { target: 19 }));
+    const [width] = problemsOf(report).filter((p) => p.title.includes('width'));
+    expect(width).toMatchObject({ detail: 'It measures 20 mm. The rule asks for 19 mm.', clause: '1', more: 0 });
+    expect(width.places.map((f) => f.elementIds[0]).sort()).toEqual(['l0', 'l1', 'l2']);
+  });
+
+  it('gives the range when the places differ', () => {
+    const [width] = problemsOf(checkTrack(lines([30, 45, 20]), profile('line-width', { max: 25 }))).filter((p) => p.title.includes('width'));
+    expect(width.detail).toBe('Measured: 30 mm to 45 mm. The rule asks for at most 25 mm.');
+    expect(width.places).toHaveLength(2);
+  });
+
+  it('says how many places are left out of a very long list', () => {
+    const [width] = problemsOf(checkTrack(lines(Array.from({ length: 70 }, () => undefined)), profile('line-width', { target: 19 }))).filter((p) => p.title.includes('width'));
+    expect(width.places.length + width.more).toBe(70);
+    expect(width.more).toBeGreaterThan(0);
+  });
+
+  it('puts the width right everywhere in one step, but not on locked lines', () => {
+    const rule = profile('line-width', { target: 19 });
+    const doc = change(lines([undefined, 30, 45]), 'l2', { locked: true });
+    const fixes = problemsOf(checkTrack(doc, rule)).flatMap((p) => p.places).flatMap((f) => (f.fix?.kind === 'line-width' ? [f.fix] : []));
+    expect(fixes).toHaveLength(1);
+    const after = applyAll(doc, fixes);
+    expect(trackPaths(after).map((p) => p.widthMm)).toEqual([19, 19, 45]);
+    // A width that is allowed already stays, and only the odd line changes.
+    const range = profile('line-width', { min: 15, max: 25 });
+    const [fix] = checkTrack(lines([undefined, 30]), range).rules[0].findings.flatMap((f) => (f.fix ? [f.fix] : []));
+    expect(trackPaths(applyAll(lines([undefined, 30]), [fix])).map((p) => p.widthMm)).toEqual([20, 20]);
+  });
 });
 
 describe('markers where the bend changes', () => {
