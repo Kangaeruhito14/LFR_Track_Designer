@@ -1,12 +1,16 @@
 ---
-/** One template: its picture, its size and a way into the studio. */
+/** One template: its picture, its size and a way to it. */
 import type { TemplateFacts } from './facts';
 
-interface Props { facts: TemplateFacts }
-const { template, doc, size } = Astro.props.facts;
+interface Props {
+  facts: TemplateFacts;
+  /** Leads to the page about the template instead of the studio. */
+  details?: boolean;
+}
+const { facts: { template, doc, size }, details = false } = Astro.props;
 ---
 
-<a class="card" href={`/studio/?template=${template.id}`}>
+<a class="card" href={details ? `/templates/${template.id}/` : `/studio/?template=${template.id}`}>
   <span class="card-picture"><img src={`/pictures/${template.id}.svg`} alt="" width={doc.board.widthMm} height={doc.board.heightMm} loading="lazy" decoding="async" /></span>
   <b>{template.name}</b>
   <small>{template.level}, {size}</small>
