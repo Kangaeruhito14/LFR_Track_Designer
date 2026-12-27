@@ -6,13 +6,26 @@ import { closeApproaches, edgeGaps } from '../analysis/clearance';
 import { contrast } from '../color';
 import type { TrackDocument } from '../document/types';
 import { elementIdOf, isVisible, poseOf, trackPaths } from '../document/paths';
-import { MAX_CROSSINGS } from '../topology/contacts';
+import { dist } from '../geometry/vec';
+import { MAX_CROSSINGS, type NearMiss } from '../topology/contacts';
 import { buildGraph } from '../topology/graph';
 import { findRoute, finishMarkers, startMarkers } from '../topology/route';
 import { formatDistance } from '../units';
 import type { Finding, Severity } from './types';
 
 type Draft = Omit<Finding, 'id'>;
+
+/** Two ends that nearly meet each report the other. One is enough, if possible the one that can be moved. */
+function oncePerGap(misses: readonly NearMiss[], movable: (m: NearMiss) => boolean): NearMiss[] {
+  const kept: NearMiss[] = [];
+  for (const m of misses) {
+    const twin = kept.findIndex((k) => k.end.pathId === m.target.pathId && k.target.pathId === m.end.pathId
+      && dist(k.point, m.point) <= dist(k.point, k.targetPoint) + dist(m.point, m.targetPoint) + 1);
+    if (twin < 0) kept.push(m);
+    else if (!movable(kept[twin]) && movable(m)) kept[twin] = m;
+  }
+  return kept;
+}
 
 const cache = new WeakMap<TrackDocument, Finding[]>();
 
@@ -66,7 +79,12 @@ function compute(doc: TrackDocument): Finding[] {
         const stuck = route.status === 'dead-end' ? 'the line ends here' : 'it goes round in circles';
         if (route.fix) {
           const n = route.fix.length;
-          note('route', 'error', 'Going straight on does not lead to the finish', `If the robot goes straight on at every junction, ${stuck}. ${n === 1 ? 'One turn leads' : `${n} turns lead`} to the finish.`, { at: end, fix: { kind: 'use-turns', turns: route.fix } });
+          const chosen = route.decisions.some((d) => d.why === 'chosen');
+          note(
+            'route', 'error', chosen ? 'The chosen way does not lead to the finish' : 'Going straight on does not lead to the finish',
+            `${chosen ? 'The robot turns where you chose' : 'If the robot goes straight on at every junction'}, ${chosen ? 'and then ' : ''}${stuck}. ${n === 0 ? 'Going straight on at every junction leads' : n === 1 ? 'One turn leads' : `${n} turns lead`} to the finish.`,
+            { at: end, fix: { kind: 'use-turns', turns: route.fix } },
+          );
         } else {
           note('route', 'error', 'The finish cannot be reached', `From the start, ${stuck}, and no other way leads to the finish.`, { at: end });
         }
@@ -83,11 +101,14 @@ function compute(doc: TrackDocument): Finding[] {
     if (!graph.contacts.complete) {
       note('too-many', 'error', 'There are too many crossings to check', `Only the first ${MAX_CROSSINGS} were looked at, so the route and the checks are not complete. Was something copied many times by accident?`);
     }
-    for (const m of graph.contacts.nearMisses) {
+    const drawn = (m: NearMiss): boolean => {
       const own = doc.elements.find((e) => e.id === elementIdOf(m.end.pathId));
+      return own?.type === 'path' && !own.locked;
+    };
+    for (const m of oncePerGap(graph.contacts.nearMisses, drawn)) {
       note('near-miss', 'warning', 'This line stops just short', `There is ${formatDistance(m.gapMm)} of white between the end and the next line. On the printed mat that is a gap.`, {
         at: [m.point], elementIds: [elementIdOf(m.end.pathId)], measured: m.gapMm, limit: 0, unit: 'mm',
-        ...(own?.type === 'path' && !own.locked ? { fix: { kind: 'snap-end', pathId: m.end.pathId, side: m.end.side, to: m.targetPoint } } : {}),
+        ...(drawn(m) ? { fix: { kind: 'snap-end', pathId: m.end.pathId, side: m.end.side, to: m.targetPoint } } : {}),
       });
     }
     for (const o of graph.contacts.overlaps) {
