@@ -394,6 +394,7 @@
   outline: none;
   box-shadow: none;
   touch-action: none;
+  -webkit-touch-callout: none;
 }
 
 .canvas-svg {
@@ -1100,6 +1101,7 @@
 }
 
 .more-fields > summary {
+  padding-block: 4px;
   color: var(--muted);
   font-size: 12px;
   cursor: pointer;
@@ -1506,12 +1508,12 @@
 
 .status .input {
   width: 72px;
-  height: 22px;
+  height: 24px;
 }
 
 .status-toggle,
 .status-zoom {
-  height: 22px;
+  height: 24px;
   padding: 0 7px;
   border: 0;
   border-radius: 3px;
@@ -2099,6 +2101,12 @@
     min-height: 36px;
   }
 
+  /* There is no keyboard to press them on. */
+  .menu-item > kbd,
+  .palette kbd {
+    display: none;
+  }
+
   .row-main {
     height: 38px;
   }
@@ -2227,6 +2235,11 @@
 
   .options:has(~ .panel-open) {
     max-width: calc(100% - 64px);
+  }
+
+  .icon-on-phone > span {
+    position: absolute;
+    clip-path: inset(50%);
   }
 
   /* While drawing, the strip needs the whole width. */
