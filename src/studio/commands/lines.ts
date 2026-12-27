@@ -7,7 +7,8 @@ import type { PathElement, TrackDocument } from '@/core/document/types';
 import { type EdgeKind, moveNodes, nodeIndex, patchNode, removeNodes, roundCorners, setEdgeKind, sharpenNode, smoothNode } from '@/core/geometry/shape';
 import { dist } from '@/core/geometry/vec';
 import { type PathShape, resolvePath } from '@/core/geometry/path';
-import { type StudioState, currentDoc, edit, get, say, set } from '../state/store';
+import { say } from '@/ui/messages';
+import { type StudioState, currentDoc, edit, get, set } from '../state/store';
 import { switchTool } from '../tools';
 import { type Shaped, editedShape, shapeOf, withShape } from '../tools/points';
 
