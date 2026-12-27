@@ -15,6 +15,7 @@ export const ROBOTEX_LINE: RuleProfile = {
   edition: 'Revision of 8 February 2026',
   sourceUrl: 'https://robotex.international/wp-content/uploads/2026/02/Line-following-ENG-1.pdf',
   readOn: '2026-12-27',
+  board: { widthMm: 3000, heightMm: 2000, lineMm: 15 },
   summary: 'A 15 mm black line on white with generous space around it. The LEGO class uses a 20 mm line: copy these rules and change the width.',
   items: [
     { check: 'field-area', status: 'limit', limit: { min: 3, max: 100 }, severity: 'error', clause: '5.1', text: 'The field is 3 to 100 m² large.' },
@@ -31,6 +32,7 @@ export const ROBOTEX_ENHANCED: RuleProfile = {
   edition: 'Revision of 8 February 2026',
   sourceUrl: 'https://robotex.international/wp-content/uploads/2026/02/Line-Following-Enhanced-ENG-1.pdf',
   readOn: '2026-12-27',
+  board: { widthMm: 3000, heightMm: 2000, lineMm: 15 },
   summary: 'Line following with breaks, obstacles, a swing, a mountain, wide and narrow line, road splits and a speed limit zone.',
   items: [
     { check: 'line-width', status: 'limit', limit: { target: 15 }, severity: 'error', clause: '4', text: 'The black line is 15 mm wide.' },
