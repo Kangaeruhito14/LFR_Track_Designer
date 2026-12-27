@@ -1,20 +1,6 @@
 ---
-/** The studio as it really looks. Made by scripts/pictures.mjs. */
-import { Picture } from 'astro:assets';
-import dark from '../../assets/studio-dark.png';
-import light from '../../assets/studio-light.png';
-
-const looks = [{ name: 'light', src: light }, { name: 'dark', src: dark }];
-const widths = [640, 960, 1280, 1920, 2560];
+import StudioPicture from '../StudioPicture.astro';
 ---
 
-<div class="shot" data-figure="under">
-  {looks.map(({ name, src }) => (
-    <Picture
-      src={src} formats={['avif', 'webp']} fallbackFormat="png" widths={widths} sizes="(max-width: 1340px) 92vw, 1240px" loading="lazy"
-      pictureAttributes={{ class: `shot-${name}` }}
-      alt="The studio with a competition track open: tools on the left, the parts library, the board with rulers, and the list of checks on the right."
-    />
-  ))}
-</div>
+<div data-figure="under"><StudioPicture sizes="(max-width: 1340px) 92vw, 1240px" /></div>
 <p class="caption">The studio with the template “Valley run”. <a href="/studio/?template=valley-run">Open this track</a></p>
