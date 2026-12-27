@@ -53,6 +53,7 @@ export type Fix =
   | { readonly kind: 'snap-end'; readonly pathId: string; readonly side: 'start' | 'end'; readonly to: Vec }
   | { readonly kind: 'use-turns'; readonly turns: readonly RouteTurn[] }
   | { readonly kind: 'add-marker'; readonly marker: 'start' | 'finish' }
+  | { readonly kind: 'corner-markers' }
   | { readonly kind: 'fit-corner'; readonly pathId: string; readonly nodeId: string; readonly radius: number };
 
 /** One thing the checks found, with everything a person needs to judge it. */
