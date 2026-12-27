@@ -1,16 +1,18 @@
 /** The menu at the pointer. It only lists what fits the thing under it. */
 import { canvasElement } from '../canvas/pointer';
 import { chosen } from '../commands/arrange';
-import { set, useStudio } from '../state/store';
+import { get, set, useStudio } from '../state/store';
 import { FloatingMenu, type MenuEntry } from '../ui/Menu';
 
 const close = (): void => set({ menu: null });
 
 export function ContextMenu() {
   const menu = useStudio((s) => s.menu);
-  const elements = useStudio((s) => (s.menu ? chosen(s) : null));
-  const inPoints = useStudio((s) => s.tool === 'points' && s.nodes.size > 0);
-  if (!menu || !elements) return null;
+  if (!menu) return null;
+  // Nothing on the board can change while the menu is open, so one look is enough.
+  const now = get();
+  const elements = chosen(now);
+  const inPoints = now.tool === 'points' && now.nodes.size > 0;
   const box = canvasElement()?.getBoundingClientRect();
   const has = (...types: string[]) => elements.some((e) => types.includes(e.type));
   const line: MenuEntry[] = [
