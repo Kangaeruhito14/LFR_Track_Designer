@@ -4,11 +4,12 @@ import { type EdgeKind, edgeKind, nodeIndex } from '@/core/geometry/shape';
 import { segLength } from '@/core/geometry/segment';
 import { dist, toDeg, toRad } from '@/core/geometry/vec';
 import { formatLength } from '@/core/units';
+import { Button } from '@/ui/Button';
 import { runCommand } from '../commands/table';
 import { type PointKind, placePoint, removePoints, setEdge, setEdgeBulge, setEdgeLength, setPointKind, setPointRadius } from '../commands/lines';
 import { useDoc, useStudio } from '../state/store';
 import { type Shaped, bulgeRadius, shapeOf } from '../tools/points';
-import { Button, NumberField, Segmented } from '../ui/controls';
+import { NumberField, Segmented } from '../ui/controls';
 import { Section } from './Properties';
 
 const same = <T,>(values: readonly T[]): T | null => (values.every((v) => v === values[0]) ? values[0] : null);
