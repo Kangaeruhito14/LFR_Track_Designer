@@ -1,0 +1,14 @@
+---
+import Page from '../layouts/Page.astro';
+import PageHead from '../site/PageHead.astro';
+import { Tracks } from '../tracks/Tracks';
+import '../site/pages.css';
+---
+
+<Page title="My tracks" description="The tracks saved in this browser, on this device." private>
+  <PageHead title="My tracks" lead="Saved in this browser, on this device only. Nothing is uploaded." compact />
+  <div class="wrap">
+    <Tracks client:only="react" />
+    <noscript><p>This page reads the storage of your browser with JavaScript. Please switch it on for this page.</p></noscript>
+  </div>
+</Page>
