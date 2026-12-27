@@ -2,13 +2,15 @@
 import { type MouseEvent, memo, useCallback, useRef, useState } from 'react';
 import { attachedTo, removeElements } from '@/core/document/edit';
 import { newId } from '@/core/document/ids';
+import { nameOf } from '@/core/document/make';
 import type { Layer, TrackDocument, TrackElement } from '@/core/document/types';
+import { countOf } from '@/core/units';
+import { IconButton } from '@/ui/Button';
+import { ask } from '@/ui/Confirm';
+import { Icon, type IconName } from '@/ui/Icon';
 import { setFlag } from '../commands/arrange';
-import { countOf, nameOf } from '../state/elements';
 import { edit, get, select, set, toggle, useDoc, useStudio } from '../state/store';
-import { IconButton, TextField } from '../ui/controls';
-import { ask } from '../ui/Confirm';
-import { Icon, type IconName } from '../ui/Icon';
+import { TextField } from '../ui/controls';
 import { FloatingMenu, type MenuEntry } from '../ui/Menu';
 
 const MOST_ROWS = 200;
