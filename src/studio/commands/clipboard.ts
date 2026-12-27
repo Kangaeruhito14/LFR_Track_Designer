@@ -11,8 +11,9 @@ import { parseDocumentText, writeDocument } from '@/core/document/parse';
 import * as B from '@/core/geometry/bounds';
 import { moveBy } from '@/core/geometry/transform';
 import type { Vec } from '@/core/geometry/vec';
-import { countOf } from '../state/elements';
-import { currentDoc, edit, get, say } from '../state/store';
+import { countOf } from '@/core/units';
+import { say } from '@/ui/messages';
+import { currentDoc, edit, get } from '../state/store';
 import { switchTool } from '../tools';
 
 const TYPE = 'application/x-trackforge';
