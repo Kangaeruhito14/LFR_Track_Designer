@@ -4,9 +4,10 @@
  */
 import type { TrackDocument } from '@/core/document/types';
 import { Draft } from './draft';
+import { ownRules } from './own-rules';
 
 export function valley(): TrackDocument {
-  const d = new Draft('Valley run', 2400, 2300);
+  const d = new Draft('Valley run', 2400, 2300, { rules: { profileId: 'general', custom: ownRules('Valley run', { radiusMm: 60 }) } });
   d.line('run', [
     [2160, 2090], [130, 2090, 195], [130, 1630, 115], [365, 1630, 105], [365, 1845, 105], [635, 1845, 135], [635, 1565, 135], [420, 1565, 60],
     // Through the dark block, and up the left edge.
