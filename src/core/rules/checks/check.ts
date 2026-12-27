@@ -5,7 +5,7 @@ import type { Vec } from '../../geometry/vec';
 import { type TrackGraph, buildGraph } from '../../topology/graph';
 import { type Route, findRoute } from '../../topology/route';
 import { formatAngle, formatDistance, trimNumber } from '../../units';
-import type { Finding, Limit, RuleItem } from '../types';
+import type { Finding, Fix, Limit, RuleItem } from '../types';
 
 export interface CheckContext {
   readonly doc: TrackDocument;
@@ -37,6 +37,8 @@ export interface Outcome {
   readonly summary?: string;
   /** Problems that are not a number beyond a limit. */
   readonly findings?: readonly Omit<Finding, 'id' | 'check' | 'severity' | 'clause'>[];
+  /** One repair for everything this rule finds. */
+  readonly fix?: Fix;
 }
 
 export type LimitField = keyof Limit;
