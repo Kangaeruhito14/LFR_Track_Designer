@@ -1,5 +1,5 @@
 /** Menus: under the menu bar, at the pointer, and behind a button. */
-import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+import { type KeyboardEvent, type MouseEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from '@/ui/Icon';
 import { type CommandId, commandOf, isEnabled, labelOf, runCommand } from '../commands/table';
 import { showKeys } from '../commands/keys';
@@ -27,14 +27,18 @@ export function moveFocus(event: KeyboardEvent<HTMLElement>): void {
   items[next].focus();
 }
 
-function Entry({ id, onDone }: { id: CommandId; onDone: () => void }) {
+/** Told after every choice: whether it was made with the keyboard, and has not moved the focus somewhere else. */
+type Done = (byKey: boolean) => void;
+const byKey = (event: MouseEvent<HTMLElement>): boolean => event.detail === 0 && event.currentTarget === document.activeElement;
+
+function Entry({ id, onDone }: { id: CommandId; onDone: Done }) {
   const state = useStudio();
   const command = commandOf(id);
   const checked = command.checked?.(state);
   return (
     <button
       type="button" className="menu-item" role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'} aria-checked={checked} disabled={!isEnabled(id, state)}
-      onClick={() => { runCommand(id); onDone(); }} onPointerEnter={(e) => e.currentTarget.focus({ preventScroll: true })}
+      onClick={(e) => { runCommand(id); onDone(byKey(e)); }} onPointerEnter={(e) => e.currentTarget.focus({ preventScroll: true })}
     >
       <span className="menu-mark">{checked ? <Icon name="check" size={14} /> : command.icon ? <Icon name={command.icon} size={16} /> : null}</span>
       <span className="menu-label">{labelOf(id, state)}</span>
@@ -43,16 +47,16 @@ function Entry({ id, onDone }: { id: CommandId; onDone: () => void }) {
   );
 }
 
-function Action({ action, onDone }: { action: MenuAction; onDone: () => void }) {
+function Action({ action, onDone }: { action: MenuAction; onDone: Done }) {
   return (
-    <button type="button" className="menu-item" role="menuitem" disabled={action.off} onClick={() => { onDone(); action.run(); }} onPointerEnter={(e) => e.currentTarget.focus({ preventScroll: true })}>
+    <button type="button" className="menu-item" role="menuitem" disabled={action.off} onClick={(e) => { onDone(byKey(e)); action.run(); }} onPointerEnter={(e) => e.currentTarget.focus({ preventScroll: true })}>
       <span className="menu-mark">{action.icon && <Icon name={action.icon} size={16} />}</span>
       <span className="menu-label">{action.label}</span>
     </button>
   );
 }
 
-export function MenuList({ entries, onDone, label, focusFirst }: { entries: readonly MenuEntry[]; onDone: () => void; label: string; focusFirst?: boolean }) {
+export function MenuList({ entries, onDone, label, focusFirst }: { entries: readonly MenuEntry[]; onDone: Done; label: string; focusFirst?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (focusFirst) ref.current?.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)')?.focus();
@@ -75,6 +79,8 @@ export function FloatingMenu({ x, y, entries, label, onClose, button }: {
   x: number; y: number; entries: readonly MenuEntry[]; label: string; onClose: () => void; button?: RefObject<HTMLElement | null>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Looked up at once, because the first entry is about to take the focus.
+  const [before] = useState(() => document.activeElement as HTMLElement | null);
   useLayoutEffect(() => {
     const box = ref.current;
     if (!box) return;
@@ -83,14 +89,13 @@ export function FloatingMenu({ x, y, entries, label, onClose, button }: {
     box.style.top = `${Math.max(4, y + height > innerHeight - 4 ? Math.max(4, y - height) : y)}px`;
   }, [x, y]);
   useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
     const outside = (e: Event) => { if (!ref.current?.contains(e.target as Node) && !button?.current?.contains(e.target as Node)) onClose(); };
     const key = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape' && e.key !== 'Tab') return;
       e.preventDefault();
       e.stopPropagation();
       onClose();
-      before?.focus?.();
+      before?.focus();
     };
     addEventListener('pointerdown', outside, true);
     addEventListener('wheel', outside, true);
@@ -102,6 +107,6 @@ export function FloatingMenu({ x, y, entries, label, onClose, button }: {
       removeEventListener('keydown', key, true);
       removeEventListener('blur', onClose);
     };
-  }, [onClose, button]);
-  return <div ref={ref} className="floating-menu"><MenuList entries={entries} onDone={onClose} label={label} focusFirst /></div>;
+  }, [onClose, button, before]);
+  return <div ref={ref} className="floating-menu"><MenuList entries={entries} onDone={(keyboard) => { if (keyboard) before?.focus(); onClose(); }} label={label} focusFirst /></div>;
 }
