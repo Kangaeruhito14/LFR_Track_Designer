@@ -20,6 +20,9 @@ export interface ReadyFile {
   readonly data: string | Uint8Array<ArrayBuffer>;
 }
 
+/** The date inside the PDFs. With the day of the build, every build would give different files. */
+const MADE = new Date('2026-12-27T00:00:00Z');
+
 /** "45 kB" */
 const sizeOf = (data: ReadyFile['data']): string => `${trimNumber(Math.max(1, data.length / 1024), 0)} kB`;
 
@@ -27,8 +30,7 @@ async function pdf(doc: TrackDocument, options: Partial<PrintOptions>): Promise<
   const scene = buildScene(doc, { print: true, placementMarks: true });
   const { pages, problem } = planPrint(doc, scene, { ...DEFAULT_PRINT, ...options });
   if (problem) throw new Error(`${doc.title}: ${problem}`);
-  // The day the track was made, not today, so that two builds of the same version are the same.
-  const { bytes, skipped } = await pagesToPdf(pages, scene, { title: doc.title, date: new Date(doc.createdAt), assets: doc.assets });
+  const { bytes, skipped } = await pagesToPdf(pages, scene, { title: doc.title, date: MADE, assets: doc.assets });
   if (skipped > 0) throw new Error(`${doc.title}: ${skipped} things could not be put into the PDF.`);
   return { data: bytes, pages: pages.length };
 }
