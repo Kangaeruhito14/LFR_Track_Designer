@@ -4,15 +4,15 @@ import { selfCrossings } from '../geometry/intersect';
 import { flattenPath, pointAtS, resolvePath } from '../geometry/path';
 import { segEnd, segStart } from '../geometry/segment';
 import { dist, len } from '../geometry/vec';
-import { CATALOG, cleanParams, componentDef, initialParams } from './catalog';
+import { CATALOG, cleanParams, componentDef } from './catalog';
 import { componentShapes, portsOf } from './place';
 
 const build = (kind: string, params: Record<string, number> = {}) => {
   const def = componentDef(kind)!;
-  return def.build(cleanParams(def, { ...initialParams(def), ...params }));
+  return def.build(cleanParams(def, params));
 };
 const element = (kind: string, extra: Partial<ComponentElement> = {}): ComponentElement => ({
-  id: 'c', layerId: 'l', type: 'component', kind, params: initialParams(componentDef(kind)!), x: 0, y: 0,
+  id: 'c', layerId: 'l', type: 'component', kind, params: cleanParams(componentDef(kind)!, {}), x: 0, y: 0,
   rotation: 0, mirrored: false, join: 'sharp', ...extra,
 });
 
