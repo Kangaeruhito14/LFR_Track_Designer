@@ -5,14 +5,15 @@ import {
   reversePath, sToAnchor, slicePath,
 } from './path';
 import {
-  type ArcSeg, arcFromBulge, arcFromTangent, arcThrough, arcToCubics, cubic, curvatureAt, line, mapSeg, paramAtLength,
+  type ArcSeg, arcFromBulge, arcThrough, arcToCubics, cubic, curvatureAt, line, mapSeg, paramAtLength,
   pointAt, segBounds, segEnd, segLength, segStart, sliceSeg, splitSeg, tangentAt, tightest,
 } from './segment';
-import { dist, len, rotateAbout, sub, toRad, vec } from './vec';
+import { type Vec, add, dist, rotate, sub, toRad, vec } from './vec';
 
 const node = (id: string, x: number, y: number, extra: Partial<PathNode> = {}): PathNode => ({ id, x, y, ...extra });
 const open = (...nodes: PathNode[]): PathShape => ({ nodes, closed: false });
 const loop = (...nodes: PathNode[]): PathShape => ({ nodes, closed: true });
+const turned = (p: Vec, about: Vec, radians: number): Vec => add(about, rotate(sub(p, about), radians));
 
 /** Small repeatable random source, so a failing case can be reproduced. */
 function random(seed: number): () => number {
@@ -43,13 +44,6 @@ describe('arcs', () => {
     }
   });
 
-  it('leaves along the tangent it was given', () => {
-    const heading = vec(1, 0);
-    const seg = arcFromTangent(vec(0, 0), heading, vec(100, 100));
-    expect(len(sub(tangentAt(seg, 0), heading))).toBeLessThan(1e-9);
-    expect((seg as ArcSeg).r).toBeCloseTo(100, 9);
-  });
-
   it('passes through three points in order', () => {
     const seg = arcThrough(vec(0, 0), vec(100, -100), vec(200, 0))!;
     expect(seg.r).toBeCloseTo(100, 9);
@@ -59,9 +53,9 @@ describe('arcs', () => {
 
   it('keeps its radius and direction through rotation and mirroring', () => {
     const seg = arcFromBulge(vec(0, 0), vec(100, 0), 0.5) as ArcSeg;
-    const turned = mapSeg(seg, (p) => rotateAbout(p, vec(7, 9), toRad(33))) as ArcSeg;
-    expect(turned.r).toBeCloseTo(seg.r, 9);
-    expect(turned.sweep).toBeCloseTo(seg.sweep, 9);
+    const moved = mapSeg(seg, (p) => turned(p, vec(7, 9), toRad(33))) as ArcSeg;
+    expect(moved.r).toBeCloseTo(seg.r, 9);
+    expect(moved.sweep).toBeCloseTo(seg.sweep, 9);
     const mirrored = mapSeg(seg, (p) => vec(p.x, -p.y)) as ArcSeg;
     expect(mirrored.sweep).toBeCloseTo(-seg.sweep, 9);
     expect(dist(segEnd(mirrored), vec(100, 0))).toBeLessThan(1e-9);
@@ -215,7 +209,7 @@ describe('paths', () => {
   it('keeps every length when moved, turned and mirrored', () => {
     const a = resolvePath(shape);
     const b = resolvePath(mapShape(shape, (p) => vec(-p.x + 40, p.y - 3), { mirrored: true }));
-    const c = resolvePath(mapShape(shape, (p) => rotateAbout(p, vec(50, 50), 1.1)));
+    const c = resolvePath(mapShape(shape, (p) => turned(p, vec(50, 50), 1.1)));
     expect(b.length).toBeCloseTo(a.length, 9);
     expect(c.length).toBeCloseTo(a.length, 9);
   });
