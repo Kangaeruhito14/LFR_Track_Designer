@@ -244,6 +244,8 @@ export function Canvas() {
       onPointerDown={(e) => input.down(e)} onPointerMove={(e) => input.move(e)} onPointerUp={(e) => input.up(e)} onPointerCancel={(e) => input.up(e)} onPointerLeave={() => input.leave()}
       onContextMenu={(e) => {
         e.preventDefault();
+        // A long press opens the menu too, and a drag may just have begun.
+        input.cancel();
         const at = atOf(e);
         const s = get();
         if (s.phase !== 'ready' || (s.tool !== 'select' && s.tool !== 'points')) return;
