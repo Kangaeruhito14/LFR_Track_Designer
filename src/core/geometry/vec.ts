@@ -46,9 +46,6 @@ export function rotate(a: Vec, radians: number): Vec {
   return { x: a.x * c - a.y * s, y: a.x * s + a.y * c };
 }
 
-export const rotateAbout = (p: Vec, pivot: Vec, radians: number): Vec =>
-  add(pivot, rotate(sub(p, pivot), radians));
-
 export const angleOf = (a: Vec): number => Math.atan2(a.y, a.x);
 export const fromAngle = (radians: number, length = 1): Vec => ({
   x: Math.cos(radians) * length,
