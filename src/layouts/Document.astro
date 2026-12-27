@@ -33,7 +33,9 @@ const picture = Astro.site ? new URL('/images/og-default.png', Astro.site).href 
     {address && <meta property="og:url" content={address} />}
     {picture && <meta property="og:image" content={picture} />}
     {picture && <meta name="twitter:card" content="summary_large_image" />}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <script is:inline src="/theme.js"></script>
     <slot name="head" />
