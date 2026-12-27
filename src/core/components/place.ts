@@ -43,9 +43,11 @@ export function portsOf(shapes: readonly PathShape[]): Port[] {
   shapes.forEach((shape, line) => {
     if (shape.closed || shape.nodes.length < 2) return;
     const { start, end } = endHeadings(shape);
+    // Only the place. Other values of the node must not travel into whatever is attached here.
+    const at = ({ x, y }: Vec): Vec => ({ x, y });
     const candidates: Port[] = [
-      { point: shape.nodes[0], heading: scale(start, -1), line, end: 'start' },
-      { point: shape.nodes[shape.nodes.length - 1], heading: end, line, end: 'end' },
+      { point: at(shape.nodes[0]), heading: scale(start, -1), line, end: 'start' },
+      { point: at(shape.nodes[shape.nodes.length - 1]), heading: end, line, end: 'end' },
     ];
     for (const port of candidates) {
       const touches = shapes.some((other, i) => {
