@@ -3,7 +3,8 @@ import { add, board, component, gap, line, marker, node, path, prop, withElement
 import type { PropElement, TrackDocument, TrackElement } from '../document/types';
 import { contrast } from '../color';
 import { findPath, trackPaths } from '../document/paths';
-import { findRoute } from '../topology/route';
+import { pointAtS } from '../geometry/path';
+import { findRoute, setTurn } from '../topology/route';
 import { CHECKS } from './checks';
 import { applyAll, applyFix } from './fix';
 import { PROFILES, findProfile } from './profiles';
@@ -223,6 +224,42 @@ describe('checks that need no rulebook', () => {
     expect(checks(doc)).toContain('island');
     const fixed = applyFix(doc, miss.fix!);
     expect(checks(fixed)).toEqual(['branch']);
+  });
+
+  it('reports the gap between two ends once, and closes it', () => {
+    const doc = withEnds(withElements(board(), line('a', [[200, 500], [700, 500]]), line('b', [[712, 504], [1200, 500]])));
+    const misses = checkTrack(doc).drawing.filter((f) => f.check === 'near-miss');
+    expect(misses).toHaveLength(1);
+    expect(checks(applyAll(doc, misses.map((m) => m.fix!)))).not.toContain('near-miss');
+  });
+
+  it('leaves the end of a ready-made part alone and moves the drawn line to it', () => {
+    const part = withElements(board(), component('c', 'straight', 500, 500));
+    const { path: way } = findPath(part, 'c/0')!;
+    const { x } = pointAtS(way, way.length).point;
+    const doc = withElements(part, line('b', [[x + 8, 500], [x + 600, 500]]));
+    const [miss, ...more] = checkTrack(doc).drawing.filter((f) => f.check === 'near-miss');
+    expect(more).toEqual([]);
+    expect(miss.fix).toMatchObject({ kind: 'snap-end', pathId: 'b', side: 'start' });
+  });
+
+  it('closes a lap whose ends nearly meet', () => {
+    const doc = withElements(board(), line('a', [[200, 200], [900, 200], [900, 700], [200, 700], [200, 208]]));
+    const misses = checkTrack(doc).drawing.filter((f) => f.check === 'near-miss');
+    expect(misses).toHaveLength(1);
+    const [fixed] = applyFix(doc, misses[0].fix!).elements;
+    expect(fixed.type === 'path' && fixed.shape.closed && fixed.shape.nodes.length).toBe(4);
+  });
+
+  it('goes back to straight on when a chosen turn leads nowhere', () => {
+    let doc = withElements(board(), line('a', [[200, 500], [1600, 500]]), line('b', [[900, 200], [900, 900]]));
+    doc = add(doc, (d) => marker(d, 's', 'start', 'a', 0), (d) => marker(d, 'f', 'finish', 'a', 1400));
+    expect(checks(doc)).not.toContain('route');
+    doc = setTurn(doc, findRoute(doc).decisions[0].arrive, 'left');
+    const finding = checkTrack(doc).drawing.find((f) => f.check === 'route')!;
+    expect(finding.title).toBe('The chosen way does not lead to the finish');
+    expect(finding.fix).toEqual({ kind: 'use-turns', turns: [] });
+    expect(findRoute(applyFix(doc, finding.fix!)).status).toBe('reached');
   });
 
   it('offers the turns that lead to the finish', () => {
