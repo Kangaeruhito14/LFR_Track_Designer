@@ -7,12 +7,12 @@ import { exportSvg } from '@/core/export/svg';
 import type { Page } from '@/core/print/page';
 import { buildScene } from '@/core/scene/build';
 import type { Scene } from '@/core/scene/nodes';
+import { countOf } from '@/core/units';
 import { download, fileName } from '@/platform/files';
 import { browserPdfHelpers } from '@/platform/pdf-helpers';
 import { scenePng } from '@/platform/png';
-import { countOf } from '../state/elements';
+import { say } from '@/ui/messages';
 import { textOf } from '../state/autosave';
-import { say } from '../state/store';
 
 /** Lets the page draw itself and answer clicks in the middle of long work. */
 const breathe = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
