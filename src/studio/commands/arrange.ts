@@ -8,8 +8,9 @@ import type { Id, TrackDocument, TrackElement } from '@/core/document/types';
 import { isPickable } from '@/core/editing/hit';
 import * as B from '@/core/geometry/bounds';
 import { type Similarity, flipAbout, moveBy, turnAbout } from '@/core/geometry/transform';
-import { countOf } from '../state/elements';
-import { type StudioState, currentDoc, edit, get, say, select, set } from '../state/store';
+import { countOf } from '@/core/units';
+import { say } from '@/ui/messages';
+import { type StudioState, currentDoc, edit, get, select, set } from '../state/store';
 import { isAttached } from '../tools/handles';
 import { movePoints, removePoints } from './lines';
 
