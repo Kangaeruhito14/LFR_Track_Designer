@@ -5,12 +5,14 @@ import type { TrackDocument } from '@/core/document/types';
 import { thumbnail } from '@/core/export/thumbnail';
 import { type TrackInfo, listTracks, loadTrack } from '@/storage/tracks';
 import { TEMPLATES } from '@/templates';
+import { Button } from '@/ui/Button';
+import { Picture } from '@/ui/Picture';
+import { say } from '@/ui/messages';
 import { asNew, openFile, switchTo } from '../commands/files';
 import { textOf } from '../state/autosave';
-import { get, openDialog, say } from '../state/store';
-import { Button, NumberField, Segmented } from '../ui/controls';
+import { get, openDialog } from '../state/store';
+import { NumberField, Segmented } from '../ui/controls';
 import { Dialog, closeDialog } from '../ui/Dialog';
-import { Picture } from '../ui/Picture';
 
 const LARGEST = 6000;
 
