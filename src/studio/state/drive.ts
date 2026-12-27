@@ -1,6 +1,6 @@
 /** Playing back a test drive. The simulation itself runs in the worker. */
 import { create } from 'zustand';
-import type { DriveResult } from '@/core/robot/drive';
+import { DEFAULT_PACE, type DriveResult } from '@/core/robot/drive';
 import { testDrive, useAnalysis } from './analysis';
 import { currentDoc, set, useStudio } from './store';
 
@@ -14,7 +14,7 @@ interface DriveState {
   readonly pace: number;
 }
 
-export const useDrive = create<DriveState>(() => ({ playing: false, t: 0, rate: 1, pace: 0.85 }));
+export const useDrive = create<DriveState>(() => ({ playing: false, t: 0, rate: 1, pace: DEFAULT_PACE }));
 
 let frame = 0;
 
