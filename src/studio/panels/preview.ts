@@ -43,7 +43,9 @@ function build(item: Item): Preview {
   const path = findPath(base, `${line.id}/0`)!;
   const at = anchorAt(path, length / 2);
   const place = { on: 'path' as const, at };
-  const element = item.type === 'span' ? makeSpan(base, item.kind, at) : item.type === 'marker' ? makeMarker(base, item.kind, place) : makeProp(base, item.kind, place);
+  // The words under a marker would be too small to read here.
+  const element = item.type === 'span' ? makeSpan(base, item.kind, at)
+    : item.type === 'marker' ? { ...makeMarker(base, item.kind, place), ...(item.kind === 'checkpoint' ? {} : { label: undefined }) } : makeProp(base, item.kind, place);
   const doc = addElements(base, [element]);
   const own = boundsOf(doc, new Set([elementById(doc, element.id)!.id]));
   // Markers are seen close up, with a piece of the line they belong to.
