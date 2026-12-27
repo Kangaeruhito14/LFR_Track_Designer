@@ -1,12 +1,12 @@
 /** Short messages at the bottom. They never carry anything that has to be seen to go on working. */
-import { dismiss, useStudio } from '../state/store';
 import { Icon } from './Icon';
+import { dismiss, useMessages } from './messages';
 
 export function Toasts() {
-  const toasts = useStudio((s) => s.toasts);
+  const list = useMessages((s) => s.list);
   return (
     <div className="toasts" role="status" aria-live="polite">
-      {toasts.map((t) => (
+      {list.map((t) => (
         <div key={t.id} className={`toast toast-${t.tone}`}>
           {t.tone !== 'plain' && <Icon name={t.tone === 'good' ? 'check' : 'warning'} size={16} />}
           <span>{t.text}</span>
