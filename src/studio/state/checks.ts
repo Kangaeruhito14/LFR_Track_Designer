@@ -1,7 +1,7 @@
 /** The state of the checks in a few words, for the top bar and the checks panel. */
 import { problemsOf } from '@/core/rules/report';
+import { countOf } from '@/core/units';
 import { useAnalysis } from './analysis';
-import { countOf } from './elements';
 import { useStudio } from './store';
 
 export interface CheckState {
