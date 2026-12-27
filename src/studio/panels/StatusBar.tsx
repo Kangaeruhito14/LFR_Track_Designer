@@ -1,11 +1,12 @@
 /** The line at the bottom: where the pointer is, what snaps, how far in the view is, and how long the track is. */
 import { formatDistance, formatLength, toUnit, trimNumber } from '@/core/units';
+import { IconButton } from '@/ui/Button';
 import { runCommand, useCommand } from '../commands/table';
 import { useAnalysis } from '../state/analysis';
 import { changeSettings, useDoc, useStudio, zoomBy } from '../state/store';
 import { TRUE_SIZE } from '../canvas/view';
 import { TOOLS } from '../tools';
-import { IconButton, NumberField } from '../ui/controls';
+import { NumberField } from '../ui/controls';
 
 function Pointer() {
   const pointer = useStudio((s) => s.pointer);
