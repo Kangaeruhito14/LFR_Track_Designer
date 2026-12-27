@@ -1,8 +1,10 @@
 /** Checks on gaps, start and finish, and markers. */
 import { findBends } from '../../analysis/bends';
 import { straightRun } from '../../analysis/straight';
-import { type AnchorPoint, isVisible, resolveAnchor } from '../../document/paths';
+import { bendChanges } from '../../analysis/stretches';
+import { type AnchorPoint, type TrackPath, isVisible, resolveAnchor } from '../../document/paths';
 import type { MarkerElement, SpanElement } from '../../document/types';
+import { pointAtS } from '../../geometry/path';
 import type { Vec } from '../../geometry/vec';
 import type { Check, CheckContext, Measure } from './check';
 
@@ -90,6 +92,41 @@ function placeOf(ctx: CheckContext, m: MarkerElement): Vec[] {
   return at ? [at.point] : [];
 }
 
+/** A marker this close to the change of bend, along the line, stands at it. mm. */
+const AT_CHANGE = 5;
+
+export interface MissingMarker {
+  readonly path: TrackPath;
+  readonly s: number;
+  readonly point: Vec;
+  /** The robot comes along the line in the direction it was drawn. */
+  readonly forward: boolean;
+}
+
+/** Changes of bend without a marker on their left, and corner markers that stand anywhere else. */
+export function cornerMarkers(ctx: CheckContext): { changes: number; missing: MissingMarker[]; stray: { id: string; point: Vec }[] } {
+  const placed = markers(ctx, 'corner').flatMap((m) => {
+    const at = m.place.on === 'path' ? resolveAnchor(ctx.doc, m.place.at) : null;
+    return at ? [{ id: m.id, at, left: m.offsetMm < 0 !== Boolean(m.reversed), used: false }] : [];
+  });
+  const missing: MissingMarker[] = [];
+  let changes = 0;
+  for (const path of ctx.paths) {
+    const { closed, length } = path.path;
+    for (const s of bendChanges(path)) {
+      changes++;
+      const forward = travelAt(ctx, path.id, s) ?? true;
+      const found = placed.find((m) => {
+        const d = Math.abs(m.at.s - s);
+        return m.at.path.id === path.id && m.left === forward && Math.min(d, closed ? length - d : d) <= AT_CHANGE;
+      });
+      if (found) found.used = true;
+      else missing.push({ path, s, point: pointAtS(path.path, s).point, forward });
+    }
+  }
+  return { changes, missing, stray: placed.filter((m) => !m.used).map((m) => ({ id: m.id, point: m.at.point })) };
+}
+
 export const MARK_CHECKS: Readonly<Record<string, Check>> = {
   gaps: {
     label: 'Gaps in the line', unit: '', uses: ['allowed'], problem: 'The line has a gap here',
@@ -143,6 +180,27 @@ export const MARK_CHECKS: Readonly<Record<string, Check>> = {
       const next = toNextGap(g, all, true);
       return next === Infinity ? null : next;
     }),
+  },
+  'corner-markers': {
+    label: 'Markers where the bend changes', unit: '', uses: [], problem: 'There is no marker where the bend changes',
+    run: (ctx) => {
+      if (ctx.paths.length === 0) return { measures: null };
+      const { changes, missing, stray } = cornerMarkers(ctx);
+      if (changes === 0 && stray.length === 0) return { measures: null };
+      return {
+        measures: [], summary: `All ${changes} places have one`,
+        findings: [
+          ...missing.map((m, i) => ({
+            title: 'There is no marker where the bend changes', detail: 'It belongs on the left of the line, seen in the direction of travel.',
+            at: [m.point], elementIds: [m.path.elementId], ...(i === 0 ? { fix: { kind: 'corner-markers' as const } } : {}),
+          })),
+          ...stray.map((m) => ({
+            title: 'This corner marker is in the wrong place', detail: 'The bend does not change here, or the marker is on the right of the line.',
+            at: [m.point], elementIds: [m.id],
+          })),
+        ],
+      };
+    },
   },
   'start-is-finish': {
     label: 'Start and finish in the same place', unit: '', uses: ['allowed'], problem: 'Start and finish are in different places',
