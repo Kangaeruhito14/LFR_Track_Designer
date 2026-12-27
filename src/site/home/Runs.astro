@@ -1,0 +1,24 @@
+---
+/** Results of the test drive, simulated when the site is built. */
+import { ROBOT_PRESETS } from '../../core/robot/profile';
+import { findTemplate } from '../../templates';
+import { templateFacts } from '../facts';
+
+const rows = ['festival-gauntlet', 'valley-run', 'robotrace-practice', 'rescue-line', 'training-oval'].map((id) => templateFacts(findTemplate(id)!));
+---
+
+<div class="scroll">
+  <table class="table runs">
+    <thead>
+      <tr><th scope="col">Track</th>{ROBOT_PRESETS.map((r) => <th scope="col">{r.name}<small>up to {r.topSpeed} m/s</small></th>)}</tr>
+    </thead>
+    <tbody>
+      {rows.map((f) => (
+        <tr>
+          <th scope="row">{f.template.name}<small>{f.length}</small></th>
+          {f.runs.map((run) => <td class={run.finished ? undefined : 'is-lost'}>{run.text}</td>)}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
