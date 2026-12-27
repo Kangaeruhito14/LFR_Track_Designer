@@ -50,15 +50,32 @@ function roundEnds(path: TrackPath, stretches: readonly Stretch[], color: HexCol
   return discs.length > 0 ? [{ kind: 'shape', id: path.elementId, contours: discs, fill: color }] : [];
 }
 
-/** All the ink of a line in one colour. */
-export function lineShapes(doc: TrackDocument, path: TrackPath, color: HexColor): ShapeNode[] {
-  const ink = inkOf(doc, path).filter((s) => s.widthMm > 0);
-  return [...strokes(path, ink, color, (s) => s.widthMm), ...roundEnds(path, ink, color)];
+/** Remembers shapes by the ink they show, so that a line that has not changed is not drawn again. */
+function remembered(make: (path: TrackPath, ink: readonly Stretch[], ...colors: HexColor[]) => readonly ShapeNode[]) {
+  const known = new WeakMap<readonly Stretch[], Map<string, readonly ShapeNode[]>>();
+  return (path: TrackPath, ink: readonly Stretch[], ...colors: HexColor[]): readonly ShapeNode[] => {
+    let byColor = known.get(ink);
+    if (!byColor) known.set(ink, (byColor = new Map()));
+    const key = colors.join(' ');
+    let shapes = byColor.get(key);
+    if (!shapes) byColor.set(key, (shapes = make(path, ink, ...colors)));
+    return shapes;
+  };
 }
 
+const plain = remembered((path, all, color) => {
+  const ink = all.filter((s) => s.widthMm > 0);
+  return [...strokes(path, ink, color, (s) => s.widthMm), ...roundEnds(path, ink, color)];
+});
+
+/** All the ink of a line in one colour. */
+export const lineShapes = (doc: TrackDocument, path: TrackPath, color: HexColor): readonly ShapeNode[] => plain(path, inkOf(doc, path), color);
+
 /** The dark blocks of inverted stretches, with the light line on them. */
-export function invertedShapes(doc: TrackDocument, path: TrackPath): ShapeNode[] {
-  const inverted = inkOf(doc, path).filter((s) => s.bandMm !== undefined);
+export const invertedShapes = (doc: TrackDocument, path: TrackPath): readonly ShapeNode[] => onBlocks(path, inkOf(doc, path), doc.line.color, doc.board.color);
+
+const onBlocks = remembered((path, ink, lineColor, boardColor) => {
+  const inverted = ink.filter((s) => s.bandMm !== undefined);
   if (inverted.length === 0) return [];
   // The block goes on behind gaps in the light line.
   const blocks: Stretch[] = [];
@@ -67,8 +84,5 @@ export function invertedShapes(doc: TrackDocument, path: TrackPath): ShapeNode[]
     if (last && Math.abs(last.s1 - s.s0) < EPSILON_MM && last.bandMm === s.bandMm) blocks[blocks.length - 1] = { ...last, s1: s.s1 };
     else blocks.push(s);
   }
-  return [
-    ...strokes(path, blocks, doc.line.color, (s) => s.bandMm ?? 0),
-    ...strokes(path, inverted, doc.board.color, (s) => s.widthMm),
-  ];
-}
+  return [...strokes(path, blocks, lineColor, (s) => s.bandMm ?? 0), ...strokes(path, inverted, boardColor, (s) => s.widthMm)];
+});
