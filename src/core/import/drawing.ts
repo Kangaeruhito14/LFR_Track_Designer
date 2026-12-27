@@ -14,7 +14,7 @@ import { type PathNode, type PathShape, flattenSegments, makeNode } from '../geo
 import {
   type ArcSeg, type CubicSeg, type Segment, arc, arcThrough, bulgeOf, line, pointAt, segEnd, segLength, segStart, tangentAt,
 } from '../geometry/segment';
-import { type Vec, addScaled, angleBetween, angleOf, dist, sub, toDeg, toRad } from '../geometry/vec';
+import { type Vec, addScaled, angleBetween, angleOf, dist, sub, tidy, tidyVec, toDeg, toRad } from '../geometry/vec';
 import type { Contour } from '../scene/nodes';
 import { type Affine, mapContour, scaleOf } from './affine';
 
@@ -45,10 +45,6 @@ export interface Drawing {
 
 /** Half a degree. Drawing programs round coordinates, so tangents are never exact. */
 const SAME_DIRECTION = toRad(0.5);
-
-/** Converting units leaves dust such as 99.99999999999997. A ten-thousandth of a millimetre is plenty. */
-const tidy = (v: number): number => Math.round(v * 1e4) / 1e4 + 0;
-const tidyVec = (v: Vec): Vec => ({ x: tidy(v.x), y: tidy(v.y) });
 
 /** The line or arc a free curve stands for, or the curve itself. */
 function simplest(seg: CubicSeg): Segment {
