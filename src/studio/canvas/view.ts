@@ -37,14 +37,6 @@ export function fit(box: B.Bounds, size: Size, padding: number): View {
   return { scale, x: size.w / 2 - c.x * scale, y: size.h / 2 - c.y * scale };
 }
 
-/** Moves the view only as far as needed to show a point well inside the canvas. */
-export function reveal(v: View, p: Vec, size: Size, margin = 80): View {
-  const at = toScreen(v, p);
-  const dx = at.x < margin ? margin - at.x : at.x > size.w - margin ? size.w - margin - at.x : 0;
-  const dy = at.y < margin ? margin - at.y : at.y > size.h - margin ? size.h - margin - at.y : 0;
-  return dx || dy ? { ...v, x: v.x + dx, y: v.y + dy } : v;
-}
-
 /** The next round number of millimetres that is at least this many pixels wide. */
 export function roundStep(scale: number, leastPx: number): number {
   const least = leastPx / scale;
