@@ -22,7 +22,7 @@ export const GENERAL: RuleProfile = {
     { check: 'crossing-straight', status: 'limit', limit: { min: 60 }, severity: 'warning', text: 'A little straight line on every side of a crossing lets the robot settle.' },
     { check: 'gap-length', status: 'limit', limit: { max: 200 }, severity: 'warning', text: 'Gaps up to 200 mm, the longest that RoboCupJunior allows.' },
     { check: 'gap-on-straight', status: 'limit', limit: { allowed: false }, severity: 'warning', text: 'Gaps belong on straight line.' },
-    { check: 'length', status: 'unspecified', severity: 'info', text: 'No general limit.' },
+    { check: 'length', status: 'unspecified', severity: 'info', text: 'Length of the track: no general limit.' },
     { check: 'surface', status: 'manual', severity: 'info', text: 'The mat is flat, matt and free of folds, and the light in the hall is even.' },
   ],
 };
