@@ -1,6 +1,7 @@
 /** Checks on the lines themselves: length, width, bends, spacing. */
 import { type BendInfo, findBends } from '../../analysis/bends';
 import { CLEARANCE_ERROR_MM, MAX_REACH_MM, closeApproaches, edgeGaps } from '../../analysis/clearance';
+import { stretchesOf } from '../../analysis/stretches';
 import { resolveAnchor } from '../../document/paths';
 import { pointAtS } from '../../geometry/path';
 import type { Check, CheckContext, Measure } from './check';
@@ -18,32 +19,13 @@ function constantStretches(ctx: CheckContext): { measures: Measure[]; freeCurves
   const measures: Measure[] = [];
   const freeCurves: Measure[] = [];
   for (const p of ctx.paths) {
-    const runs: { key: string; s0: number; s1: number }[] = [];
-    for (const piece of p.path.pieces) {
-      const { seg } = piece;
-      if (seg.kind === 'cubic') {
-        freeCurves.push({ value: piece.s1 - piece.s0, at: [pointAtS(p.path, (piece.s0 + piece.s1) / 2).point], elementIds: [p.elementId] });
-        runs.push({ key: `free ${piece.s0}`, s0: piece.s0, s1: piece.s1 });
-        continue;
-      }
-      const t = pointAtS(p.path, piece.s0 + 1e-3).tangent;
-      const key = seg.kind === 'arc'
-        ? `arc ${seg.c.x.toFixed(1)} ${seg.c.y.toFixed(1)} ${seg.r.toFixed(1)} ${Math.sign(seg.sweep)}`
-        : `line ${t.x.toFixed(4)} ${t.y.toFixed(4)}`;
-      const last = runs[runs.length - 1];
-      if (last?.key === key) last.s1 = piece.s1;
-      else runs.push({ key, s0: piece.s0, s1: piece.s1 });
-    }
-    if (p.path.closed && runs.length > 1 && runs[0].key === runs[runs.length - 1].key) {
-      const tail = runs.pop()!;
-      runs[0].s0 -= tail.s1 - tail.s0;
-    }
-    if (runs.length < 2) continue;
-    // The first and last stretch of an open line have only one change point, so they do not count.
-    for (const r of p.path.closed ? runs : runs.slice(1, -1)) {
-      if (r.key.startsWith('free')) continue;
-      measures.push({ value: r.s1 - r.s0, at: [pointAtS(p.path, (r.s0 + r.s1) / 2).point], elementIds: [p.elementId] });
-    }
+    const all = stretchesOf(p);
+    all.forEach((r, i) => {
+      const measure = { value: r.s1 - r.s0, at: [pointAtS(p.path, (r.s0 + r.s1) / 2).point], elementIds: [p.elementId] };
+      if (r.kind === 'free') freeCurves.push(measure);
+      // The first and last stretch of an open line have only one change point, so they do not count.
+      else if (all.length > 1 && (p.path.closed || (i > 0 && i < all.length - 1))) measures.push(measure);
+    });
   }
   return { measures, freeCurves };
 }
