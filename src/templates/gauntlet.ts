@@ -4,9 +4,12 @@
  */
 import type { TrackDocument } from '@/core/document/types';
 import { type Corner, Draft } from './draft';
+import { ownRules } from './own-rules';
 
 export function gauntlet(): TrackDocument {
-  const d = new Draft('Festival gauntlet', 1220, 2440);
+  const d = new Draft('Festival gauntlet', 1220, 2440, {
+    rules: { profileId: 'general', custom: ownRules('Festival gauntlet', { radiusMm: 18, spacingMm: 40, edgeMm: 50 }) },
+  });
   const out: Corner[] = [
     [1080, 195], [100, 195, 55], [100, 340], [235, 340], [325, 405], [235, 475], [315, 535], [235, 590],
     // The small loop, then twice around the big one.
