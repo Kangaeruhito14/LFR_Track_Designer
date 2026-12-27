@@ -56,15 +56,6 @@ export function arcFromBulge(a: Vec, b: Vec, bulge: number): Segment {
 
 export const bulgeOf = (seg: ArcSeg): number => Math.tan(seg.sweep / 4);
 
-/** The arc that leaves a in direction `heading` and passes through b, or a line if b is dead ahead. */
-export function arcFromTangent(a: Vec, heading: Vec, b: Vec): Segment {
-  const chord = sub(b, a);
-  if (len(chord) < 1e-9) return line(a, b);
-  // The angle between the tangent and the chord is half the sweep.
-  const half = Math.atan2(cross(heading, chord), dot(heading, chord));
-  return arcFromBulge(a, b, Math.tan(half / 2));
-}
-
 /** The arc through three points, in that order, or null when they lie on one line. */
 export function arcThrough(a: Vec, via: Vec, b: Vec): ArcSeg | null {
   const ab = sub(via, a);
@@ -238,17 +229,6 @@ export function paramAtLength(seg: Segment, distance: number): number {
 }
 
 // ── Cutting ───────────────────────────────────────────────────────────────
-
-export function reverseSeg(seg: Segment): Segment {
-  switch (seg.kind) {
-    case 'line':
-      return line(seg.b, seg.a);
-    case 'arc':
-      return arc(seg.c, seg.r, seg.start + seg.sweep, -seg.sweep);
-    case 'cubic':
-      return cubic(seg.b, seg.c2, seg.c1, seg.a);
-  }
-}
 
 export function splitSeg(seg: Segment, t: number): [Segment, Segment] {
   switch (seg.kind) {
