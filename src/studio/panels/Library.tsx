@@ -1,18 +1,18 @@
 /** Ready-made parts. Click one and then the board, or drag it over. */
 import { type PointerEvent, memo, useState } from 'react';
 import { CATALOG } from '@/core/components/catalog';
+import { previewOf } from '@/core/components/preview';
+import { type Item, SPAN_HINT, SPAN_NAME, itemName } from '@/core/document/make';
 import { MARKER_PRESETS, PROP_PRESETS } from '@/core/document/presets';
 import type { MarkerKind, PropKind, SpanKind } from '@/core/document/types';
+import { Icon, type IconName } from '@/ui/Icon';
 import { atOf, isOverCanvas } from '../canvas/pointer';
 import { SceneView } from '../canvas/SceneView';
 import { runCommand } from '../commands/table';
-import { SPAN_HINT, SPAN_NAME, itemName } from '../state/elements';
-import { type Item, get, useStudio } from '../state/store';
+import { get, useStudio } from '../state/store';
 import { toWorld } from '../canvas/view';
 import { switchTool } from '../tools';
 import { arm, placeTool, put } from '../tools/place';
-import { Icon, type IconName } from '../ui/Icon';
-import { previewOf } from './preview';
 
 interface Entry { readonly item: Item; readonly about: string }
 
