@@ -8,7 +8,7 @@
 import { CORNER_DEG } from '../geometry/tolerance';
 import { pieceAt, pointAtS } from '../geometry/path';
 import { curvatureAt, paramAtLength } from '../geometry/segment';
-import { type Vec, scale, toRad } from '../geometry/vec';
+import { type Vec, scale, toRad, turnBetween } from '../geometry/vec';
 import { type TrackPath, trackPaths } from '../document/paths';
 import type { TrackDocument } from '../document/types';
 import type { RobotProfile } from '../robot/profile';
@@ -58,6 +58,13 @@ export function courseOf(doc: TrackDocument, route: Route = findRoute(doc), spac
       }
     }
     stops.sort((a, b) => a.d - b.d);
+    // Turning off at a junction is a corner too, although neither line has one there.
+    const before = course[course.length - 1];
+    if (before) {
+      const { tangent } = pointAtS(path.path, at(0));
+      const turn = turnBetween(before.heading, forward ? tangent : scale(tangent, -1));
+      if (Math.abs(turn) > toRad(CORNER_DEG)) stops[0] = { d: 0, corner: turn };
+    }
     for (const { d, corner } of stops) {
       if (course.length > 0 && corner === undefined && travelled + d - course[course.length - 1].s < 1e-6) continue;
       const pathS = at(d);
