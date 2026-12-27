@@ -7,6 +7,7 @@ import { pointAtS } from '../geometry/path';
 import { findRoute, setTurn } from '../topology/route';
 import { CHECKS } from './checks';
 import { applyAll, applyFix } from './fix';
+import { newTrackFor } from './new-track';
 import { PROFILES, findProfile } from './profiles';
 import { allFindings, checkTrack, problemsOf } from './report';
 import type { Limit, RuleProfile } from './types';
@@ -290,6 +291,19 @@ describe('checks that need no rulebook', () => {
   it('says when a sensor bar covers two lines', () => {
     const doc = withEnds(withElements(board(), line('a', [[200, 500], [1200, 500]]), line('b', [[200, 540], [1200, 540]])));
     expect(checks(doc)).toContain('sensors');
+  });
+});
+
+describe('a new track for a rulebook', () => {
+  it.each(PROFILES.filter((p) => p.board).map((p) => [p.id, p] as const))('%s begins with a board and a line that its own rules accept', (_, p) => {
+    const empty = newTrackFor(p);
+    expect(empty.rules.profileId).toBe(p.id);
+    const { widthMm, heightMm } = empty.board;
+    const report = checkTrack(withElements(empty, line('a', [[widthMm * 0.3, heightMm / 2], [widthMm * 0.7, heightMm / 2]])));
+    const sizes = report.rules.filter((r) => /^(line-width|field-)/.test(r.item.check));
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(sizes.filter((r) => r.outcome !== 'pass')).toEqual([]);
+    expect(contrast(empty.board.color, empty.line.color)).toBeGreaterThan(10);
   });
 });
 
