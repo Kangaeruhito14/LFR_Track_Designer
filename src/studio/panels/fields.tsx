@@ -197,7 +197,7 @@ function Marker({ element }: { element: MarkerElement }) {
     <>
       <Section title="Marker">
         <Select label="Kind" wide value={element.kind} options={kinds} onChange={become} />
-        <TextField label="Label" name="label" value={element.label ?? ''} placeholder="None" maxLength={60} onChange={(v) => change(element, 'Change label', (e) => (v ? { ...e, label: v } : without(e, 'label')))} />
+        <TextField live label="Label" name="label" value={element.label ?? ''} placeholder="None" maxLength={60} onChange={(v) => change(element, 'Change label', (e) => (v ? { ...e, label: v } : without(e, 'label')), 'label')} />
         <Segmented label="Look" value={element.look} options={[{ value: 'box', label: 'Block' }, { value: 'ring', label: 'Frame' }, { value: 'arrow', label: 'Arrow' }]} onChange={(look) => change(element, 'Change look', { look })} />
         <NumberField label="Along the line" value={element.alongMm} min={1} max={5000} step={5} onChange={(alongMm) => change(element, 'Resize', { alongMm }, 'along')} />
         <NumberField label="Across the line" value={element.acrossMm} min={1} max={5000} step={5} onChange={(acrossMm) => change(element, 'Resize', { acrossMm }, 'across')} />
@@ -255,7 +255,7 @@ function Words({ element }: { element: TextElement }) {
   return (
     <>
       <Section title="Text">
-        <TextField label="Text" name="text" lines={3} maxLength={2000} value={element.text} onChange={(text) => { if (text.trim()) change(element, 'Change text', { text }); }} />
+        <TextField live label="Text" name="text" lines={3} maxLength={2000} value={element.text} onChange={(text) => { if (text.trim()) change(element, 'Change text', { text }, 'text'); }} />
         <NumberField label="Size" value={element.sizeMm} min={1} max={5000} step={5} onChange={(sizeMm) => change(element, 'Resize', { sizeMm }, 'size')} />
         <Toggle label="Bold" checked={element.bold} onChange={(bold) => change(element, 'Change text', { bold })} />
         <Segmented label="Align" value={element.align} options={[{ value: 'start', label: 'Left' }, { value: 'middle', label: 'Centre' }, { value: 'end', label: 'Right' }]} onChange={(align) => change(element, 'Change text', { align })} />
