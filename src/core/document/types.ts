@@ -90,9 +90,17 @@ export interface RuleSelection {
 
 export type Turn = 'left' | 'right' | 'straight';
 
+/** Which way to go at the junctions where going straight on is not what the organiser wants. */
 export interface RouteChoices {
-  /** What the robot should do at a junction, keyed by the junction key from `topology/graph.ts`. */
-  readonly turns: Readonly<Record<string, Turn>>;
+  readonly turns: readonly RouteTurn[];
+}
+
+export interface RouteTurn {
+  /** Where the robot arrives at the junction, on the line it arrives by. */
+  readonly at: PathAnchor;
+  /** It arrives travelling in the direction the line was drawn. */
+  readonly forward: boolean;
+  readonly turn: Turn;
 }
 
 export interface ImageAsset {
