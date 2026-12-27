@@ -105,6 +105,13 @@ describe('snapping a point', () => {
     expect(snapPoint({ x: 604, y: 804 }, targets, 10)).toMatchObject({ kind: 'grid', point: { x: 600, y: 800 } });
   });
 
+  it('gives nothing but a position, so that no other values get into the drawing', () => {
+    const shape = snapTargets(withElements(board(), component('b', 'bend', 700, 700)), settings);
+    for (const end of freeEnds(withElements(board(), component('b', 'bend', 700, 700)))) {
+      expect(Object.keys(snapPoint({ x: end.point.x + 2, y: end.point.y }, shape, 10).point).sort()).toEqual(['x', 'y']);
+    }
+  });
+
   it('can be switched off completely', () => {
     const none = snapTargets(doc, { gridMm: 0, things: false });
     expect(snapPoint({ x: 1101.3, y: 207.1 }, none, 10)).toMatchObject({ kind: 'free', point: { x: 1101.3, y: 207.1 } });
