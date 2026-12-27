@@ -1,5 +1,5 @@
 /** Everything on the board as a list. Also the way to reach what is locked, hidden or covered. */
-import { type MouseEvent, memo, useState } from 'react';
+import { type MouseEvent, memo, useCallback, useRef, useState } from 'react';
 import { attachedTo, removeElements } from '@/core/document/edit';
 import { newId } from '@/core/document/ids';
 import type { Layer, TrackDocument, TrackElement } from '@/core/document/types';
@@ -7,8 +7,9 @@ import { setFlag } from '../commands/arrange';
 import { countOf, nameOf } from '../state/elements';
 import { edit, get, select, set, toggle, useDoc, useStudio } from '../state/store';
 import { IconButton, TextField } from '../ui/controls';
-import { Icon, type IconName } from '../ui/Icon';
 import { ask } from '../ui/Confirm';
+import { Icon, type IconName } from '../ui/Icon';
+import { FloatingMenu, type MenuEntry } from '../ui/Menu';
 
 const MOST_ROWS = 200;
 
@@ -69,6 +70,24 @@ function LayerBlock({ layer, inside, first, last }: { layer: Layer; inside: read
   const [open, setOpen] = useState(true);
   const [renaming, setRenaming] = useState(false);
   const [all, setAll] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const openMenu = () => {
+    const box = more.current!.getBoundingClientRect();
+    setMenu({ x: box.right - 200, y: box.bottom + 2 });
+  };
+  const selectAll = () => select(inside.filter((e) => !e.locked).map((e) => e.id));
+  const move = (by: number) => edit('Move layer', (doc) => moveLayer(doc, layer.id, by));
+  const entries: MenuEntry[] = [
+    { label: 'Rename', icon: 'text', run: () => setRenaming(true) },
+    { label: 'Select what is on it', icon: 'select', off: inside.length === 0, run: selectAll },
+    '-',
+    { label: 'Move up', icon: 'up', off: first, run: () => move(1) },
+    { label: 'Move down', icon: 'down', off: last, run: () => move(-1) },
+    '-',
+    { label: 'Delete layer', icon: 'trash', off: first && last, run: () => void removeLayer(layer, inside) },
+  ];
   const rows = [...inside].reverse();
   return (
     <section className={`layer${layer.visible ? '' : ' is-off'}`}>
@@ -76,31 +95,24 @@ function LayerBlock({ layer, inside, first, last }: { layer: Layer; inside: read
         <IconButton icon={open ? 'down' : 'right'} size={14} label={open ? `Close ${layer.name}` : `Open ${layer.name}`} aria-expanded={open} tip="right" onClick={() => setOpen(!open)} />
         {renaming ? (
           <span className="layer-name" onBlur={() => setRenaming(false)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') setRenaming(false); }}>
-            <TextField bare label="Layer name" value={layer.name} maxLength={60} onChange={(name) => { if (name.trim()) changeLayer(layer.id, { name: name.trim() }, 'Rename layer'); }} />
+            <TextField bare ready label="Layer name" value={layer.name} maxLength={60} onChange={(name) => { if (name.trim()) changeLayer(layer.id, { name: name.trim() }, 'Rename layer'); }} />
           </span>
         ) : (
-          <button type="button" className="layer-name" title="Double-click to rename" onDoubleClick={() => setRenaming(true)} onClick={() => select(inside.filter((e) => !e.locked).map((e) => e.id))}>
+          <button type="button" className="layer-name" title="Click to select what is on it. Double-click to rename it" onDoubleClick={() => setRenaming(true)} onClick={selectAll}>
             {layer.name} <small>{inside.length}</small>
           </button>
         )}
         <IconButton icon="print" size={15} className={layer.prints ? '' : 'is-set is-crossed'} label={layer.prints ? 'Prints. Click to keep this layer off the print' : 'Does not print. Click to print this layer'} pressed={layer.prints} tip="left" onClick={() => changeLayer(layer.id, { prints: !layer.prints }, 'Change layer')} />
         <IconButton icon={layer.locked ? 'lock' : 'unlock'} size={15} className={layer.locked ? 'is-set' : ''} label={layer.locked ? 'Unlock layer' : 'Lock layer'} tip="left" onClick={() => changeLayer(layer.id, { locked: !layer.locked }, layer.locked ? 'Unlock layer' : 'Lock layer')} />
         <IconButton icon={layer.visible ? 'eye' : 'eyeOff'} size={15} className={layer.visible ? '' : 'is-set'} label={layer.visible ? 'Hide layer' : 'Show layer'} tip="left" onClick={() => changeLayer(layer.id, { visible: !layer.visible }, layer.visible ? 'Hide layer' : 'Show layer')} />
+        <IconButton ref={more} icon="more" size={15} label={`More for ${layer.name}`} aria-haspopup="menu" aria-expanded={menu !== null} tip="left" onClick={menu ? closeMenu : openMenu} />
       </header>
+      {menu && <FloatingMenu x={menu.x} y={menu.y} label={layer.name} entries={entries} onClose={closeMenu} button={more} />}
       {open && (
         <ul>
           {rows.slice(0, all ? rows.length : MOST_ROWS).map((e) => <Row key={e.id} element={e} on={selection.has(e.id)} />)}
           {rows.length > MOST_ROWS && !all && <li><button type="button" className="link" onClick={() => setAll(true)}>Show {rows.length - MOST_ROWS} more</button></li>}
-          {rows.length === 0 && (
-            <li className="layer-empty">
-              Empty
-              <span>
-                {!first && <button type="button" className="link" onClick={() => edit('Move layer', (doc) => moveLayer(doc, layer.id, 1))}>Up</button>}
-                {!last && <button type="button" className="link" onClick={() => edit('Move layer', (doc) => moveLayer(doc, layer.id, -1))}>Down</button>}
-                <button type="button" className="link" onClick={() => void removeLayer(layer, inside)}>Delete</button>
-              </span>
-            </li>
-          )}
+          {rows.length === 0 && <li className="layer-empty">Empty</li>}
         </ul>
       )}
     </section>
