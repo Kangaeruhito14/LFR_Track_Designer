@@ -224,11 +224,18 @@
   display: none;
 }
 
+/* Hidden names still make room to scroll into. */
+@media (hover: none) {
+  [data-tip]:not(:focus-visible)::after {
+    display: none;
+  }
+}
+
 /* ── Fields ──────────────────────────────────────────────────────────────── */
 
 .fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -1398,10 +1405,11 @@ kbd {
   content: '';
   position: absolute;
   top: 50%;
-  left: 5px;
+  left: 50%;
   width: 18px;
   height: 1.5px;
   background: currentColor;
+  translate: -50% -50%;
   rotate: -45deg;
 }
 
@@ -1465,15 +1473,8 @@ kbd {
 }
 
 .layer-empty {
-  display: flex;
-  justify-content: space-between;
   padding: 2px 6px;
   color: var(--faint);
-}
-
-.layer-empty > span {
-  display: flex;
-  gap: 10px;
 }
 
 .layer-add {
@@ -2037,6 +2038,7 @@ kbd {
 
 .dialog[open] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .dialog-box {
@@ -2755,26 +2757,86 @@ kbd {
   }
 }
 
+/* Fingers need more room than a mouse. */
+@media (pointer: coarse) {
+  .studio {
+    --row: 36px;
+  }
+
+  .studio :is(.input, .select > select, .search > input) {
+    /* Smaller text makes phones zoom in when a field is touched. */
+    font-size: 16px;
+  }
+
+  .icon-btn,
+  .swatch,
+  .swatch-any {
+    width: 36px;
+    height: 36px;
+  }
+
+  .search {
+    height: 38px;
+  }
+
+  .options .input::placeholder {
+    font-size: 12.5px;
+  }
+
+  .segmented > button {
+    height: 30px;
+  }
+
+  .btn,
+  .btn-small,
+  .menu-item {
+    min-height: 36px;
+  }
+
+  .row-main {
+    height: 38px;
+  }
+
+  .section > summary {
+    padding-block: 10px;
+  }
+
+  .toggle {
+    padding-block: 6px;
+  }
+
+  .tabs > button {
+    padding-inline: 12px;
+  }
+}
+
+/* From here on only one panel is open at a time, see state/layout.ts. */
 @media (max-width: 1080px) {
   .home > span,
   .save-state:not(.is-bad) {
     display: none;
   }
+}
 
-  .side,
-  .panel {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    box-shadow: var(--shadow);
+@media (max-width: 900px) {
+  .top > .chip > span {
+    display: none;
+  }
+}
+
+/* A phone held sideways. */
+@media (max-height: 460px) and (min-width: 768px) {
+  .status {
+    display: none;
   }
 
-  .side {
-    left: 44px;
+  .tools {
+    gap: 0;
+    padding: 4px 0;
   }
 
-  .panel {
-    right: 0;
+  .tool {
+    height: 32px;
   }
 }
 
@@ -2783,7 +2845,6 @@ kbd {
   .status,
   .top-drive,
   .top-output,
-  .chip:not(.dialog .chip) > span,
   .rulers {
     display: none;
   }
@@ -2803,7 +2864,7 @@ kbd {
 
   .work {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
   }
 
   .stage {
@@ -2813,15 +2874,13 @@ kbd {
 
   .tools {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 3;
     flex-direction: row;
-    justify-content: space-between;
+    justify-content: center;
     width: auto;
-    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
     border-right: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
   .tools-gap {
@@ -2829,45 +2888,73 @@ kbd {
   }
 
   .tool {
-    width: 40px;
-    height: 40px;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 56px;
+    height: 44px;
   }
 
+  /* The board stays in view above the panel. */
   .side,
   .panel {
-    top: auto;
-    right: 0;
-    bottom: calc(49px + env(safe-area-inset-bottom));
-    left: 0;
+    grid-column: 1;
+    grid-row: 2;
     width: auto;
-    height: min(56dvh, 460px);
+    height: min(52dvh, 440px);
     border: 0;
     border-top: 1px solid var(--line-strong);
   }
 
+  .panel-head {
+    height: 44px;
+  }
+
   .panel-open {
     top: 8px;
+    width: 40px;
+    height: 40px;
   }
 
   .options {
     top: 8px;
-    max-width: calc(100% - 56px);
+    max-width: calc(100% - 16px);
     left: 8px;
     translate: none;
     justify-content: flex-start;
+  }
+
+  .options:has(~ .panel-open) {
+    max-width: calc(100% - 64px);
+  }
+
+  /* While drawing, the strip needs the whole width. */
+  .options-tool:has(~ .panel-open) {
+    max-width: calc(100% - 16px);
+  }
+
+  .options-tool ~ .panel-open {
+    display: none;
+  }
+
+  .options .input {
+    width: 94px;
   }
 
   .tiles {
     grid-template-columns: repeat(4, 1fr);
   }
 
-  .studio :is(.input, .select > select, .search > input) {
-    /* Smaller text makes phones zoom in when a field is touched. */
-    font-size: 16px;
+  .new-size {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .studio {
-    --row: 36px;
+  .new-size > .btn {
+    grid-column: 1 / -1;
+  }
+
+  .boards,
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .toasts {
@@ -2913,5 +3000,9 @@ kbd {
   .dialog-foot {
     flex-wrap: wrap;
     padding: 10px 16px;
+  }
+
+  .dialog-foot > .btn-primary {
+    flex: 1 1 auto;
   }
 }
