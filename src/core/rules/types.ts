@@ -45,6 +45,8 @@ export interface RuleProfile {
   /** The day the source was read, YYYY-MM-DD. */
   readonly readOn?: string;
   readonly summary: string;
+  /** The empty board of a new track for this rulebook. Sizes that the rulebook leaves open are our choice. */
+  readonly board?: { readonly widthMm: number; readonly heightMm: number; readonly lineMm: number; readonly dark?: boolean };
   readonly items: readonly RuleItem[];
 }
 
