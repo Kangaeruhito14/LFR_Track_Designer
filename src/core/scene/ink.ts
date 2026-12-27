@@ -66,14 +66,19 @@ function dashesAlong(length: number, closed: boolean, onMm: number, offMm: numbe
   return Array.from({ length: n }, (_, i) => [i * period * k, Math.min(length, (i * period + onMm) * k)]);
 }
 
-const cache = new WeakMap<TrackDocument, Map<string, Stretch[]>>();
+const NONE: readonly Placed[] = [];
+const cache = new WeakMap<TrackPath, { readonly spans: readonly Placed[]; readonly ink: readonly Stretch[] }>();
 
-/** The inked stretches of a line, in order. */
-export function inkOf(doc: TrackDocument, path: TrackPath): Stretch[] {
-  let known = cache.get(doc);
-  if (!known) cache.set(doc, (known = new Map()));
-  let ink = known.get(path.id);
-  if (!ink) known.set(path.id, (ink = compute(path, spansByPath(doc).get(path.id) ?? [])));
+/**
+ * The inked stretches of a line, in order. As long as neither the line nor what lies on it changes, this is
+ * the same list, however much the rest of the track does. The picture relies on that to redraw only what is new.
+ */
+export function inkOf(doc: TrackDocument, path: TrackPath): readonly Stretch[] {
+  const spans = spansByPath(doc).get(path.id) ?? NONE;
+  const known = cache.get(path);
+  if (known && known.spans.length === spans.length && known.spans.every((k, i) => k.span === spans[i].span && k.from === spans[i].from && k.to === spans[i].to)) return known.ink;
+  const ink = compute(path, spans);
+  cache.set(path, { spans, ink });
   return ink;
 }
 
