@@ -10,7 +10,7 @@ import { type PointKind, placePoint, removePoints, setEdge, setEdgeBulge, setEdg
 import { useDoc, useStudio } from '../state/store';
 import { type Shaped, bulgeRadius, shapeOf } from '../tools/points';
 import { NumberField, Segmented } from '../ui/controls';
-import { Section } from './Properties';
+import { Section } from './parts';
 
 const same = <T,>(values: readonly T[]): T | null => (values.every((v) => v === values[0]) ? values[0] : null);
 
