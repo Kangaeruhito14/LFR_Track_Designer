@@ -58,6 +58,9 @@ export const fromAngle = (radians: number, length = 1): Vec => ({
 /** Signed angle that turns direction a onto direction b, in (-pi, pi]. Positive turns right. */
 export const turnBetween = (a: Vec, b: Vec): number => Math.atan2(cross(a, b), dot(a, b));
 
+/** The angle between two directions, without a sign. Radians, 0 to π. */
+export const angleBetween = (a: Vec, b: Vec): number => Math.abs(turnBetween(a, b));
+
 /** Folds an angle into (-pi, pi]. */
 export function wrapAngle(radians: number): number {
   let a = radians % (Math.PI * 2);
