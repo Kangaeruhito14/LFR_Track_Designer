@@ -1,328 +1,126 @@
 ---
-/**
- * Homepage — TrackForge Landing Page
- * Professional, polished, domain-specific for robotics track design.
- * Sections: Hero, Features, Editor Showcase, Templates, How It Works, Pricing, FAQ, CTA
- */
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { brand, plans } from '../config/brand';
-import HeroTrack from '../components/HeroTrack.tsx';
-import Icon from '../components/Icon.astro';
-import RadiusDemo from '../components/RadiusDemo.tsx';
-
-const features = [
-  {
-    icon: 'pen',
-    title: 'Draw Anything',
-    description: 'Precision vector tools with Bézier curves, node editing, and path operations for exact track geometry.',
-  },
-  {
-    icon: 'junction',
-    title: 'Build Faster',
-    description: 'Drag-and-drop robotics-specific components — spirals, junctions, gaps, bridges, and more.',
-  },
-  {
-    icon: 'radius',
-    title: 'Measure Everything',
-    description: 'Real-world dimensions in mm, cm, or meters. Set exact track width, radius, and arena size.',
-  },
-  {
-    icon: 'templates',
-    title: 'Start from Templates',
-    description: 'Competition-inspired layouts ready to customize. From beginner to extreme difficulty.',
-  },
-  {
-    icon: 'export',
-    title: 'Export Professionally',
-    description: 'SVG, PNG, PDF, and structured JSON. Print-ready with crop marks and engineering labels.',
-  },
-  {
-    icon: 'folder',
-    title: 'Organize Projects',
-    description: 'Projects, folders, versions, favorites, and team sharing. Never lose a design.',
-  },
-];
-
-const workflow = [
-  { step: '01', title: 'Design', description: 'Create precise track layouts with vector tools and smart components' },
-  { step: '02', title: 'Validate', description: 'Check path connectivity, radius limits, and track health in real-time' },
-  { step: '03', title: 'Export', description: 'Generate print-ready PDFs, SVGs, and structured data for simulation' },
-  { step: '04', title: 'Simulate', description: 'Test your track in Webots or other simulation platforms (coming soon)' },
-  { step: '05', title: 'Compete', description: 'Build the real track with confidence in your precise measurements' },
-];
-
-const faqs = [
-  { q: 'What is TrackForge?', a: 'TrackForge is a professional online design platform built specifically for creating robotics competition tracks — including LFR (Line Follower Robot), maze, autonomous, and obstacle avoidance tracks.' },
-  { q: 'Is it free to use?', a: 'Yes! The free plan includes up to 10 projects, basic templates, essential editor tools, and PNG export. Upgrade for unlimited projects, advanced export, and team features.' },
-  { q: 'Can I design competition-standard tracks?', a: 'Absolutely. TrackForge supports real-world dimensions (mm, cm, m), exact track width control, grid snapping, and precise measurement tools so your designs match actual competition specifications.' },
-  { q: 'What export formats are supported?', a: 'PNG (1x–8x resolution), SVG (editable vector), PDF (print-ready with crop marks), and JSON (structured track data for simulation).' },
-  { q: 'Does it support team collaboration?', a: 'Team workspaces with shared projects and role-based permissions are available on the Team plan. Real-time collaboration is on our roadmap.' },
-  { q: 'Can I import existing track images?', a: 'Yes, you can import reference images (PNG, JPEG) and trace over them with precision vector tools to recreate any track design.' },
-];
+import Page from '../layouts/Page.astro';
+import { SITE } from '../config/site';
+import Parts from '../site/home/Parts.astro';
+import Report from '../site/home/Report.astro';
+import Runs from '../site/home/Runs.astro';
+import Shot from '../site/home/Shot.astro';
+import TemplateCard from '../site/TemplateCard.astro';
+import { allTemplates } from '../site/facts';
+import '../site/home/home.css';
 ---
 
-<BaseLayout
-  title="TrackForge — Design Better Robotics Tracks. Faster."
-  description={brand.description}
->
-  <!-- ════════════════ HERO SECTION ════════════════ -->
-  <section class="relative overflow-hidden pt-16 pb-24 lg:pt-24 lg:pb-32">
-    <!-- Background effects -->
-    <div class="absolute inset-0 pointer-events-none">
-      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-gradient-to-b from-primary/8 via-secondary/5 to-transparent rounded-full blur-3xl"></div>
-      <div class="absolute bottom-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent"></div>
-      <!-- Grid pattern -->
-      <div class="absolute inset-0 opacity-[0.03]" style="background-image: radial-gradient(circle, currentColor 1px, transparent 1px); background-size: 40px 40px;"></div>
-    </div>
+<Page title={SITE.name}>
+  <div class="home">
+    <section class="wrap hero">
+      <div class="words">
+        <h1>Line-follower tracks, true to the millimetre</h1>
+        <p class="lead">Draw a competition mat, check it against the rulebook, send a robot round it, and print it at full size. All in your browser, without an account.</p>
+        <p class="actions"><a class="button button-main" href="/studio/">Open the studio</a><a class="button" href="/templates/">Choose a template</a></p>
+      </div>
+      <div class="lane" data-figure="opening"></div>
+    </section>
 
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-        <!-- Left: Copy -->
-        <div class="text-center lg:text-left">
-          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium mb-6 animate-fade-in">
-            <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
-            Now in Public Beta
-          </div>
+    <section class="wrap">
+      <Shot />
+    </section>
 
-          <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] mb-6 animate-slide-up">
-            <span class="text-gray-900 dark:text-white">{brand.hero.headline.split('.')[0]}.</span>
-            <br />
-            <span class="bg-gradient-to-r from-primary via-primary-light to-secondary bg-clip-text text-transparent">
-              {brand.hero.headline.split('.').slice(1).join('.').trim()}
-            </span>
-          </h1>
+    <section class="wrap duo figure-first">
+      <div class="words">
+        <h2>150 mm means 150 mm</h2>
+        <p>Every length in a track is a real one. Bends are exact arcs, not a chain of short lines, so a radius of 150 mm is 150 mm in the studio, in the file and on the printed mat.</p>
+        <p>Type sizes the way you think of them. A field understands <kbd>1200 / 3</kbd>, <kbd>4 ft</kbd> and <kbd>2.5 in</kbd>.</p>
+        <span class="lane side" data-figure="pass"></span>
+      </div>
+      <div class="lane tall" data-figure="bends"></div>
+    </section>
 
-          <p class="text-lg text-gray-600 dark:text-gray-400 max-w-xl mx-auto lg:mx-0 mb-8 animate-slide-up" style="animation-delay: 0.1s;">
-            {brand.hero.supporting}
-          </p>
-
-          <div class="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start animate-slide-up" style="animation-delay: 0.2s;">
-            <a
-              href="/signup"
-              class="w-full sm:w-auto px-8 py-3.5 text-base font-semibold text-gray-900 dark:text-white rounded-xl bg-gradient-to-r from-primary to-primary-dark hover:from-primary-light hover:to-primary shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all duration-300 text-center"
-            >
-              {brand.hero.ctaPrimary}
-            </a>
-            <a
-              href="/templates"
-              class="w-full sm:w-auto px-8 py-3.5 text-base font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white rounded-xl border border-gray-200 dark:border-white/10 hover:border-gray-900/25 dark:hover:border-white/20 hover:bg-gray-900/5 dark:hover:bg-white/5 transition-all duration-300 text-center"
-            >
-              {brand.hero.ctaSecondary}
-            </a>
-          </div>
-
-          <p class="mt-6 text-xs text-gray-500 animate-slide-up" style="animation-delay: 0.3s;">
-            Free forever for basic use · No credit card required
-          </p>
+    <section class="wrap">
+      <div class="beside">
+        <div class="words">
+          <h2>The parts that mats are made of</h2>
+          <p>Drag a zigzag, a split diamond or a loop onto the board and set its width, height and radius. The ends snap together. Gaps, dashes and dark blocks go anywhere on the line, and move with it.</p>
         </div>
+        <span class="lane" data-figure="pass"></span>
+      </div>
+      <div data-figure="under"><Parts /></div>
+    </section>
 
-        <!-- Right: the hero track, drawn from real geometry (src/lib/track-geometry.ts).
-             Not an illustration and not a raster asset — the length, minimum radius,
-             corner count and crossing count under it are measured from the same
-             points the path is drawn from, so the drawing cannot contradict its
-             own callouts. -->
-        <div class="relative animate-fade-in" style="animation-delay: 0.3s;">
-          <div class="absolute -inset-6 bg-gradient-to-br from-primary/10 via-transparent to-secondary/10 rounded-3xl blur-2xl" aria-hidden="true"></div>
-          <div class="relative">
-            <div class="flex items-center gap-2 mb-3">
-              <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
-              <span class="text-[11px] font-mono uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">
-                Competition Circuit · computed, not drawn
-              </span>
-            </div>
-            <HeroTrack client:visible />
-          </div>
+    <section class="wrap checks">
+      <div class="words">
+        <h2>Find the problem before the robot does</h2>
+        <p>TrackForge measures the drawing and compares it with a published rulebook: widths, radii, gaps, crossings, distances. Every result names the rule, and many problems are fixed with one click.</p>
+        <p>What software cannot judge stays on the list for a person. No track is ever called approved.</p>
+        <p><a href="/rulebooks/">See the rulebooks</a></p>
+        <span class="lane side" data-figure="pass"></span>
+      </div>
+      <div class="lane" data-figure="gap"></div>
+      <Report />
+    </section>
+
+    <section class="wrap duo wide-words">
+      <div class="words">
+        <h2>Test-drive it first</h2>
+        <p>A simulated robot with your wheelbase, your sensors and your speed follows the line on the screen. You see where it slows down, where it flies off, and how long a run takes.</p>
+        <Runs />
+        <p class="quiet">It is a model, not a promise. Friction, light and tired batteries are yours.</p>
+        <span class="lane side" data-figure="pass"></span>
+      </div>
+      <div class="lane tall" data-figure="loop"></div>
+    </section>
+
+    <section class="wrap duo figure-first">
+      <div class="words">
+        <h2>One big sheet, or A4 and tape</h2>
+        <p>For a print shop there is one PDF as large as the mat, with bleed and cutting marks. For a printer at home there are A4 or A3 pages that overlap, with page names, alignment marks, a map of all pages, and a ruler that shows whether the printer kept the size.</p>
+        <p>Tracks also leave as SVG, DXF and PNG, and as a table of the route for programming a robot.</p>
+        <span class="lane side" data-figure="pass"></span>
+      </div>
+      <div class="lane tall" data-figure="sheet"></div>
+    </section>
+
+    <section class="band" data-band>
+      <div class="wrap duo">
+        <div class="words">
+          <h2>Your tracks stay with you</h2>
+          <p>There is no account, because there is nothing to log in to. Tracks are kept in this browser, on this device. To move one, save it as a file, or send a link that has the whole track inside it.</p>
+          <p class="count" hidden><b data-count>0</b> requests to other websites since you opened this page, counted by your browser</p>
+          <p><a href="/privacy/">How privacy works here</a></p>
+          <span class="lane side" data-figure="pass"></span>
         </div>
+        <div class="lane" data-figure="rows"></div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ════════════════ BUILT FOR ROBOTICS ════════════════ -->
-  <!--
-    This section used to assert that TrackForge "understands tracks" and then
-    show nothing that a general drawing tool could not also do. §180 says that
-    understanding is the only real differentiator, so it is demonstrated here
-    instead of claimed: drag the radius and the verdict changes, computed by
-    the same geometry kernel the editor's validator runs.
-  -->
-  <section class="py-16 lg:py-24 border-t border-gray-200 dark:border-white/5">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <RadiusDemo
-        client:visible
-        eyebrow="Purpose-built"
-        title="A drawing tool doesn't know a corner is too tight."
-        description="TrackForge reads your design as a track — path, width, radius, junctions, start and finish — and tells you what your robot will actually do with it. Drag the corner and watch."
-      />
-    </div>
-  </section>
-
-  <!-- ════════════════ FEATURES ════════════════ -->
-  <section id="features" class="py-16 lg:py-24 border-t border-gray-200 dark:border-white/5">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center mb-16">
-        <p class="text-sm font-medium text-primary uppercase tracking-widest mb-4">Features</p>
-        <h2 class="text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-          Everything You Need to Design Competition Tracks
-        </h2>
-        <p class="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-          From quick sketches to precise engineering layouts — all in your browser.
-        </p>
+    <section class="wrap">
+      <div class="beside">
+        <div class="words">
+          <h2>Start from a finished track</h2>
+          <p>Eight tracks, from a first oval to a festival mat. Open one, change it, print it.</p>
+        </div>
+        <span class="lane" data-figure="pass"></span>
       </div>
-
-      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {features.map((feature) => (
-          <div class="group relative p-6 rounded-2xl border border-gray-200 dark:border-white/5 bg-white/[0.02] hover:bg-gray-900/[0.04] dark:hover:bg-white/[0.04] hover:border-primary/20 transition-all duration-300">
-            <div class="w-11 h-11 mb-5 rounded-xl grid place-items-center border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] text-gray-700 dark:text-gray-300 group-hover:text-primary group-hover:border-primary/30 transition-colors">
-              <Icon name={feature.icon} size={22} />
-            </div>
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">{feature.title}</h3>
-            <p class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{feature.description}</p>
-            <div class="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
-          </div>
-        ))}
+      <div class="cards" data-figure="under">
+        {allTemplates().map((facts) => <TemplateCard facts={facts} />)}
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ════════════════ WORKFLOW ════════════════ -->
-  <section class="py-16 lg:py-24 border-t border-gray-200 dark:border-white/5">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center mb-16">
-        <p class="text-sm font-medium text-secondary uppercase tracking-widest mb-4">Workflow</p>
-        <h2 class="text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-          Design → Simulate → Compete
-        </h2>
-        <p class="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-          From concept to competition — the complete robotics track workflow.
-        </p>
+    <section class="wrap duo finish">
+      <div class="words">
+        <h2>Now draw your own</h2>
+        <p data-end hidden>The line on this page is a real track: <b data-length></b> long, with <b data-bends></b> bends, drawn by the same code as the studio. You can open it there and take it apart.</p>
+        <p class="actions"><a class="button button-main" href="/studio/">Open the studio</a><a class="button" href="/studio/" data-open-page hidden>Open this page as a track</a></p>
+        <span class="lane side" data-figure="pass"></span>
       </div>
+      <div class="lane" data-figure="finish"></div>
+    </section>
+  </div>
+</Page>
 
-      <div class="relative flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 lg:gap-4">
-        <!-- Connecting line -->
-        <div class="hidden lg:block absolute top-1/2 left-0 right-0 h-px bg-gradient-to-r from-primary/30 via-secondary/30 to-primary/30"></div>
+<script>
+  import { startPageLine } from '../site/home/page-line';
+  import { countRequests } from '../site/home/requests';
 
-        {workflow.map((item) => (
-          <div class="relative flex-1 text-center group">
-            <div class="relative z-10 w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-primary/20 to-secondary/20 border border-primary/20 flex items-center justify-center mb-4 group-hover:border-primary/40 group-hover:shadow-glow transition-all">
-              <span class="text-sm font-bold text-primary">{item.step}</span>
-            </div>
-            <h3 class="text-base font-semibold text-gray-900 dark:text-white mb-1">{item.title}</h3>
-            <p class="text-xs text-gray-500 max-w-[180px] mx-auto">{item.description}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- ════════════════ PRICING ════════════════ -->
-  <section id="pricing" class="py-16 lg:py-24 border-t border-gray-200 dark:border-white/5">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center mb-16">
-        <p class="text-sm font-medium text-primary uppercase tracking-widest mb-4">Pricing</p>
-        <h2 class="text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-          Start Free. Scale When Ready.
-        </h2>
-        <p class="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-          Every plan includes the core track designer. Upgrade for advanced tools, exports, and team features.
-        </p>
-      </div>
-
-      <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-5xl mx-auto">
-        {plans.map((plan) => (
-          <div class:list={[
-            'relative p-6 rounded-2xl border transition-all duration-300',
-            plan.highlighted
-              ? 'border-primary/40 bg-primary/5 shadow-glow'
-              : 'border-gray-200 dark:border-white/5 bg-white/[0.02] hover:border-gray-900/15 dark:hover:border-white/10'
-          ]}>
-            {plan.highlighted && (
-              <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-primary text-gray-900 dark:text-white text-xs font-semibold">
-                Most Popular
-              </div>
-            )}
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-1">{plan.name}</h3>
-            <p class="text-xs text-gray-500 mb-4">{plan.description}</p>
-            <div class="mb-6">
-              <span class="text-3xl font-bold text-gray-900 dark:text-white">${plan.price}</span>
-              {plan.price > 0 && <span class="text-sm text-gray-500">/mo</span>}
-            </div>
-            <a
-              href={plan.price === 0 ? '/signup' : '/pricing'}
-              class:list={[
-                'block w-full text-center px-4 py-2.5 rounded-xl text-sm font-semibold transition-all',
-                plan.highlighted
-                  ? 'bg-primary hover:bg-primary-light text-gray-900 dark:text-white shadow-lg shadow-primary/20'
-                  : 'bg-gray-100 dark:bg-white/5 hover:bg-gray-900/10 dark:hover:bg-white/10 text-gray-900 dark:text-white border border-gray-200 dark:border-white/10'
-              ]}
-            >
-              {plan.cta}
-            </a>
-            <ul class="mt-6 space-y-2.5">
-              {plan.features.map((feature) => (
-                <li class="flex items-start gap-2 text-xs text-gray-600 dark:text-gray-400">
-                  <svg class="w-4 h-4 text-primary shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                  {feature}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- ════════════════ FAQ ════════════════ -->
-  <section id="faq" class="py-16 lg:py-24 border-t border-gray-200 dark:border-white/5">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center mb-12">
-        <p class="text-sm font-medium text-primary uppercase tracking-widest mb-4">FAQ</p>
-        <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-4">Frequently Asked Questions</h2>
-      </div>
-
-      <div class="space-y-4">
-        {faqs.map((faq, i) => (
-          <details class="group p-5 rounded-xl border border-gray-200 dark:border-white/5 bg-white/[0.02] hover:border-gray-900/15 dark:hover:border-white/10 transition-all">
-            <summary class="flex items-center justify-between cursor-pointer list-none text-gray-900 dark:text-white font-medium text-sm">
-              {faq.q}
-              <svg class="w-5 h-5 text-gray-500 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-              </svg>
-            </summary>
-            <p class="mt-3 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{faq.a}</p>
-          </details>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- ════════════════ FINAL CTA ════════════════ -->
-  <section class="py-20 lg:py-28 border-t border-gray-200 dark:border-white/5 relative overflow-hidden">
-    <div class="absolute inset-0 pointer-events-none">
-      <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-gradient-to-t from-primary/10 to-transparent rounded-full blur-3xl"></div>
-    </div>
-    <div class="relative max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-      <h2 class="text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-        {brand.finalCta.headline}
-      </h2>
-      <p class="text-lg text-gray-600 dark:text-gray-400 mb-8 max-w-xl mx-auto">
-        {brand.finalCta.supporting}
-      </p>
-      <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-        <a
-          href="/signup"
-          class="w-full sm:w-auto px-8 py-3.5 text-base font-semibold text-gray-900 dark:text-white rounded-xl bg-gradient-to-r from-primary to-primary-dark hover:from-primary-light hover:to-primary shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all duration-300 text-center"
-        >
-          {brand.finalCta.ctaPrimary}
-        </a>
-        <a
-          href="/templates"
-          class="w-full sm:w-auto px-8 py-3.5 text-base font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white rounded-xl border border-gray-200 dark:border-white/10 hover:border-gray-900/25 dark:hover:border-white/20 hover:bg-gray-900/5 dark:hover:bg-white/5 transition-all duration-300 text-center"
-        >
-          {brand.finalCta.ctaSecondary}
-        </a>
-      </div>
-    </div>
-  </section>
-</BaseLayout>
+  startPageLine(document.querySelector<HTMLElement>('.home')!);
+  countRequests(document.querySelector<HTMLElement>('.count')!);
+</script>
