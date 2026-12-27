@@ -1,16 +1,17 @@
 /** Menus, the name and state of the track, and what people come for at the end: check, drive, share, print. */
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { SITE } from '@/config/site';
+import { Button, IconButton } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
+import { Mark } from '@/ui/Mark';
 import { downloadTrack } from '../commands/files';
 import { runCommand, useCommand } from '../commands/table';
 import { showKeys } from '../commands/keys';
 import { keepAsCopy, reload, saveNow } from '../state/autosave';
 import { edit, set, useDoc, useStudio } from '../state/store';
 import { useCheckState } from '../state/checks';
-import { Button, IconButton, TextField } from '../ui/controls';
-import { Icon } from '../ui/Icon';
+import { TextField } from '../ui/controls';
 import { type MenuEntry, MenuList } from '../ui/Menu';
-import { Mark } from '../ui/Mark';
 
 export const MENUS: readonly { readonly name: string; readonly entries: readonly MenuEntry[] }[] = [
   { name: 'File', entries: ['new', 'open', 'tracks', '-', 'saveVersion', 'versions', '-', 'addPicture', 'addPhoto', '-', 'download', 'share', 'export', 'print'] },
