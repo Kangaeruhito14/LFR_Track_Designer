@@ -6,6 +6,7 @@ import { type AnchorPoint, type TrackPath, isVisible, resolveAnchor } from '../.
 import type { MarkerElement, SpanElement } from '../../document/types';
 import { pointAtS } from '../../geometry/path';
 import type { Vec } from '../../geometry/vec';
+import { isLap } from '../../topology/route';
 import { type Check, type CheckContext, type Measure, onTheTrack } from './check';
 
 interface GapInfo {
@@ -251,7 +252,7 @@ export const MARK_CHECKS: Readonly<Record<string, Check>> = {
     label: 'Closed lap', unit: '', uses: ['allowed'], problem: 'The track is not a closed lap',
     run: (ctx) => {
       if (ctx.paths.length === 0) return { measures: null };
-      const lap = ctx.route.status === 'lap' || (ctx.route.status === 'reached' && ctx.route.start?.markerId === ctx.route.finish?.markerId);
+      const lap = isLap(ctx.route);
       const open = ctx.graph.nodes.filter((n) => n.kind === 'end');
       if (lap || open.length === 0) return { measures: [], summary: 'Yes' };
       return {
