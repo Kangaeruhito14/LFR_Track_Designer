@@ -168,9 +168,9 @@ export function NumberField({
   return bare ? field : <Field label={label} hint={hint} htmlFor={id} onScrub={scrub} wide={wide}>{field}</Field>;
 }
 
-/** Commits when the person leaves the field or presses Enter. */
-export function TextField({ label, value, onChange, placeholder, name, lines, hint, wide = true, maxLength = 200, bare }: {
-  label: string; value: string; onChange: (value: string) => void; placeholder?: string; name?: string; lines?: number; hint?: string; wide?: boolean; maxLength?: number; bare?: boolean;
+/** Commits when the person leaves the field or presses Enter. With `live`, every key counts: for text that can be seen on the board. */
+export function TextField({ label, value, onChange, placeholder, name, lines, hint, wide = true, maxLength = 200, bare, live }: {
+  label: string; value: string; onChange: (value: string) => void; placeholder?: string; name?: string; lines?: number; hint?: string; wide?: boolean; maxLength?: number; bare?: boolean; live?: boolean;
 }) {
   const id = useId();
   const [typed, setTyped] = useState<string | null>(null);
@@ -188,7 +188,7 @@ export function TextField({ label, value, onChange, placeholder, name, lines, hi
   }, []);
   const shared = {
     id, 'data-field': name, value: typed ?? value, placeholder, maxLength, 'aria-label': bare ? label : undefined, className: 'input',
-    onChange: (e: { target: { value: string } }) => setTyped(e.target.value), onBlur: commit,
+    onChange: (e: { target: { value: string } }) => { setTyped(e.target.value); if (live) onChange(e.target.value); }, onBlur: commit,
   };
   const field = lines ? (
     <textarea {...shared} rows={lines} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); }} />
