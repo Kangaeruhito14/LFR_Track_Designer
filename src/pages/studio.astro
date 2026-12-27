@@ -1,0 +1,21 @@
+---
+import Document from '../layouts/Document.astro';
+import { Studio } from '../studio/Studio';
+---
+
+<Document title="Studio" private>
+  <Studio client:only="react">
+    <p slot="fallback" class="studio-loading">Opening the studio…</p>
+  </Studio>
+  <noscript><p class="studio-loading">The studio draws and saves your track with JavaScript. Please switch it on for this page.</p></noscript>
+</Document>
+
+<style>
+  .studio-loading {
+    display: grid;
+    place-items: center;
+    height: 100dvh;
+    margin: 0;
+    color: var(--muted);
+  }
+</style>
