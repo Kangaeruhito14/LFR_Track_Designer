@@ -1,0 +1,44 @@
+---
+/** The bare page: head, theme and fonts. The studio uses it directly, all other pages through Page.astro. */
+import '../styles/tokens.css';
+import { SITE } from '../config/site';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Pages that show what is stored in this browser have nothing for a search engine. */
+  private?: boolean;
+}
+const { title, description = SITE.description, private: hidden = false } = Astro.props;
+const fullTitle = title === SITE.name ? `${SITE.name}: ${SITE.tagline}` : `${title} · ${SITE.name}`;
+const address = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const picture = Astro.site ? new URL('/images/og-default.png', Astro.site).href : undefined;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0b1220" />
+    <meta name="referrer" content="no-referrer" />
+    {hidden && <meta name="robots" content="noindex" />}
+    {address && <link rel="canonical" href={address} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {address && <meta property="og:url" content={address} />}
+    {picture && <meta property="og:image" content={picture} />}
+    {picture && <meta name="twitter:card" content="summary_large_image" />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script is:inline src="/theme.js"></script>
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
