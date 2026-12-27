@@ -1,11 +1,13 @@
 /** Carries out the repairs that findings offer. */
 import { LAYER } from '../document/create';
 import { addElements, changeElement, elementById } from '../document/edit';
+import { closeLine } from '../document/edit-paths';
 import { newId } from '../document/ids';
 import { markerPreset } from '../document/presets';
 import { anchorAt, trackPaths } from '../document/paths';
 import type { MarkerElement, TrackDocument } from '../document/types';
 import { patchNode } from '../geometry/shape';
+import { type Vec, dist } from '../geometry/vec';
 import { findRoute } from '../topology/route';
 import { contextOf } from './checks/check';
 import { cornerMarkers } from './checks/marks';
@@ -16,11 +18,7 @@ export function applyFix(doc: TrackDocument, fix: Fix): TrackDocument {
     case 'use-turns':
       return { ...doc, route: { turns: fix.turns } };
     case 'snap-end':
-      return changeElement(doc, fix.pathId, (e) => {
-        if (e.type !== 'path') return e;
-        const node = e.shape.nodes[fix.side === 'start' ? 0 : e.shape.nodes.length - 1];
-        return { ...e, shape: patchNode(e.shape, node.id, { x: fix.to.x, y: fix.to.y }) };
-      });
+      return snapEnd(doc, fix.pathId, fix.side, fix.to);
     case 'fit-corner':
       return changeElement(doc, fix.pathId, (e) =>
         e.type === 'path' ? { ...e, shape: patchNode(e.shape, fix.nodeId, { radius: fix.radius }) } : e);
@@ -31,6 +29,19 @@ export function applyFix(doc: TrackDocument, fix: Fix): TrackDocument {
     case 'line-width':
       return setWidth(doc, fix.widthMm, new Set(fix.elementIds));
   }
+}
+
+/** Moves one end of a line to a place. A line that arrives at its own beginning becomes a lap. */
+function snapEnd(doc: TrackDocument, id: string, side: 'start' | 'end', to: Vec): TrackDocument {
+  let isLap = false;
+  const next = changeElement(doc, id, (e) => {
+    if (e.type !== 'path') return e;
+    const { nodes } = e.shape;
+    const [own, other] = side === 'start' ? [nodes[0], nodes[nodes.length - 1]] : [nodes[nodes.length - 1], nodes[0]];
+    isLap = dist(to, other) < 1e-3;
+    return { ...e, shape: patchNode(e.shape, own.id, { x: to.x, y: to.y }) };
+  });
+  return isLap ? closeLine(next, id) : next;
 }
 
 /** Every repair of a list, one after the other. What is locked stays as it is. */
