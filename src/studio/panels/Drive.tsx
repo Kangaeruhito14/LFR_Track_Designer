@@ -12,7 +12,7 @@ import { pause, play, runDrive, seek, useDrive } from '../state/drive';
 import { TURN_NAME, chooseTurn } from '../state/route';
 import { currentDoc, edit, useDoc, useStudio, zoomTo } from '../state/store';
 import { NumberField, Segmented, Select } from '../ui/controls';
-import { Section } from './Properties';
+import { Section } from './parts';
 
 const seconds = (s: number): string => `${s.toFixed(1)} s`;
 
