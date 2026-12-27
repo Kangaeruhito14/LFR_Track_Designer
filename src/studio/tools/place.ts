@@ -108,6 +108,11 @@ export const mirrorGhost = (): void => {
 export const placeTool: Tool = {
   cursor: 'copy',
   press(at) {
+    // A finger hides what it touches, and nothing follows it before. So it may still move until it is lifted.
+    if (at.touch) {
+      show(at);
+      return { move: show, end(now) { put(now, false); } };
+    }
     const armed = get().item;
     put(at, at.shift);
     if (at.shift && armed) set({ item: armed });
@@ -124,7 +129,7 @@ export const placeTool: Tool = {
       return true;
     }
     if (event.key.toLowerCase() === 'r' && !event.ctrlKey && !event.metaKey) {
-      turnGhost(event.shiftKey ? -15 : 15);
+      turnGhost(event.shiftKey ? 15 : 90);
       return true;
     }
     if (event.key.toLowerCase() === 'f' && item?.type === 'component' && componentDef(item.kind)) {
