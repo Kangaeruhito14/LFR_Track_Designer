@@ -18,11 +18,16 @@ type Draft = Omit<Finding, 'id'>;
 /** Two ends that nearly meet each report the other. One is enough, if possible the one that can be moved. */
 function oncePerGap(misses: readonly NearMiss[], movable: (m: NearMiss) => boolean): NearMiss[] {
   const kept: NearMiss[] = [];
+  /** Where in `kept` the ends stand that report a certain line. Drawings can have thousands of them. */
+  const places = new Map<string, number[]>();
   for (const m of misses) {
-    const twin = kept.findIndex((k) => k.end.pathId === m.target.pathId && k.target.pathId === m.end.pathId
-      && dist(k.point, m.point) <= dist(k.point, k.targetPoint) + dist(m.point, m.targetPoint) + 1);
-    if (twin < 0) kept.push(m);
-    else if (!movable(kept[twin]) && movable(m)) kept[twin] = m;
+    const twin = (places.get(`${m.target.pathId} ${m.end.pathId}`) ?? [])
+      .find((i) => dist(kept[i].point, m.point) <= dist(kept[i].point, kept[i].targetPoint) + dist(m.point, m.targetPoint) + 1);
+    if (twin === undefined) {
+      const key = `${m.end.pathId} ${m.target.pathId}`;
+      places.set(key, [...(places.get(key) ?? []), kept.length]);
+      kept.push(m);
+    } else if (!movable(kept[twin]) && movable(m)) kept[twin] = m;
   }
   return kept;
 }
@@ -101,10 +106,8 @@ function compute(doc: TrackDocument): Finding[] {
     if (!graph.contacts.complete) {
       note('too-many', 'error', 'There are too many crossings to check', `Only the first ${MAX_CROSSINGS} were looked at, so the route and the checks are not complete. Was something copied many times by accident?`);
     }
-    const drawn = (m: NearMiss): boolean => {
-      const own = doc.elements.find((e) => e.id === elementIdOf(m.end.pathId));
-      return own?.type === 'path' && !own.locked;
-    };
+    const movable = new Set(doc.elements.flatMap((e) => (e.type === 'path' && !e.locked ? [e.id] : [])));
+    const drawn = (m: NearMiss): boolean => movable.has(elementIdOf(m.end.pathId));
     for (const m of oncePerGap(graph.contacts.nearMisses, drawn)) {
       note('near-miss', 'warning', 'This line stops just short', `There is ${formatDistance(m.gapMm)} of white between the end and the next line. On the printed mat that is a gap.`, {
         at: [m.point], elementIds: [elementIdOf(m.end.pathId)], measured: m.gapMm, limit: 0, unit: 'mm',
