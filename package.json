@@ -1,46 +1,38 @@
 {
   "name": "trackforge",
   "type": "module",
-  "version": "0.1.0",
-  "description": "TrackForge \u2014 A production-grade LFR / Robotics Track Designer SaaS Platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TrackForge: design, check and print competition tracks for line-following robots. Runs entirely in the browser, with no account.",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.23.4"
   },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro",
+    "check": "astro check",
     "test": "vitest run",
     "test:watch": "vitest",
-    "templates:kernel": "mkdir -p .tmp && printf \"export * from '../src/lib/geometry/index';\\nexport { validateTrack } from '../src/editor/validator';\\nexport { extractTrackModel } from '../src/editor/track-model';\\n\" > .tmp/entry.ts && esbuild .tmp/entry.ts --bundle --format=esm --platform=node --outfile=.tmp/track-kernel.mjs --log-level=error",
-    "templates:build": "npm run templates:kernel && node scripts/generate-templates.mjs",
-    "templates:push": "node scripts/push-templates.mjs"
+    "test:e2e": "node tests/e2e/run.mjs"
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.1",
-    "@astrojs/react": "^4.2.1",
-    "@astrojs/sitemap": "^3.3.1",
-    "@supabase/supabase-js": "^2.49.4",
-    "astro": "^7.2.1",
-    "clsx": "^2.1.1",
-    "date-fns": "^4.1.0",
-    "fabric": "^6.6.3",
-    "file-saver": "^2.0.5",
-    "jspdf": "^3.0.1",
-    "nanoid": "^5.1.5",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "stripe": "^22.5.0",
-    "zustand": "^5.0.5"
+    "@astrojs/react": "^7.1.11",
+    "@astrojs/sitemap": "^3.7.3",
+    "@fontsource-variable/archivo": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "astro": "^7.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.1.10",
-    "@types/react": "^18.3.31",
-    "@types/react-dom": "^18.3.7",
+    "@astrojs/check": "^0.9.12",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "fake-indexeddb": "^6.2.9",
     "puppeteer-core": "^25.9.0",
-    "tailwindcss": "^4.1.10",
-    "typescript": "^5.8.3",
-    "vitest": "^3.2.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }
