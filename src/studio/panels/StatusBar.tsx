@@ -11,12 +11,7 @@ function Pointer() {
   const pointer = useStudio((s) => s.pointer);
   const unit = useDoc().displayUnit;
   const show = (mm: number) => trimNumber(toUnit(mm, unit), unit === 'mm' ? 0 : 1);
-  return <span className="status-at">{pointer ? <>x <b>{show(pointer.x)}</b> y <b>{show(pointer.y)}</b> {unit}</> : <span className="status-hint"><Hint /></span>}</span>;
-}
-
-function Hint() {
-  const tool = useStudio((s) => s.tool);
-  return <>{TOOLS[tool].hint}</>;
+  return <span className="status-at">{pointer && <>x <b>{show(pointer.x)}</b> y <b>{show(pointer.y)}</b> {unit}</>}</span>;
 }
 
 export function StatusBar() {
@@ -27,10 +22,11 @@ export function StatusBar() {
   const shown = useCommand('showGrid');
   const unit = useDoc().displayUnit;
   const facts = useAnalysis((s) => s.result?.facts);
+  const tool = useStudio((s) => s.tool);
   return (
     <footer className="status">
       <Pointer />
-      <span className="status-hint status-wide"><Hint /></span>
+      <span className="status-hint status-wide">{TOOLS[tool].hint}</span>
       <span className="status-gap" />
       {facts && facts.inkMm > 0 && (
         <span className="status-facts" title={facts.routeMm ? 'From start to finish, or once round' : 'All lines together'}>
