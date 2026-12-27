@@ -20,7 +20,7 @@ export const ROBOTRACE: RuleProfile = {
     { check: 'finish-to-start', status: 'limit', limit: { target: 1000 }, severity: 'error', clause: '2-5', text: 'The goal line is 1 m behind the start line.' },
     { check: 'start-straight', status: 'limit', limit: { min: 250 }, severity: 'error', clause: '2-7', text: 'The line is straight for at least 250 mm before and after the start line and the goal line.' },
     { check: 'start-area', status: 'manual', severity: 'warning', clause: '2-6', text: 'The start and goal area reaches 200 mm to both sides of the line. The gates are 400 mm wide and 250 mm high.' },
-    { check: 'corner-markers', status: 'manual', severity: 'warning', clause: '2-8', text: 'A marker stands on the left of the line at every change of bend.' },
+    { check: 'corner-markers', status: 'limit', severity: 'error', clause: '2-8', text: 'A marker stands on the left of the line at every change of bend.' },
     { check: 'slope', status: 'manual', severity: 'info', clause: '2-9', text: 'The surface can slope by about 5°.' },
     { check: 'line-spacing', status: 'unspecified', severity: 'info', text: 'Distance between neighbouring lines.' },
     { check: 'edge-distance', status: 'unspecified', severity: 'info', text: 'Distance to the edge of the course.' },
