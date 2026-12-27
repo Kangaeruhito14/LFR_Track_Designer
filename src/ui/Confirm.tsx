@@ -25,7 +25,8 @@ export function Confirm() {
   return (
     <Dialog
       title={question.title} size="small" onClose={() => answer(false)}
-      footer={<><Button onClick={() => answer(false)}>Cancel</Button><Button tone={question.danger ? 'danger' : 'primary'} onClick={() => answer(true)} data-first>{question.yes}</Button></>}
+      // Enter must never destroy something, so a dangerous question begins at Cancel.
+      footer={<><Button onClick={() => answer(false)} data-first={question.danger}>Cancel</Button><Button tone={question.danger ? 'danger' : 'primary'} onClick={() => answer(true)} data-first={!question.danger || undefined}>{question.yes}</Button></>}
     >
       <p className="dialog-text">{question.text}</p>
     </Dialog>
