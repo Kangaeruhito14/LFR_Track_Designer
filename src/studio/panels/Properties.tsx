@@ -1,14 +1,15 @@
 /** What can be changed about the selection. With nothing selected: the board and the track as a whole. */
 import type { ReactNode } from 'react';
 import { type OrderMove, changeElement, changeElements, reorderElements } from '@/core/document/edit';
+import { nameOf } from '@/core/document/make';
 import type { LengthUnit, TrackElement } from '@/core/document/types';
-import { formatDistance, formatLength } from '@/core/units';
+import { countOf, formatDistance, formatLength } from '@/core/units';
+import { Button, IconButton } from '@/ui/Button';
 import { setFlag } from '../commands/arrange';
 import { runCommand, useCommand, type CommandId } from '../commands/table';
 import { useAnalysis } from '../state/analysis';
-import { countOf, nameOf } from '../state/elements';
 import { currentDoc, edit, get, useDoc, useStudio } from '../state/store';
-import { Button, ColorField, IconButton, NumberField, Segmented, Select, TextField, Toggle } from '../ui/controls';
+import { ColorField, NumberField, Segmented, Select, TextField, Toggle } from '../ui/controls';
 import { ElementFields } from './fields';
 import { PointFields } from './PointFields';
 import { Several } from './Several';
