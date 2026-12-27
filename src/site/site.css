@@ -21,16 +21,16 @@
   outline: none;
 }
 
+.site :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, table) {
+  margin: 0;
+}
+
 .wrap {
   width: min(var(--content), 100% - 2 * var(--edge));
   margin-inline: auto;
 }
 
 /* ── Type ────────────────────────────────────────────────────────────────── */
-
-.site :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, table) {
-  margin: 0;
-}
 
 .site :where(h1, h2, h3, h4) {
   font-stretch: 114%;
@@ -459,6 +459,31 @@
 .card:hover b {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* ── Picture of the studio ───────────────────────────────────────────────── */
+
+.shot {
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 24px 60px rgb(11 18 32 / 0.16);
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.shot-dark,
+:root[data-theme='dark'] .shot-light {
+  display: none;
+}
+
+:root[data-theme='dark'] .shot-dark {
+  display: block;
 }
 
 @media (max-width: 1000px) {
