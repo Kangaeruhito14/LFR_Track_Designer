@@ -64,7 +64,7 @@ const others = allTemplates().filter((f) => f.template.id !== template.id).sort(
       </section>
       <section>
         <h2>In the checks</h2>
-        <p>Compared with {profile.id === 'own' || doc.rules.custom ? <>limits of its own, set for this track</> : <>the rulebook <a href={`/rulebooks/#${profile.id}`}>{profile.name}</a></>}: {countOf(met, 'rule')} met, {broken === 0 ? 'none broken' : `${broken} broken`}{manual > 0 && `, and ${countOf(manual, 'rule')} that a person has to judge`}.</p>
+        <p>Compared with {doc.rules.custom ? <>limits of its own, set for this track</> : profile.sourceUrl ? <>the rulebook <a href={`/rulebooks/#${profile.id}`}>{profile.name}</a></> : <>our <a href="/rulebooks/#no-rulebook">suggestions for events without a rulebook</a></>}: {countOf(met, 'rule')} met, {broken === 0 ? 'none broken' : `${broken} broken`}{manual > 0 && `, and ${countOf(manual, 'rule')} that a person has to judge`}.</p>
         <p class="quiet">Your event has the last word. Open the track and choose another rulebook to compare it with that.</p>
       </section>
     </div>
