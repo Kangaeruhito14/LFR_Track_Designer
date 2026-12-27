@@ -19,6 +19,7 @@ export interface TemplateFacts {
   /** "2400 × 2300 mm" */
   readonly size: string;
   readonly length: string;
+  readonly lap: boolean;
   readonly tightest: string;
   readonly corners: number;
   readonly junctions: number;
@@ -39,7 +40,7 @@ export function templateFacts(template: Template): TemplateFacts {
     const doc = template.build();
     const f = factsOf(doc);
     facts = {
-      template, doc, size: `${doc.board.widthMm} × ${doc.board.heightMm} mm`, length: formatDistance(f.routeMm ?? f.inkMm),
+      template, doc, size: `${doc.board.widthMm} × ${doc.board.heightMm} mm`, length: formatDistance(f.routeMm ?? f.inkMm), lap: f.lap,
       tightest: f.tightestMm === null ? 'none' : formatDistance(f.tightestMm), corners: f.corners, junctions: f.junctions,
       runs: ROBOT_PRESETS.map((robot) => runOf(doc, robot)),
     };
