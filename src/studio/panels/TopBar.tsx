@@ -24,7 +24,7 @@ export const MENUS: readonly { readonly name: string; readonly entries: readonly
   },
   {
     name: 'Arrange',
-    entries: ['group', 'ungroup', '-', 'front', 'forward', 'backward', 'back', '-', 'turnRight', 'turnLeft', 'flipX', 'flipY', '-', 'spreadX', 'spreadY', '-', 'lock', 'hide', 'showAll'],
+    entries: ['group', 'ungroup', '-', 'front', 'forward', 'backward', 'back', '-', 'turnRight', 'turnLeft', 'turnSlightly', 'flipX', 'flipY', '-', 'spreadX', 'spreadY', '-', 'lock', 'hide', 'showAll'],
   },
   { name: 'Track', entries: ['board', 'centre', '-', 'join', 'close', 'reverse', 'round', 'split', 'convert', '-', 'checks', 'rules', 'drive'] },
   { name: 'Help', entries: ['guide', 'rulebooks', 'shortcuts', 'palette', '-', 'privacy'] },
