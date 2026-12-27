@@ -1,0 +1,21 @@
+---
+/** The studio as it really looks, in the colours of the page. The pictures are made by scripts/pictures.mjs. */
+import { Picture } from 'astro:assets';
+import dark from '../assets/studio-dark.png';
+import light from '../assets/studio-light.png';
+
+interface Props { sizes: string }
+const { sizes } = Astro.props;
+const looks = [{ name: 'light', src: light }, { name: 'dark', src: dark }];
+const widths = [640, 960, 1280, 1920, 2560];
+---
+
+<div class="shot">
+  {looks.map(({ name, src }) => (
+    <Picture
+      src={src} formats={['avif', 'webp']} fallbackFormat="png" widths={widths} sizes={sizes} loading="lazy"
+      pictureAttributes={{ class: `shot-${name}` }}
+      alt="The studio with a competition track open: tools on the left, the parts library, the board with rulers, and the list of checks on the right."
+    />
+  ))}
+</div>
