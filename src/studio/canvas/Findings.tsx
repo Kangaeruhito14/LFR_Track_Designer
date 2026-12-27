@@ -24,14 +24,13 @@ export function Findings({ view }: { view: View }) {
   const focus = useStudio((s) => s.finding);
   const findings = useFindings();
   if (!shown) return null;
-  let left = MOST_PINS;
   const crowded = findings.reduce((n, f) => n + (f.severity === 'info' ? 0 : f.at.length), 0) > CROWDED;
-  // The one that is pointed out is drawn last, on top of the others.
-  const list = [...findings].reverse().sort((a, b) => Number(a.id === focus) - Number(b.id === focus));
+  const pins = findings.flatMap((f) => f.at.map((point, i) => ({ f, point, i })));
+  // Serious ones lie on top. The one that is pointed out comes last, above all others, and never falls under the limit.
+  const others = pins.filter(({ f }) => f.severity !== 'info' && f.id !== focus).slice(0, MOST_PINS).reverse();
   return (
     <>
-      {list.filter((f) => f.severity !== 'info' || f.id === focus).flatMap((f) => f.at.map((point, i) => {
-        if (--left < 0) return null;
+      {[...others, ...pins.filter(({ f }) => f.id === focus)].map(({ f, point, i }) => {
         const p = toScreen(view, point);
         return (
           <g
@@ -48,7 +47,7 @@ export function Findings({ view }: { view: View }) {
             )}
           </g>
         );
-      }))}
+      })}
     </>
   );
 }
