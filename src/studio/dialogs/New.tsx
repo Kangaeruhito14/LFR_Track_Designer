@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { BOARD_PRESETS, createDocument } from '@/core/document/create';
 import type { TrackDocument } from '@/core/document/types';
 import { thumbnail } from '@/core/export/thumbnail';
+import { newTrackFor } from '@/core/rules/new-track';
+import { PROFILES } from '@/core/rules/profiles';
 import { type TrackInfo, listTracks, loadTrack } from '@/storage/tracks';
 import { TEMPLATES } from '@/templates';
 import { Button } from '@/ui/Button';
@@ -16,10 +18,22 @@ import { Dialog, closeDialog } from '../ui/Dialog';
 
 const LARGEST = 6000;
 
-function begin(widthMm: number, heightMm: number, dark: boolean): void {
+const begin = (doc: TrackDocument): void => void switchTo({ ...doc, displayUnit: get().settings.unit }, null);
+
+function blank(widthMm: number, heightMm: number, dark: boolean): TrackDocument {
   const doc = createDocument({ widthMm, heightMm });
-  const colours: Partial<TrackDocument> = dark ? { board: { ...doc.board, color: '#000000' }, line: { ...doc.line, color: '#ffffff' } } : {};
-  void switchTo({ ...doc, ...colours, displayUnit: get().settings.unit }, null);
+  return dark ? { ...doc, board: { ...doc.board, color: '#000000' }, line: { ...doc.line, color: '#ffffff' } } : doc;
+}
+
+/** A board to choose, drawn at the same scale as the others. */
+function Board({ name, detail, make }: { name: string; detail: string; make: () => TrackDocument }) {
+  const { widthMm, heightMm, color } = make().board;
+  return (
+    <button type="button" className="board-choice" onClick={() => begin(make())}>
+      <svg viewBox={`0 0 ${LARGEST} 4000`} preserveAspectRatio="xMinYMax meet" aria-hidden="true"><rect className={color === '#000000' ? 'is-dark' : undefined} x={0} y={4000 - heightMm} width={widthMm} height={heightMm} /></svg>
+      <span><b>{name}</b><small>{detail}</small></span>
+    </button>
+  );
 }
 
 function Blank() {
@@ -29,18 +43,26 @@ function Blank() {
     <section className="new-blank">
       <h3>Empty board</h3>
       <Segmented bare label="Colours" value={style} options={[{ value: 'light', label: 'Black line on white' }, { value: 'dark', label: 'White line on black' }]} onChange={setStyle} />
-      <div className={`boards boards-${style}`}>
-        {BOARD_PRESETS.map((b) => (
-          <button key={b.id} type="button" className="board-choice" onClick={() => begin(b.widthMm, b.heightMm, style === 'dark')}>
-            <svg viewBox={`0 0 ${LARGEST} 4000`} preserveAspectRatio="xMinYMax meet" aria-hidden="true"><rect x={0} y={4000 - b.heightMm} width={b.widthMm} height={b.heightMm} /></svg>
-            <span><b>{b.label}</b><small>{b.detail}</small></span>
-          </button>
-        ))}
+      <div className="boards">
+        {BOARD_PRESETS.map((b) => <Board key={b.id} name={b.label} detail={b.detail} make={() => blank(b.widthMm, b.heightMm, style === 'dark')} />)}
       </div>
       <div className="fields new-size">
         <NumberField label="Width" value={size.w} min={50} max={50000} step={100} onChange={(w) => setSize({ ...size, w })} />
         <NumberField label="Height" value={size.h} min={50} max={50000} step={100} onChange={(h) => setSize({ ...size, h })} />
-        <Button onClick={() => begin(size.w, size.h, style === 'dark')}>Start with this size</Button>
+        <Button onClick={() => begin(blank(size.w, size.h, style === 'dark'))}>Start with this size</Button>
+      </div>
+    </section>
+  );
+}
+
+function ForRulebook() {
+  return (
+    <section>
+      <h3>Empty board for a rulebook</h3>
+      <div className="boards">
+        {PROFILES.map((p) => p.board && (
+          <Board key={p.id} name={p.name} detail={`${p.board.widthMm} × ${p.board.heightMm} mm, line ${p.board.lineMm} mm`} make={() => newTrackFor(p)} />
+        ))}
       </div>
     </section>
   );
@@ -106,6 +128,7 @@ export function New() {
       <div className="new">
         <Recent />
         <Blank />
+        <ForRulebook />
         <Templates />
       </div>
     </Dialog>
