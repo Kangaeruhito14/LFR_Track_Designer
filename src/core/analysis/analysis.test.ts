@@ -75,6 +75,23 @@ describe('bends', () => {
     expect(bends.filter((b) => b.kind === 'corner').length).toBeGreaterThanOrEqual(1);
     expect(radius('curve')).toHaveLength(1);
   });
+
+  it('counts a bend once, also when a closed line begins in the middle of it', () => {
+    const square = [[200, 200], [800, 200], [800, 800], [200, 800]].map(([x, y], i) => node(`n${i}`, x, y, { radius: 100 }));
+    const bends = findBends(withElements(board(), path('lap', square, true)));
+    expect(bends).toHaveLength(4);
+    for (const b of bends) {
+      expect(b.turnDeg).toBeCloseTo(90, 6);
+      // The middle of the bend, on the diagonal of the corner.
+      expect(Math.hypot(b.point.x - 500, b.point.y - 500)).toBeCloseTo(Math.hypot(200, 200) + 100, 6);
+    }
+  });
+
+  it('counts a circle as one bend', () => {
+    const [only, ...rest] = findBends(withElements(board(), component('c', 'circle', 500, 500, { radius: 200 })));
+    expect(rest).toHaveLength(0);
+    expect(Math.abs(only.turnDeg)).toBeCloseTo(360, 6);
+  });
 });
 
 describe('straight runs', () => {
