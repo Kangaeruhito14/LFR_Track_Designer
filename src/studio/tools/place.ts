@@ -1,14 +1,14 @@
 /** Puts down something from the library. What is about to be placed follows the pointer. */
 import { componentDef } from '@/core/components/catalog';
 import { addElements } from '@/core/document/edit';
+import { type Item, itemName, makeComponent, makeMarker, makeProp, makeSpan } from '@/core/document/make';
 import { type TrackPath, anchorAt, trackPaths } from '@/core/document/paths';
 import type { ComponentElement, TrackDocument, TrackElement } from '@/core/document/types';
 import { endsOf, fitEnds } from '@/core/editing/ends';
 import { snapPoint } from '@/core/editing/snap';
 import { nearestOnPath } from '@/core/geometry/path';
 import { applySimilarity, tidyAngle, turnedAngle } from '@/core/geometry/transform';
-import { itemName, makeComponent, makeMarker, makeProp, makeSpan } from '../state/elements';
-import { currentDoc, edit, get, type Item, set, showDraft } from '../state/store';
+import { currentDoc, edit, get, set, showDraft } from '../state/store';
 import { type At, type Tool, NO_TARGETS, overlay, targetsFor } from './tool';
 
 let turned = 0;
