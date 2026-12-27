@@ -1,0 +1,24 @@
+---
+/** The library of the studio, drawn by the same code that draws the board. */
+import { CATALOG } from '../../core/components/catalog';
+import { previewOf } from '../../core/components/preview';
+import { type Item, itemName } from '../../core/document/make';
+import type { PropKind, SpanKind } from '../../core/document/types';
+import { svgBody } from '../../core/export/svg';
+
+const items: Item[] = [
+  ...CATALOG.map((c): Item => ({ type: 'component', kind: c.kind })),
+  ...(['gap', 'dash', 'invert', 'width'] satisfies SpanKind[]).map((kind): Item => ({ type: 'span', kind })),
+  ...(['obstacle', 'cylinder', 'bridge', 'ramp', 'seesaw', 'bump'] satisfies PropKind[]).map((kind): Item => ({ type: 'prop', kind })),
+];
+const tiles = items.map((item) => {
+  const { scene, viewBox } = previewOf(item);
+  return { name: itemName(item), viewBox, body: svgBody(scene.nodes, { prefix: `part-${item.type}-${item.kind}-` }) };
+});
+---
+
+<ul class="parts">
+  {tiles.map((t) => (
+    <li><svg viewBox={t.viewBox} aria-hidden="true" set:html={t.body} /><span>{t.name}</span></li>
+  ))}
+</ul>
