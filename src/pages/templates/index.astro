@@ -1,0 +1,27 @@
+---
+import Page from '../../layouts/Page.astro';
+import PageHead from '../../site/PageHead.astro';
+import { allTemplates } from '../../site/facts';
+import '../../site/pages.css';
+
+const templates = allTemplates();
+---
+
+<Page title="Templates" description="Finished line-follower tracks to open, change and print: sprint, oval, figure eight, rescue line, Robotrace practice and two festival mats. With true-size PDF files for A4 and A3.">
+  <PageHead title="Finished tracks to start from" lead="Every template is a normal track. Open it in the studio and change what you like, or download the PDF and print it as it is." />
+  <ul class="wrap template-list">
+    {templates.map(({ template: t, doc, size, length, tightest }) => (
+      <li>
+        <a class="template-picture" href={`/templates/${t.id}/`} tabindex="-1" aria-hidden="true"><img src={`/pictures/${t.id}.svg`} alt="" width={doc.board.widthMm} height={doc.board.heightMm} loading="lazy" decoding="async" /></a>
+        <h2><a href={`/templates/${t.id}/`}>{t.name}</a></h2>
+        <p>{t.about}</p>
+        <dl class="facts">
+          <div><dt>Board</dt><dd>{size}</dd></div>
+          <div><dt>Route</dt><dd>{length}</dd></div>
+          <div><dt>Tightest bend</dt><dd>{tightest}</dd></div>
+        </dl>
+        <p class="actions"><a class="button button-small" href={`/studio/?template=${t.id}`}>Open in the studio</a><a class="more" href={`/templates/${t.id}/`}>Details and files</a></p>
+      </li>
+    ))}
+  </ul>
+</Page>
