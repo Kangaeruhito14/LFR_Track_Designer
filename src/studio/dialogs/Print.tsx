@@ -7,14 +7,14 @@ import { planPrint } from '@/core/print/plan';
 import { preflight } from '@/core/print/preflight';
 import { buildScene } from '@/core/scene/build';
 import type { Scene } from '@/core/scene/nodes';
-import { formatLength } from '@/core/units';
+import { countOf, formatLength } from '@/core/units';
+import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
+import { LatePicture } from '@/ui/Picture';
 import { downloadPdf } from '../commands/output';
-import { countOf } from '../state/elements';
 import { currentDoc, useDoc, useStudio } from '../state/store';
-import { Button, NumberField, Segmented, Select, Toggle } from '../ui/controls';
+import { NumberField, Segmented, Select, Toggle } from '../ui/controls';
 import { Dialog, closeDialog } from '../ui/Dialog';
-import { Icon } from '../ui/Icon';
-import { LatePicture } from '../ui/Picture';
 
 const LAYOUTS: readonly { readonly id: PrintLayout; readonly name: string; readonly about: string }[] = [
   { id: 'sheet', name: 'One sheet', about: 'As large as the board, for a print shop' },
