@@ -3,6 +3,7 @@
  * it looks?
  */
 import { closeApproaches, edgeGaps } from '../analysis/clearance';
+import { contrast } from '../color';
 import type { TrackDocument } from '../document/types';
 import { elementIdOf, isVisible, poseOf, trackPaths } from '../document/paths';
 import { MAX_CROSSINGS } from '../topology/contacts';
@@ -12,20 +13,6 @@ import { formatDistance } from '../units';
 import type { Finding, Severity } from './types';
 
 type Draft = Omit<Finding, 'id'>;
-
-/** WCAG relative luminance, 0 to 1. */
-export function luminance(hex: string): number {
-  const channel = (i: number) => {
-    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-}
-
-export function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
 
 const cache = new WeakMap<TrackDocument, Finding[]>();
 
