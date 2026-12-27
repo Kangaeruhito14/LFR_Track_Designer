@@ -1,0 +1,310 @@
+/* My tracks. The page itself has the look of the public pages. */
+
+.tracks {
+  min-height: 60vh;
+}
+
+.tracks-top {
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.list-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+  font-size: 15.5px;
+}
+
+.list-bar .gap {
+  flex: 1;
+}
+
+.list-bar .input,
+.list-bar select {
+  height: 40px;
+}
+
+.places {
+  display: flex;
+  gap: 24px;
+  margin-right: 12px;
+}
+
+.places button {
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-weight: 620;
+  cursor: pointer;
+}
+
+.places button:hover {
+  color: var(--text);
+}
+
+.places button[aria-pressed='true'] {
+  border-bottom-color: var(--text);
+  color: var(--text);
+}
+
+.places small {
+  margin-left: 2px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.find {
+  position: relative;
+  width: 220px;
+}
+
+.find .icon {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  translate: 0 -50%;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.find .input {
+  padding-left: 34px;
+}
+
+.list-bar .select {
+  width: 160px;
+}
+
+.track-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 36px 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.track {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 4px;
+  min-width: 0;
+}
+
+.track-picture {
+  display: block;
+  margin-bottom: 8px;
+  padding: 6%;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--desk);
+  text-decoration: none;
+}
+
+a.track-picture:hover {
+  border-color: var(--text);
+}
+
+.track .picture {
+  overflow: visible;
+  background: none;
+}
+
+/* As large as fits, so that the shadow is around the board and not around the frame. */
+.track .picture > img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  margin: auto;
+  box-shadow: 0 1px 6px rgb(11 18 32 / 0.22);
+}
+
+.track .track-blank {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.5;
+  padding: 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.is-binned .picture {
+  opacity: 0.55;
+}
+
+.tracks .track h2 {
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  font-stretch: 104%;
+  font-weight: 660;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+.track h2 a {
+  text-decoration: none;
+}
+
+.track h2 a:hover {
+  text-decoration: underline;
+}
+
+.track > .input {
+  height: 32px;
+  margin-inline: -9px;
+  width: calc(100% + 18px);
+  font-weight: 600;
+}
+
+.track p {
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.track-actions {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 0 -6px;
+  color: var(--muted);
+}
+
+.track-actions .icon-btn {
+  width: 34px;
+  height: 34px;
+  color: inherit;
+}
+
+.track-actions .icon-btn:hover {
+  color: var(--text);
+}
+
+.nothing {
+  display: grid;
+  gap: 14px;
+  padding: clamp(32px, 6vw, 72px) 0;
+}
+
+.nothing p,
+p.nothing {
+  color: var(--muted);
+}
+
+.nothing .button:not(.button-main) {
+  color: var(--text);
+}
+
+.nothing .actions {
+  margin-top: 10px;
+}
+
+.trouble {
+  max-width: 46rem;
+  padding: 14px 18px;
+  border-radius: 4px;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.safety {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 40px clamp(32px, 5vw, 72px);
+  margin-top: clamp(72px, 9vw, 120px);
+  padding-top: 40px;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+}
+
+.safety > div {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.tracks .safety h2 {
+  font-size: 1.22rem;
+}
+
+.safety p {
+  color: var(--muted);
+}
+
+.safety .actions {
+  margin-top: 6px;
+}
+
+.safety .button,
+.list-bar .button {
+  cursor: pointer;
+}
+
+.safety .button {
+  color: var(--text);
+}
+
+.safety .button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.safety .button-danger {
+  color: var(--stop);
+}
+
+.safety .button-danger:hover {
+  border-color: var(--stop);
+  background: var(--stop-soft);
+}
+
+.drop-here {
+  position: fixed;
+  z-index: 40;
+  inset: 12px;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--text);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--page) 88%, transparent);
+  font-size: 28px;
+  font-stretch: 112%;
+  font-weight: 760;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .track-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 14px;
+  }
+
+  .track-actions {
+    justify-content: space-between;
+    margin-right: -6px;
+    gap: 0;
+  }
+
+  .places {
+    width: 100%;
+  }
+
+  .find {
+    flex: 1 1 150px;
+  }
+
+  .list-bar .gap {
+    display: none;
+  }
+
+  .list-bar .button {
+    flex: 1 1 auto;
+  }
+}
