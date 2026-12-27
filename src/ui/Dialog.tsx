@@ -1,5 +1,5 @@
 /** A modal window. The browser's own dialog element handles focus, Escape and what is behind it. */
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { IconButton } from './Button';
 
 export interface DialogProps {
@@ -18,7 +18,8 @@ export function Dialog({ title, about, size = 'medium', footer, children, onClos
   const titleId = useId();
   const pressedOutside = useRef(false);
 
-  useEffect(() => {
+  // A layout effect ends while the window is still on the page. Only then can the browser give the focus back.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
     // Otherwise the browser would begin at the Close button.
