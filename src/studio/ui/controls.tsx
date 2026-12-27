@@ -1,52 +1,9 @@
-/** Buttons and form fields. Every field commits one undoable step and explains itself by its label. */
-import {
-  type ButtonHTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode, forwardRef, useEffect, useId, useLayoutEffect, useRef, useState,
-} from 'react';
+/** Form fields. Every field commits one undoable step and explains itself by its label. */
+import { type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { clamp } from '@/core/geometry/vec';
 import { formatLength, parseLength, parseNumber, toUnit, trimNumber } from '@/core/units';
+import { Icon, type IconName } from '@/ui/Icon';
 import { useDoc } from '../state/store';
-import { Icon, type IconName } from './Icon';
-
-// ── Buttons ───────────────────────────────────────────────────────────────
-
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  tone?: 'plain' | 'primary' | 'go' | 'quiet' | 'danger';
-  icon?: IconName;
-  small?: boolean;
-}
-
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({ tone = 'plain', icon, small, className = '', children, ...rest }, ref) {
-  return (
-    <button ref={ref} type="button" className={`btn btn-${tone}${small ? ' btn-small' : ''} ${className}`} {...rest}>
-      {icon && <Icon name={icon} size={small ? 16 : 18} />}
-      {children && <span>{children}</span>}
-    </button>
-  );
-});
-
-interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  icon: IconName;
-  /** Read out, and shown when the pointer rests on the button. */
-  label: string;
-  keys?: string;
-  pressed?: boolean;
-  tip?: 'below' | 'above' | 'right' | 'left';
-  size?: number;
-}
-
-export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { icon, label, keys, pressed, tip = 'below', size, className = '', ...rest }, ref,
-) {
-  return (
-    <button
-      ref={ref} type="button" className={`icon-btn ${className}`} aria-label={label} aria-pressed={pressed} data-tip={keys ? `${label}  ${keys}` : label} data-tip-side={tip} {...rest}
-    >
-      <Icon name={icon} size={size} />
-    </button>
-  );
-});
-
-// ── Fields ────────────────────────────────────────────────────────────────
 
 export function Field({ label, hint, wide, children, htmlFor, onScrub }: {
   label: string; hint?: string; wide?: boolean; children: ReactNode; htmlFor?: string; onScrub?: (event: PointerEvent<HTMLLabelElement>) => void;
