@@ -9,7 +9,8 @@ import { create } from 'zustand';
 import { createDocument } from '@/core/document/create';
 import { type IdSet, withGroups } from '@/core/document/edit';
 import { type History, commit, redo, startHistory, undo } from '@/core/document/history';
-import type { Id, MarkerKind, PropKind, SpanKind, TrackDocument } from '@/core/document/types';
+import type { Item } from '@/core/document/make';
+import type { Id, TrackDocument } from '@/core/document/types';
 import type { AlignGuide, SnapKind } from '@/core/editing/snap';
 import type * as B from '@/core/geometry/bounds';
 import type { Vec } from '@/core/geometry/vec';
@@ -21,13 +22,6 @@ export type ToolId = 'select' | 'points' | 'pen' | 'place' | 'connect' | 'area' 
 export type SideTab = 'library' | 'layers';
 export type PanelTab = 'properties' | 'checks' | 'drive';
 export type DialogId = 'new' | 'export' | 'print' | 'share' | 'versions' | 'shortcuts' | 'palette' | 'import' | 'rules' | 'board';
-
-/** What the next click on the board puts down. */
-export type Item =
-  | { readonly type: 'component'; readonly kind: string }
-  | { readonly type: 'marker'; readonly kind: MarkerKind }
-  | { readonly type: 'span'; readonly kind: SpanKind }
-  | { readonly type: 'prop'; readonly kind: PropKind };
 
 /** Temporary marks on top of the track: where the pointer snaps, what is being measured. */
 export interface Overlay {
@@ -53,13 +47,6 @@ export type SaveState =
   /** This browser cannot store tracks at all, for example in some private windows. */
   | { readonly state: 'off'; readonly message: string };
 
-export interface Toast {
-  readonly id: number;
-  readonly text: string;
-  readonly tone: 'plain' | 'good' | 'bad';
-  readonly action?: { readonly label: string; readonly run: () => void };
-}
-
 export interface ContextMenu {
   readonly x: number;
   readonly y: number;
@@ -73,6 +60,7 @@ export interface StudioState {
   /** Chosen points of the one selected line. */
   readonly nodes: ReadonlySet<string>;
   readonly tool: ToolId;
+  /** What the next click on the board puts down. */
   readonly item: Item | null;
   readonly pen: PenOptions;
   readonly view: View;
@@ -86,7 +74,6 @@ export interface StudioState {
   readonly menu: ContextMenu | null;
   readonly settings: Settings;
   readonly save: SaveState;
-  readonly toasts: readonly Toast[];
   /** Finding that is pointed out on the board. */
   readonly finding: string | null;
 }
@@ -114,7 +101,6 @@ export const useStudio = create<StudioState>(() => ({
   menu: null,
   settings: DEFAULT_SETTINGS,
   save: { state: 'new' },
-  toasts: [],
   finding: null,
 }));
 
@@ -209,7 +195,7 @@ export function zoomBy(factor: number, at?: Vec): void {
 }
 export const pan = (dx: number, dy: number): void => set((s) => ({ view: { ...s.view, x: s.view.x + dx, y: s.view.y + dy } }));
 
-// ── Settings and messages ─────────────────────────────────────────────────
+// ── Settings and windows ──────────────────────────────────────────────────
 
 export function changeSettings(change: Partial<Settings>): void {
   const settings = { ...get().settings, ...change };
@@ -217,13 +203,5 @@ export function changeSettings(change: Partial<Settings>): void {
   saveSettings(settings);
   if (change.theme) dispatchEvent(new Event('trackforge:theme'));
 }
-
-let toastId = 0;
-export function say(text: string, tone: Toast['tone'] = 'plain', action?: Toast['action']): void {
-  const id = ++toastId;
-  set((s) => ({ toasts: [...s.toasts.filter((t) => t.text !== text).slice(-2), { id, text, tone, action }] }));
-  setTimeout(() => dismiss(id), action || tone === 'bad' ? 9000 : 4500);
-}
-export const dismiss = (id: number): void => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
 
 export const openDialog = (dialog: DialogId | null): void => set({ dialog, menu: null });
