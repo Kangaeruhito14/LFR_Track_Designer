@@ -6,7 +6,7 @@ import { type AnchorPoint, type TrackPath, isVisible, resolveAnchor } from '../.
 import type { MarkerElement, SpanElement } from '../../document/types';
 import { pointAtS } from '../../geometry/path';
 import type { Vec } from '../../geometry/vec';
-import type { Check, CheckContext, Measure } from './check';
+import { type Check, type CheckContext, type Measure, onTheTrack } from './check';
 
 interface GapInfo {
   readonly id: string;
@@ -132,9 +132,9 @@ export const MARK_CHECKS: Readonly<Record<string, Check>> = {
     label: 'Gaps in the line', unit: '', uses: ['allowed'], problem: 'The line has a gap here',
     run: (ctx, limit) => {
       const list = gapsOf(ctx);
-      if (limit.allowed !== false) return { measures: list.length === 0 ? null : [], summary: `${list.length} on the track` };
+      if (limit.allowed !== false) return { measures: list.length === 0 ? null : [], summary: onTheTrack(list) };
       return {
-        measures: [], summary: 'None',
+        measures: [], summary: onTheTrack(list),
         findings: list.map((g) => ({ title: 'The line has a gap here', detail: 'This rulebook does not allow gaps.', at: [g.at.point], elementIds: [g.id] })),
       };
     },
@@ -150,7 +150,7 @@ export const MARK_CHECKS: Readonly<Record<string, Check>> = {
       if (list.length === 0) return { measures: null };
       const bent = list.filter((g) => straightRun(ctx.doc, g.at.path, g.lo, true) < g.lengthMm - 0.5);
       return {
-        measures: [], summary: 'All gaps are on straight line',
+        measures: [], summary: bent.length === 0 ? 'All gaps are on straight line' : `${list.length - bent.length} of ${list.length} on straight line`,
         findings: bent.map((g) => ({
           title: 'The gap is in a bend', detail: 'A robot cannot tell which way the line goes on. Move the gap to a straight part.',
           at: [g.at.point], elementIds: [g.id],
@@ -188,7 +188,7 @@ export const MARK_CHECKS: Readonly<Record<string, Check>> = {
       const { changes, missing, stray } = cornerMarkers(ctx);
       if (changes === 0 && stray.length === 0) return { measures: null };
       return {
-        measures: [], summary: `All ${changes} places have one`,
+        measures: [], summary: missing.length === 0 ? `All ${changes} places have one` : `${changes - missing.length} of ${changes} places have one`,
         findings: [
           ...missing.map((m, i) => ({
             title: 'There is no marker where the bend changes', detail: 'It belongs on the left of the line, seen in the direction of travel.',
