@@ -37,7 +37,6 @@ const keep = (next: Drawing | null): void => {
   drawing = next;
   usePen.setState({ points: next?.shape.nodes.length ?? 0 });
 };
-export const isDrawing = (): boolean => drawing !== null;
 
 const text = (mm: number): string => formatLength(mm, currentDoc().displayUnit);
 
