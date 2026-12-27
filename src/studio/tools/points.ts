@@ -7,7 +7,7 @@ import { snapDirection, snapPoint } from '@/core/editing/snap';
 import { type PathNode, type PathShape, edgeCount, nearestOnPath, rawEdge, resolvePath, sToAnchor } from '@/core/geometry/path';
 import { pointAt } from '@/core/geometry/segment';
 import { insertNode, moveNodes, nodeIndex, patchNode } from '@/core/geometry/shape';
-import { type Vec, add, addScaled, clamp, dist, dot, left, len, mid, scale, sub, tidy, toDeg, turnBetween, unit } from '@/core/geometry/vec';
+import { type Vec, add, addScaled, clamp, dist, dot, left, len, mid, scale, sub, toDeg, turnBetween, unit } from '@/core/geometry/vec';
 import { formatAngle, formatLength } from '@/core/units';
 import { currentDoc, edit, get, select, set, showDraft, type StudioState, shownDoc } from '../state/store';
 import { boxBetween, dragging, setCursor } from './select';
@@ -294,5 +294,3 @@ export const pointsTool: Tool = {
   leave() { set({ hovered: null }); },
   stop() { set({ hovered: null, nodes: new Set() }); },
 };
-
-export const tidyPoint = (p: Vec): Vec => ({ x: tidy(p.x), y: tidy(p.y) });
