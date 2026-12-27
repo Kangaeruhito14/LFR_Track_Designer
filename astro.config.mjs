@@ -11,6 +11,8 @@ export default defineConfig({
   output: 'static',
   server: { port: 4331 },
   devToolbar: { enabled: false },
+  // No page shows code, and the highlighter's inline styles would break the rules below.
+  markdown: { syntaxHighlight: false },
   integrations: [react(), ...(site ? [sitemap()] : [])],
   security: {
     // Nothing may be loaded from, or sent to, any other address. Scripts and styles are allowed by hash.
