@@ -18,12 +18,16 @@ const MOST = 60;
 export const profileOf = (doc: TrackDocument): RuleProfile => doc.rules.custom ?? findProfile(doc.rules.profileId);
 
 function runItem(ctx: CheckContext, item: RuleItem, index: number): RuleResult {
-  const check = CHECKS[item.check];
+  // The name comes from the document, so it must not reach what every object inherits.
+  const check = Object.hasOwn(CHECKS, item.check) ? CHECKS[item.check] : undefined;
   const label = check?.label ?? item.text;
   if (item.status === 'unspecified') return { item, label, outcome: 'unspecified', findings: [] };
   if (item.status === 'manual' || !check) return { item, label, outcome: 'manual', findings: [] };
 
   const limit = item.limit ?? {};
+  if (check.most !== undefined && (limit.min ?? 0) > check.most) {
+    return { item, label, outcome: 'manual', findings: [], measured: `Distances above ${show(check.most, check.unit)} are not measured` };
+  }
   const outcome = check.run(ctx, limit);
   if (outcome.measures === null) return { item, label, outcome: 'not-applicable', findings: [] };
 
