@@ -64,6 +64,9 @@ const Board = memo(function Board() {
 // ── Input ─────────────────────────────────────────────────────────────────
 
 const DOUBLE_MS = 400;
+const HOLD_MS = 500;
+/** A finger that rests is never quite still. */
+const HOLD_PX = 8;
 
 interface Finger { x: number; y: number }
 
@@ -75,6 +78,7 @@ class Input {
   private lastPress = { time: 0, x: 0, y: 0, count: 0 };
   private readonly fingers = new Map<number, Finger>();
   private pinch: { distance: number; x: number; y: number } | null = null;
+  private holding: ReturnType<typeof setTimeout> | undefined;
 
   private get tool() { return TOOLS[get().tool].tool; }
 
@@ -93,7 +97,31 @@ class Input {
     dragging.cancel = () => this.cancel();
   }
 
+  /** Opens the menu for whatever is at this place. */
+  menu(at: At): void {
+    const s = get();
+    if (s.phase !== 'ready' || (s.tool !== 'select' && s.tool !== 'points')) return;
+    // After a long touch, a drag may just have begun.
+    this.cancel();
+    const hit = hitsAt(s.history.present, at.p, at.near)[0];
+    if (hit && !s.selection.has(hit.id)) select([hit.id]);
+    else if (!hit && s.tool === 'select') select([]);
+    set({ menu: at.screen });
+  }
+
+  /** iPhones do not report a long touch, so it is timed here. */
+  private hold(at: At): void {
+    this.holding = setTimeout(() => {
+      this.menu(at);
+      // The finger leaves the glass over the menu. That must not count as a choice.
+      const swallow = (e: MouseEvent) => e.stopPropagation();
+      addEventListener('click', swallow, { capture: true, once: true });
+      addEventListener('pointerdown', () => removeEventListener('click', swallow, { capture: true }), { capture: true, once: true });
+    }, HOLD_MS);
+  }
+
   cancel(): void {
+    clearTimeout(this.holding);
     const { drag } = this;
     this.drag = null;
     dragging.cancel = null;
@@ -127,6 +155,7 @@ class Input {
     }
     if (event.button !== 0) return;
     this.begin(this.tool.press?.(at, this.count(at)), event.pointerId);
+    if (at.touch) this.hold(at);
   }
 
   move(event: ReactPointerEvent<HTMLElement>): void {
@@ -140,6 +169,7 @@ class Input {
       return;
     }
     this.last = at;
+    if (dist(at.screen, this.lastPress) > HOLD_PX) clearTimeout(this.holding);
     if (!at.touch) set({ pointer: at.p });
     if (this.drag) {
       if (event.pointerId === this.pointer) this.drag.move(at);
@@ -148,6 +178,7 @@ class Input {
 
   up(event: ReactPointerEvent<HTMLElement>): void {
     this.fingers.delete(event.pointerId);
+    clearTimeout(this.holding);
     if (this.pinch) {
       if (this.fingers.size === 0) this.pinch = null;
       return;
@@ -242,18 +273,7 @@ export function Canvas() {
     <div
       ref={ref} className="canvas" role="application" aria-label={`Drawing area for ${title}`} tabIndex={-1}
       onPointerDown={(e) => input.down(e)} onPointerMove={(e) => input.move(e)} onPointerUp={(e) => input.up(e)} onPointerCancel={(e) => input.up(e)} onPointerLeave={() => input.leave()}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        // A long press opens the menu too, and a drag may just have begun.
-        input.cancel();
-        const at = atOf(e);
-        const s = get();
-        if (s.phase !== 'ready' || (s.tool !== 'select' && s.tool !== 'points')) return;
-        const hit = hitsAt(s.history.present, at.p, at.near)[0];
-        if (hit && !s.selection.has(hit.id)) select([hit.id]);
-        else if (!hit && s.tool === 'select') select([]);
-        set({ menu: at.screen });
-      }}
+      onContextMenu={(e) => { e.preventDefault(); input.menu(atOf(e)); }}
       onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }}
       onDrop={(e) => {
         const file = e.dataTransfer.files[0];
