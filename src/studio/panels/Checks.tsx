@@ -1,5 +1,6 @@
 /** What the checks measured, against which rulebook, and what to do about it. */
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { nameOf } from '@/core/document/make';
 import * as B from '@/core/geometry/bounds';
 import { PAPERS } from '@/core/print/options';
 import { reportPages } from '@/core/print/report';
@@ -8,14 +9,14 @@ import { FIX_LABEL, applyAll, canFix } from '@/core/rules/fix';
 import { PROFILES } from '@/core/rules/profiles';
 import { type Problem, STATUS_TEXT, problemsOf, profileOf } from '@/core/rules/report';
 import type { Finding, Fix, RuleProfile, RuleResult, Severity } from '@/core/rules/types';
-import { toUnit, trimNumber } from '@/core/units';
+import { countOf, toUnit, trimNumber } from '@/core/units';
+import { Button } from '@/ui/Button';
+import { Icon, type IconName } from '@/ui/Icon';
 import { downloadPdf } from '../commands/output';
 import { runCommand } from '../commands/table';
 import { useAnalysis } from '../state/analysis';
-import { countOf, nameOf } from '../state/elements';
 import { currentDoc, edit, select, set, useStudio, zoomTo } from '../state/store';
-import { Button, Select } from '../ui/controls';
-import { Icon, type IconName } from '../ui/Icon';
+import { Select } from '../ui/controls';
 
 const ICON: Readonly<Record<Severity, IconName>> = { error: 'error', warning: 'warning', info: 'info' };
 const NAME: Readonly<Record<Severity, string>> = { error: 'Problem', warning: 'Warning', info: 'Note' };
