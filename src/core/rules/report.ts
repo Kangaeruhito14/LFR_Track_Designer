@@ -9,7 +9,7 @@ import { CHECKS } from './checks';
 import { type CheckContext, brokenLimit, contextOf, describeLimit, rangeOf, show } from './checks/check';
 import { checkDrawing } from './drawing';
 import { findProfile } from './profiles';
-import type { Finding, ReportStatus, RuleItem, RuleProfile, RuleReport, RuleResult } from './types';
+import type { Finding, ReportStatus, RuleItem, RuleProfile, RuleReport, RuleResult, Severity } from './types';
 
 /** More findings than this for one rule do not help anyone. */
 const MOST = 60;
@@ -39,14 +39,18 @@ function runItem(ctx: CheckContext, item: RuleItem, index: number): RuleResult {
     findings.push({
       ...base, id: `${index}-${item.check}-${findings.length}`, title: check.problem,
       detail: `It measures ${show(m.value, check.unit)}. The rule asks for ${describeLimit(limit, check.unit)}.${m.note ? ` ${m.note}` : ''}`,
-      measured: m.value, limit: broken, unit: check.unit, at: m.at, elementIds: m.elementIds,
+      measured: m.value, limit: broken, asks: describeLimit(limit, check.unit), unit: check.unit, at: m.at, elementIds: m.elementIds,
       ...(check.uncertainty ? { uncertainty: check.uncertainty } : {}),
     });
   }
   // Worst first, so the list starts with what matters most.
   findings.sort((a, b) => Math.abs((b.measured ?? 0) - (b.limit ?? 0)) - Math.abs((a.measured ?? 0) - (a.limit ?? 0)));
+  if (outcome.fix && findings.length > 0) findings[0] = { ...findings[0], fix: outcome.fix };
   const measured = findings.length === 0 && outcome.summary ? outcome.summary : rangeOf(outcome.measures, check.unit) || outcome.summary;
-  return { item, label, outcome: findings.length > 0 ? 'problem' : 'pass', measured, findings: findings.slice(0, MOST) };
+  return {
+    item, label, outcome: findings.length > 0 ? 'problem' : 'pass', measured, findings: findings.slice(0, MOST),
+    ...(findings.length > MOST ? { more: findings.length - MOST } : {}),
+  };
 }
 
 export function checkTrack(doc: TrackDocument, profile: RuleProfile = profileOf(doc)): RuleReport {
@@ -63,6 +67,42 @@ export function checkTrack(doc: TrackDocument, profile: RuleProfile = profileOf(
 export function allFindings(report: RuleReport): Finding[] {
   const order = { error: 0, warning: 1, info: 2 } as const;
   return [...report.drawing, ...report.rules.flatMap((r) => r.findings)].sort((a, b) => order[a.severity] - order[b.severity]);
+}
+
+/** One problem with every place it was found at. A width that is wrong on 14 lines is one problem, not 14. */
+export interface Problem {
+  readonly id: string;
+  readonly severity: Severity;
+  readonly title: string;
+  /** What is true for all places. Empty when each place has its own story. */
+  readonly detail: string;
+  readonly clause?: string;
+  readonly places: readonly Finding[];
+  /** Places beyond those in the list. */
+  readonly more: number;
+}
+
+function sharedDetail(places: readonly Finding[]): string {
+  const [first] = places;
+  if (places.every((f) => f.detail === first.detail)) return first.detail;
+  if (!first.asks || first.unit === undefined || places.some((f) => f.measured === undefined || f.asks !== first.asks)) return '';
+  const values = places.map((f) => f.measured!);
+  const [low, high] = [Math.min(...values), Math.max(...values)].map((v) => show(v, first.unit!));
+  return `Measured: ${low === high ? low : `${low} to ${high}`}. The rule asks for ${first.asks}.`;
+}
+
+/** All findings of a report, the same problem in one entry, most serious first. */
+export function problemsOf(report: RuleReport): Problem[] {
+  const more = new Map(report.rules.map((r) => [r.findings[0]?.id, r.more ?? 0]));
+  const groups = new Map<string, Finding[]>();
+  for (const f of allFindings(report)) {
+    const key = JSON.stringify([f.severity, f.check, f.clause, f.title, f.asks]);
+    groups.set(key, [...(groups.get(key) ?? []), f]);
+  }
+  return [...groups.values()].map((places) => ({
+    id: places[0].id, severity: places[0].severity, title: places[0].title, detail: sharedDetail(places), clause: places[0].clause, places,
+    more: places.reduce((sum, f) => sum + (more.get(f.id) ?? 0), 0),
+  }));
 }
 
 export const STATUS_TEXT: Readonly<Record<ReportStatus, string>> = {
