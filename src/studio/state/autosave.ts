@@ -117,7 +117,12 @@ export function startAutosave(): () => void {
       set({ save: { state: 'new' } });
       return;
     }
-    if (m.type !== 'saved' || m.trackId !== trackId || m.revision === revision) return;
+    if (m.trackId !== trackId) return;
+    if (m.type === 'removed') {
+      say('This track was deleted in another tab. It is stored again as soon as you change something.', 'bad');
+      return;
+    }
+    if (m.revision === revision) return;
     // Nothing of our own to lose: simply show what the other tab saved.
     if (currentDoc() === savedDoc) void reload();
     else set({ save: { state: 'conflict' } });
