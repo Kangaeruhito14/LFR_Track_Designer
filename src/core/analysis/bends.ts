@@ -5,6 +5,7 @@ import { CORNER_DEG } from '../geometry/tolerance';
 import { type Vec, toDeg } from '../geometry/vec';
 import { trackPaths } from '../document/paths';
 import type { TrackDocument } from '../document/types';
+import { stretchesOf } from './stretches';
 
 export interface BendInfo {
   readonly pathId: string;
@@ -29,18 +30,17 @@ export function findBends(doc: TrackDocument): BendInfo[] {
   bends = [];
   for (const p of trackPaths(doc)) {
     const base = { pathId: p.id, elementId: p.elementId };
-    for (const piece of p.path.pieces) {
-      if (piece.seg.kind === 'line') continue;
-      const middle = (piece.s0 + piece.s1) / 2;
-      if (piece.seg.kind === 'arc') {
-        if (piece.seg.r < FLAT) {
-          bends.push({ ...base, kind: 'arc', s: middle, point: pointAtS(p.path, middle).point, radiusMm: piece.seg.r, turnDeg: toDeg(piece.seg.sweep) });
-        }
-        continue;
-      }
-      const tight = tightest(piece.seg);
-      if (tight.radius < FLAT) {
-        const s = piece.s0 + lengthTo(piece.seg, tight.t);
+    for (const { s0, s1, segs } of stretchesOf(p)) {
+      const [seg] = segs;
+      if (seg.kind === 'arc') {
+        if (seg.r >= FLAT) continue;
+        const middle = ((s0 + s1) / 2 + p.path.length) % p.path.length;
+        const turnDeg = toDeg(segs.reduce((sum, o) => sum + (o.kind === 'arc' ? o.sweep : 0), 0));
+        bends.push({ ...base, kind: 'arc', s: middle, point: pointAtS(p.path, middle).point, radiusMm: seg.r, turnDeg });
+      } else if (seg.kind === 'cubic') {
+        const tight = tightest(seg);
+        if (tight.radius >= FLAT) continue;
+        const s = s0 + lengthTo(seg, tight.t);
         bends.push({ ...base, kind: 'curve', s, point: pointAtS(p.path, s).point, radiusMm: tight.radius, turnDeg: 0 });
       }
     }
