@@ -4,6 +4,7 @@ import { CLEARANCE_ERROR_MM, MAX_REACH_MM, closeApproaches, edgeGaps } from '../
 import { stretchesOf } from '../../analysis/stretches';
 import { resolveAnchor } from '../../document/paths';
 import { pointAtS } from '../../geometry/path';
+import { inkOf } from '../../scene/ink';
 import { type Check, type CheckContext, type Measure, brokenLimit } from './check';
 
 const ofBend = (b: BendInfo, value: number): Measure => ({ value, at: [b.point], elementIds: [b.elementId] });
@@ -85,8 +86,8 @@ export const LINE_CHECKS: Readonly<Record<string, Check>> = {
     uncertainty: CLEARANCE_ERROR_MM, most: MAX_REACH_MM / 2,
     run: (ctx, limit) => {
       if (ctx.paths.length === 0) return { measures: null };
-      const widest = Math.max(...ctx.paths.map((p) => p.widthMm));
-      const list = closeApproaches(ctx.doc, (limit.min ?? 0) + widest + 1);
+      const widest = Math.max(0, ...ctx.paths.flatMap((p) => inkOf(ctx.doc, p).map((ink) => ink.widthMm)));
+      const list = closeApproaches(ctx.doc, (limit.min ?? 0) + widest + 1, 'space');
       return {
         measures: list.map((a) => ({ value: a.spaceMm, at: [a.a.point, a.b.point], elementIds: [a.a.elementId, a.b.elementId], note: 'White space between the two lines.' })),
         summary: `No neighbouring lines closer than the limit`,
@@ -104,7 +105,7 @@ export const LINE_CHECKS: Readonly<Record<string, Check>> = {
     label: 'Distance to the edge of the field', unit: 'mm', uses: ['min'], problem: 'The line is too close to the edge',
     run: (ctx) => ({
       measures: ctx.paths.length === 0 ? null
-        : edgeGaps(ctx.doc).map((g) => ({ value: g.centreMm, at: [g.point], elementIds: [g.elementId], note: 'Measured from the middle of the line.' })),
+        : edgeGaps(ctx.doc).map((g) => ({ value: g.centreMm, at: [g.centrePoint], elementIds: [g.elementId], note: 'Measured from the middle of the line.' })),
     }),
   },
   'curvature-change': {
