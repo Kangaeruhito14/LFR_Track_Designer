@@ -29,6 +29,7 @@ import { startAnalysis } from './state/analysis';
 import { startAutosave } from './state/autosave';
 import { useCheckState } from './state/checks';
 import { startDriveWatch } from './state/drive';
+import { startLayout } from './state/layout';
 import { start } from './state/start';
 import { type DialogId, type PanelTab, type SideTab, set, useStudio } from './state/store';
 import { Confirm } from './ui/Confirm';
@@ -108,7 +109,7 @@ function Window() {
   const title = useStudio((s) => s.history.present.title);
   useEffect(() => {
     const stops = [
-      startAutosave(), startAnalysis(), startDriveWatch(), startShortcuts(),
+      startLayout(), startAutosave(), startAnalysis(), startDriveWatch(), startShortcuts(),
       startClipboard({ isBusy: (e) => isTyping(e.target) || document.querySelector('dialog[open]') !== null, onFiles: (files) => { if (files[0]) void takeFile(files[0]); } }),
     ];
     void start();
