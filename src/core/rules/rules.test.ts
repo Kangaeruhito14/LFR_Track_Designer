@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { add, board, component, gap, line, marker, node, path, prop, withElements } from '../../../tests/support/build';
 import type { PropElement, TrackDocument, TrackElement } from '../document/types';
 import { contrast } from '../color';
-import { findPath } from '../document/paths';
+import { findPath, trackPaths } from '../document/paths';
 import { findRoute } from '../topology/route';
 import { CHECKS } from './checks';
 import { applyFix } from './fix';
@@ -265,7 +265,7 @@ describe('profiles', () => {
           expect(Object.keys(CHECKS), `${p.id}: ${item.check}`).toContain(item.check);
           const uses = CHECKS[item.check].uses;
           for (const field of Object.keys(item.limit ?? {})) expect(uses, `${p.id}: ${item.check}`).toContain(field);
-          expect(item.limit, `${p.id}: ${item.check}`).toBeDefined();
+          if (uses.length > 0) expect(item.limit, `${p.id}: ${item.check}`).toBeDefined();
         }
         expect(item.text.length).toBeGreaterThan(5);
       }
@@ -302,7 +302,7 @@ describe('profiles', () => {
     let doc = withElements({ ...board(4000, 3000), line: { widthMm: 19, color: '#ffffff' }, board: { widthMm: 4000, heightMm: 3000, color: '#000000' } },
       component('o', 'rounded', 2000, 1500, { length: 3000, width: 2000, corner: 300 }));
     doc = add(doc, (d) => marker(d, 's', 'start', 'o/0', 1900), (d) => marker(d, 'f', 'finish', 'o/0', 900));
-    const report = checkTrack(doc, findProfile('robotrace-ntf'));
+    const report = checkTrack(applyFix(doc, { kind: 'corner-markers' }), findProfile('robotrace-ntf'));
     expect(allFindings(report)).toEqual([]);
     expect(report.status).toBe('needs-review');
   });
@@ -318,4 +318,35 @@ it('checks every component against every profile without failing', () => {
 it('leaves elements alone when nothing can be repaired', () => {
   const doc = change(withEnds(straight()), 'a', { locked: true });
   expect(checkTrack(doc).drawing).toEqual([]);
+});
+
+describe('markers where the bend changes', () => {
+  const bend = withElements(board(), component('u', 'uturn', 500, 500));
+  const id = trackPaths(bend)[0].id;
+  const doc = () => withEnds(bend, id);
+
+  it('finds every change without a marker, and places them all in one step', () => {
+    const before = run(doc(), 'corner-markers', {});
+    expect(before.outcome).toBe('problem');
+    const fixed = applyFix(doc(), before.findings[0].fix!);
+    expect(fixed.elements.filter((e) => e.type === 'marker' && e.kind === 'corner')).toHaveLength(before.findings.length);
+    expect(outcome(fixed, 'corner-markers', {})).toBe('pass');
+    expect(findPath(fixed, id)).toBeTruthy();
+  });
+
+  it('puts them on the left of a robot that drives against the drawn direction', () => {
+    const back = add(bend, (d) => marker(d, 's', 'start', id, findPath(d, id)!.path.length), (d) => marker(d, 'f', 'finish', id, 0));
+    const fixed = applyFix(back, { kind: 'corner-markers' });
+    expect(fixed.elements.filter((e) => e.type === 'marker' && e.kind === 'corner').every((e) => 'reversed' in e && e.reversed)).toBe(true);
+    expect(outcome(fixed, 'corner-markers', {})).toBe('pass');
+  });
+
+  it('reports a marker on the wrong side or on a plain straight', () => {
+    const fixed = applyFix(doc(), { kind: 'corner-markers' });
+    const [first] = fixed.elements.filter((e) => e.type === 'marker' && e.kind === 'corner');
+    const flipped = change(fixed, first.id, { offsetMm: 65 });
+    expect(run(flipped, 'corner-markers', {}).findings.map((f) => f.title)).toEqual([
+      'There is no marker where the bend changes', 'This corner marker is in the wrong place',
+    ]);
+  });
 });
