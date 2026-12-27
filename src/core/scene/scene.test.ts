@@ -102,6 +102,19 @@ describe('the picture', () => {
     expect([end('flat')(307, 300), end('square')(307, 293), end('round')(307, 300), end('round')(310, 291)]).toEqual([1, 0, 0, 1]);
   });
 
+  it('keeps the shapes of lines that did not change, so that only the others are redrawn', () => {
+    const doc = add(withElements(board(1200, 400), line('a', [[100, 100], [1100, 100]]), line('b', [[100, 300], [1100, 300]])), (d) => gap(d, 'g', 'a', 500, 100));
+    const [a, b] = ['a', 'b'].map((id) => shapes(buildScene(doc).nodes, id)[0]);
+    const moved: TrackDocument = { ...doc, elements: doc.elements.map((e) => (e.id === 'b' ? { ...line('b', [[100, 320], [1100, 320]]) } : e)) };
+    expect(shapes(buildScene(moved).nodes, 'a')[0]).toBe(a);
+    expect(shapes(buildScene(moved).nodes, 'b')[0]).not.toBe(b);
+    const wider: TrackDocument = { ...doc, elements: doc.elements.map((e) => (e.id === 'g' && e.type === 'span' ? { ...e, lengthMm: 200 } : e)) };
+    expect(shapes(buildScene(wider).nodes, 'a')[0]).not.toBe(a);
+    expect(shapes(buildScene(wider).nodes, 'b')[0]).toBe(b);
+    const red: TrackDocument = { ...doc, line: { ...doc.line, color: '#ff0000' } };
+    expect(shapes(buildScene(red).nodes, 'b')[0].stroke?.color).toBe('#ff0000');
+  });
+
   it('draws a closed lap without a seam', () => {
     const at = look(withElements(board(1000, 1000), component('c', 'circle', 500, 500, { radius: 300 })));
     for (let a = 0; a < 360; a += 7) {
