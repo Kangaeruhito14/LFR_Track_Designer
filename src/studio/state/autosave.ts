@@ -11,7 +11,8 @@ import { onOtherTabs } from '@/storage/channel';
 import { StorageUnavailable } from '@/storage/db';
 import { loadTrack, saveTrack } from '@/storage/tracks';
 import { addVersion } from '@/storage/versions';
-import { currentDoc, get, openDoc, say, set, useStudio } from './store';
+import { say } from '@/ui/messages';
+import { currentDoc, get, openDoc, set, useStudio } from './store';
 
 const WAIT = 700;
 const VERSION_EVERY = 10 * 60_000;
