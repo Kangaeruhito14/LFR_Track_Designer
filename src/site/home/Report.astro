@@ -1,0 +1,53 @@
+---
+/** A real report: a template with one bend made too tight, checked when the site is built. */
+import { checkTrack, problemsOf } from '../../core/rules/report';
+import { ROBOTRACE } from '../../core/rules/profiles/robotrace';
+import type { TrackDocument } from '../../core/document/types';
+import { findTemplate } from '../../templates';
+import { Icon, type IconName } from '../../ui/Icon';
+
+/** The mistake: the tightest corner of the template gets a radius of 80 mm. */
+function spoiled(doc: TrackDocument): TrackDocument {
+  const radii = doc.elements.flatMap((e) => (e.type === 'path' ? e.shape.nodes.flatMap((n) => n.radius ?? []) : []));
+  const least = Math.min(...radii);
+  let done = false;
+  return {
+    ...doc,
+    elements: doc.elements.map((e) => (e.type !== 'path' ? e : {
+      ...e,
+      shape: { ...e.shape, nodes: e.shape.nodes.map((n) => {
+        if (done || n.radius !== least) return n;
+        done = true;
+        return { ...n, radius: 80 };
+      }) },
+    })),
+  };
+}
+
+const report = checkTrack(spoiled(findTemplate('robotrace-practice')!.build()), ROBOTRACE);
+const problems = problemsOf(report).filter((p) => p.severity !== 'info');
+const measured = report.rules.filter((r) => r.outcome === 'pass' && r.measured);
+const judge = report.rules.filter((r) => r.outcome === 'manual');
+const open = report.rules.filter((r) => r.outcome === 'unspecified');
+const rows: { icon: IconName; kind: string; title: string; note?: string; clause?: string }[] = [
+  ...problems.map((p) => ({
+    icon: 'error' as const, kind: 'bad', title: p.title, note: p.detail || p.places[0].detail, clause: p.clause,
+  })),
+  ...measured.map((r) => ({ icon: 'check' as const, kind: 'good', title: r.label, note: r.measured, clause: r.item.clause })),
+  { icon: 'person', kind: 'open', title: `${judge.length} rules are left for a person to judge`, note: judge[0].item.text },
+  { icon: 'info', kind: 'open', title: `${open.length} points are not in the rulebook`, note: open.map((r) => r.item.text.replace(/\.$/, '')).join('. ') },
+];
+---
+
+<figure class="report" data-figure="under">
+  <figcaption>The “Robotrace practice” template after one careless edit</figcaption>
+  <ul>
+    {rows.map((r) => (
+      <li class={`is-${r.kind}`}>
+        <Icon name={r.icon} size={18} />
+        <span><b>{r.title}</b>{r.note && <small>{r.note}</small>}</span>
+        {r.clause && <span class="clause">Rule {r.clause}</span>}
+      </li>
+    ))}
+  </ul>
+</figure>
