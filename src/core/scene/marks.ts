@@ -64,7 +64,7 @@ export const textNode = (doc: TrackDocument, e: TextElement): TextNode => ({
 export const MEASURE_COLOR: HexColor = '#0891b2';
 
 /** Text size and line weight for notes, so they stay readable on a small mat and on a large one. */
-const noteScale = (doc: TrackDocument): number => clamp(Math.hypot(doc.board.widthMm, doc.board.heightMm) / 2700, 0.35, 4);
+const noteScale = (doc: TrackDocument): number => clamp(Math.hypot(doc.board.widthMm, doc.board.heightMm) / 1800, 0.35, 6);
 
 export function dimensionNodes(doc: TrackDocument, e: DimensionElement): SceneNode[] {
   const length = dist(e.a, e.b);
