@@ -1,9 +1,9 @@
 /** Files made for other people and other programs: PDF, PNG, SVG, DXF and CSV. */
 import type { TrackDocument } from '@/core/document/types';
 import { exportCsv } from '@/core/export/csv';
-import { exportDxf } from '@/core/export/dxf';
+import { exportDxf, exportDxfOutlines } from '@/core/export/dxf';
 import { pagesToPdf } from '@/core/export/pdf';
-import { exportSvg } from '@/core/export/svg';
+import { exportSvg, exportSvgOutlines } from '@/core/export/svg';
 import type { Page } from '@/core/print/page';
 import { buildScene } from '@/core/scene/build';
 import type { Scene } from '@/core/scene/nodes';
@@ -67,11 +67,20 @@ export const downloadPng = (doc: TrackDocument, options: { dpi: number; transpar
     download(png, fileName(doc.title, 'png'), 'image/png');
   });
 
-export const downloadSvg = (doc: TrackDocument, options: { transparent: boolean; placementMarks: boolean }): void =>
-  download(exportSvg(doc, options), fileName(doc.title, 'svg'), 'image/svg+xml');
+function downloadDrawing(doc: TrackDocument, text: string | null, extension: 'svg' | 'dxf', type: string): boolean {
+  if (text === null) {
+    say('The outlines of this track could not be worked out. Export the lines as lines instead.', 'bad');
+    return false;
+  }
+  download(text, fileName(doc.title, extension), type);
+  return true;
+}
 
-export const downloadDxf = (doc: TrackDocument, straight: boolean): void =>
-  download(exportDxf(doc, { straight }), fileName(doc.title, 'dxf'), 'application/dxf');
+export const downloadSvg = (doc: TrackDocument, { outlines, ...options }: { outlines: boolean; transparent: boolean; placementMarks: boolean }): boolean =>
+  downloadDrawing(doc, outlines ? exportSvgOutlines(doc, options) : exportSvg(doc, options), 'svg', 'image/svg+xml');
+
+export const downloadDxf = (doc: TrackDocument, { outlines, straight }: { outlines: boolean; straight: boolean }): boolean =>
+  downloadDrawing(doc, outlines ? exportDxfOutlines(doc) : exportDxf(doc, { straight }), 'dxf', 'application/dxf');
 
 export function downloadRoute(doc: TrackDocument, stepMm: number): boolean {
   const csv = exportCsv(doc, stepMm);
