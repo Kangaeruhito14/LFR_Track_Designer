@@ -1,6 +1,6 @@
 /** Asks before something that cannot be undone. */
 import { create } from 'zustand';
-import { Button } from './controls';
+import { Button } from './Button';
 import { Dialog } from './Dialog';
 
 interface Question {
