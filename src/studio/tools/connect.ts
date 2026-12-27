@@ -2,12 +2,12 @@
 import { create } from 'zustand';
 import { addElements, elementById } from '@/core/document/edit';
 import { connectLines } from '@/core/document/edit-paths';
+import { makeLine } from '@/core/document/make';
 import { findPath } from '@/core/document/paths';
 import type { TrackDocument } from '@/core/document/types';
 import { type FreeEnd, freeEnds } from '@/core/editing/ends';
 import { connectEnds } from '@/core/geometry/shape';
 import { dist } from '@/core/geometry/vec';
-import { makeLine } from '../state/elements';
 import { currentDoc, edit, get, set, showDraft } from '../state/store';
 import { type At, type Tool, overlay } from './tool';
 
