@@ -11,10 +11,10 @@ import { Dialog, closeDialog } from '../ui/Dialog';
 
 type Link = { readonly url: string; readonly without: number } | 'making' | 'impossible';
 
-/** Phones can hand the file straight to a chat program. */
+/** Phones can hand the file straight to a chat program. Android passes on text files only, so it is called one. */
 const phoneFile = (): File | null => {
   const doc = currentDoc();
-  const file = new File([writeDocument(doc)], fileName(doc.title, 'json'), { type: 'application/json' });
+  const file = new File([writeDocument(doc)], fileName(doc.title, 'trackforge.txt'), { type: 'text/plain' });
   return navigator.canShare?.({ files: [file] }) ? file : null;
 };
 
