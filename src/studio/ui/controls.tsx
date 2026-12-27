@@ -1,7 +1,7 @@
 /** Form fields. Every field commits one undoable step and explains itself by its label. */
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { clamp } from '@/core/geometry/vec';
-import { formatLength, parseLength, parseNumber, toUnit, trimNumber } from '@/core/units';
+import { formatLength, parseLength, parseNumber, trimNumber } from '@/core/units';
 import { Icon, type IconName } from '@/ui/Icon';
 import { useDoc } from '../state/store';
 
@@ -238,5 +238,3 @@ export function ColorField({ label, value, onChange, choices, names }: {
     </div>
   );
 }
-
-export const inUnits = (mm: number, unit: 'mm' | 'cm' | 'in'): string => trimNumber(toUnit(mm, unit), unit === 'mm' ? 1 : 2);
