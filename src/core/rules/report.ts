@@ -1,0 +1,69 @@
+/**
+ * Runs a rule profile against a track.
+ *
+ * The result never says that a track is approved or official. It says what was measured, against
+ * which clause, and which points a person still has to judge.
+ */
+import type { TrackDocument } from '../document/types';
+import { CHECKS } from './checks';
+import { type CheckContext, brokenLimit, contextOf, describeLimit, rangeOf, show } from './checks/check';
+import { checkDrawing } from './drawing';
+import { findProfile } from './profiles';
+import type { Finding, ReportStatus, RuleItem, RuleProfile, RuleReport, RuleResult } from './types';
+
+/** More findings than this for one rule do not help anyone. */
+const MOST = 60;
+
+/** The profile a document is checked against: its own copy, or a built-in one. */
+export const profileOf = (doc: TrackDocument): RuleProfile => doc.rules.custom ?? findProfile(doc.rules.profileId);
+
+function runItem(ctx: CheckContext, item: RuleItem, index: number): RuleResult {
+  const check = CHECKS[item.check];
+  const label = check?.label ?? item.text;
+  if (item.status === 'unspecified') return { item, label, outcome: 'unspecified', findings: [] };
+  if (item.status === 'manual' || !check) return { item, label, outcome: 'manual', findings: [] };
+
+  const limit = item.limit ?? {};
+  const outcome = check.run(ctx, limit);
+  if (outcome.measures === null) return { item, label, outcome: 'not-applicable', findings: [] };
+
+  const base = { check: item.check, severity: item.severity, clause: item.clause };
+  const findings: Finding[] = (outcome.findings ?? []).map((f, i) => ({ ...base, ...f, id: `${index}-${item.check}-f${i}` }));
+  for (const m of outcome.measures) {
+    const broken = brokenLimit(m.value, limit, check.uncertainty ?? undefined);
+    if (broken === null) continue;
+    findings.push({
+      ...base, id: `${index}-${item.check}-${findings.length}`, title: check.problem,
+      detail: `It measures ${show(m.value, check.unit)}. The rule asks for ${describeLimit(limit, check.unit)}.${m.note ? ` ${m.note}` : ''}`,
+      measured: m.value, limit: broken, unit: check.unit, at: m.at, elementIds: m.elementIds,
+      ...(check.uncertainty ? { uncertainty: check.uncertainty } : {}),
+    });
+  }
+  // Worst first, so the list starts with what matters most.
+  findings.sort((a, b) => Math.abs((b.measured ?? 0) - (b.limit ?? 0)) - Math.abs((a.measured ?? 0) - (a.limit ?? 0)));
+  const measured = findings.length === 0 && outcome.summary ? outcome.summary : rangeOf(outcome.measures, check.unit) || outcome.summary;
+  return { item, label, outcome: findings.length > 0 ? 'problem' : 'pass', measured, findings: findings.slice(0, MOST) };
+}
+
+export function checkTrack(doc: TrackDocument, profile: RuleProfile = profileOf(doc)): RuleReport {
+  const drawing = checkDrawing(doc);
+  if (doc.elements.length === 0) return { profile, status: 'not-checked', drawing, rules: [] };
+  const ctx = contextOf(doc, profile.items);
+  const rules = profile.items.map((item, i) => runItem(ctx, item, i));
+  const problems = [...drawing, ...rules.flatMap((r) => r.findings)].some((f) => f.severity !== 'info');
+  const status: ReportStatus = problems ? 'problems' : rules.some((r) => r.outcome === 'manual') ? 'needs-review' : 'passed';
+  return { profile, status, drawing, rules };
+}
+
+/** All findings of a report in one list, most serious first. */
+export function allFindings(report: RuleReport): Finding[] {
+  const order = { error: 0, warning: 1, info: 2 } as const;
+  return [...report.drawing, ...report.rules.flatMap((r) => r.findings)].sort((a, b) => order[a.severity] - order[b.severity]);
+}
+
+export const STATUS_TEXT: Readonly<Record<ReportStatus, string>> = {
+  'not-checked': 'Nothing to check yet',
+  passed: 'No problems found',
+  problems: 'Problems found',
+  'needs-review': 'No problems found. Some rules need a person to judge them',
+};
