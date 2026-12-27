@@ -1,5 +1,5 @@
 /** All tools, with their names, keys and the one-line hint shown while each is active. */
-import type { IconName } from '../ui/Icon';
+import type { IconName } from '@/ui/Icon';
 import { get, set, type ToolId } from '../state/store';
 import { calibrateTool } from './calibrate';
 import { connectTool } from './connect';
