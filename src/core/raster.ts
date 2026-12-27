@@ -6,8 +6,9 @@
  */
 import { luminance } from './color';
 import { flattenSegments } from './geometry/path';
-import { type Vec, cross, dot, right, sub, unit } from './geometry/vec';
-import { type Contour, MITER_LIMIT, type Scene, type ShapeNode, type Stroke } from './scene/nodes';
+import { type Vec, cross, right, sub, unit } from './geometry/vec';
+import { type Contour, type Scene, type ShapeNode, type Stroke } from './scene/nodes';
+import { outerCorner } from './scene/stroke';
 
 /** Rows are split this often for smooth edges. Along a row, coverage is exact. */
 const SUB = 4;
@@ -61,14 +62,11 @@ export function strokePolygons(contour: Contour, stroke: Stroke): Polygon[] {
   for (let i = contour.closed ? 0 : 1; i < count; i++) {
     const before = dirs[(i - 1 + count) % count];
     const after = dirs[i];
-    const turn = cross(before, after);
-    const straight = dot(before, after);
-    if (Math.abs(turn) < 1e-9 && straight > 0) continue;
     const p = pts[i];
     // The open wedge lies on the outside of the turn.
-    const side = turn > 0 ? -h : h;
-    const a = off(p, right(before), side);
-    const b = off(p, right(after), side);
+    const corner = outerCorner(p, before, after, stroke.widthMm);
+    if (!corner) continue;
+    const { a, b, tip } = corner;
     if (stroke.join === 'round') {
       const from = Math.atan2(a.y - p.y, a.x - p.x);
       let sweep = Math.atan2(b.y - p.y, b.x - p.x) - from;
@@ -80,12 +78,7 @@ export function strokePolygons(contour: Contour, stroke: Stroke): Polygon[] {
       })]));
       continue;
     }
-    // cos of half the change of direction; its inverse is the miter length over the line width.
-    const c = Math.sqrt(Math.max(0, (1 + straight) / 2));
-    if (c > 1 / MITER_LIMIT) {
-      const m = unit({ x: a.x + b.x - 2 * p.x, y: a.y + b.y - 2 * p.y });
-      out.push(wound([p, a, { x: p.x + (m.x * h) / c, y: p.y + (m.y * h) / c }, b]));
-    } else out.push(wound([p, a, b]));
+    out.push(wound(tip ? [p, a, tip, b] : [p, a, b]));
   }
   return out;
 }
