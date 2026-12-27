@@ -1,10 +1,15 @@
 ---
 /** Title of an inner page. The line comes in under the header, turns, and leaves on the left. */
-interface Props { title: string; lead?: string }
-const { title, lead } = Astro.props;
+interface Props {
+  title: string;
+  lead?: string;
+  /** Takes less room, on pages where people come to work rather than to read. */
+  compact?: boolean;
+}
+const { title, lead, compact = false } = Astro.props;
 ---
 
-<div class="page-head">
+<div class:list={['page-head', { 'is-compact': compact }]}>
   <div class="wrap">
     <h1>{title}</h1>
     {lead && <p class="lead">{lead}</p>}
