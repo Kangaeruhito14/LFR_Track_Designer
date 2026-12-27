@@ -56,7 +56,7 @@ export interface Route {
   readonly decisions: readonly Decision[];
   readonly start?: Mark;
   readonly finish?: Mark;
-  /** Turns that would lead to the finish when the expected way does not. */
+  /** All turns to store so that the finish is reached, when the expected way does not get there. None may be needed. */
   readonly fix?: readonly RouteTurn[];
   /** What each edge of the graph is for, by edge index. */
   readonly roles: readonly EdgeRole[];
@@ -196,7 +196,8 @@ function compute(doc: TrackDocument): Route {
   else if (loose(first.from) && s0 - first.s0 <= reach && first.s1 - s0 > s0 - first.s0) forward = true;
 
   const toFinish = finish ? distancesToFinish(graph, finish) : null;
-  const walk = (free: boolean): Walk => {
+  /** 'expected' turns where the document says so, 'straight' ignores that, 'free' takes the shortest way. */
+  const walk = (mode: 'expected' | 'straight' | 'free'): Walk => {
     const legs: RouteLeg[] = [];
     const decisions: Decision[] = [];
     const seen = new Set<number>();
@@ -230,10 +231,10 @@ function compute(doc: TrackDocument): Route {
         const cost = (o: RouteOption) => toFinish?.[directed(o.arm.edge, o.arm.forward)] ?? Infinity;
         const cheapest = options.reduce((x, o, i) => (cost(o) < cost(options[x]) - 1e-6 ? i : x), 0);
         const straight = options.findIndex((o) => o.name === 'straight');
-        const wanted = storedTurn(doc, arrive);
+        const wanted = mode === 'expected' ? storedTurn(doc, arrive) : null;
         const chosen = wanted ? options.findIndex((o) => o.name === wanted) : -1;
         let why: Decision['why'] = 'straight';
-        if (free) taken = cheapest;
+        if (mode === 'free') taken = cheapest;
         else if (chosen >= 0) {
           taken = chosen;
           why = 'chosen';
@@ -253,11 +254,15 @@ function compute(doc: TrackDocument): Route {
     }
   };
 
-  const expected = walk(false);
+  const expected = walk('expected');
   let fix: RouteTurn[] | undefined;
   if (finish && expected.status !== 'reached') {
-    const best = walk(true);
-    if (best.status === 'reached') fix = turnsFor(doc, best);
+    // A turn chosen by hand may be all that is wrong. The way without it is what the organiser had before.
+    if (expected.decisions.some((d) => d.why === 'chosen') && walk('straight').status === 'reached') fix = [];
+    else {
+      const best = walk('free');
+      if (best.status === 'reached') fix = turnsFor(doc, best);
+    }
   }
   const base = {
     legs: expected.legs, lengthMm: expected.length, decisions: expected.decisions, start, fix,
