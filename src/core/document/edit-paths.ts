@@ -4,16 +4,12 @@
  * When an operation changes which nodes a line has, everything attached to it is moved to the
  * nearest place on the new line, so a gap or a start box never gets lost by accident.
  */
-import {
-  type PathShape, nearestOnPath, pointAtS, reversePath,
-} from '../geometry/path';
-import {
-  type End, chain, closeShape, connectEnds, continueShape, joinShapes, splitShape,
-} from '../geometry/shape';
+import { type PathShape, nearestOnPath, pointAtS, reversePath } from '../geometry/path';
+import { type End, chain, closeShape, connectEnds, joinShapes, splitShape } from '../geometry/shape';
 import { dot } from '../geometry/vec';
 import { anchorOf, elementById, withAnchor } from './edit';
 import { newId } from './ids';
-import { type TrackPath, anchorAt, findPath, pathsOf, resolveAnchor } from './paths';
+import { type TrackPath, anchorAt, pathsOf, resolveAnchor } from './paths';
 import type { Id, PathAnchor, PathElement, TrackDocument, TrackElement } from './types';
 
 /** Finds the new home of an attachment: the nearest place on any of the lines given. */
@@ -133,13 +129,6 @@ export function connectLines(doc: TrackDocument, a: LineEnd, b: LineEnd, radius:
   return reattach(doc, merged, new Set([a.id, b.id]), [a.id]);
 }
 
-/** Continues a line with a ready-made section. */
-export function extendLine(doc: TrackDocument, line: LineEnd, section: PathShape): TrackDocument {
-  const element = pathElement(doc, line.id);
-  if (!element || element.shape.closed) return doc;
-  return setShape(doc, line.id, continueShape(element.shape, line.end, section), true);
-}
-
 /** Turns a component into plain lines that can be edited point by point. */
 export function convertToLines(doc: TrackDocument, id: Id): { doc: TrackDocument; ids: Id[] } {
   const element = elementById(doc, id);
@@ -159,18 +148,4 @@ export function convertToLines(doc: TrackDocument, id: Id): { doc: TrackDocument
   });
   const ids = elements.map((e) => e.id);
   return { doc: reattach(doc, swap(doc, id, elements), new Set(lines.map((l) => l.id)), ids), ids };
-}
-
-/** Every open end on the board, for snapping and for the join tools. */
-export function openEnds(doc: TrackDocument): { line: LineEnd; path: TrackPath; point: { x: number; y: number } }[] {
-  return doc.elements.flatMap((e) => {
-    if (e.type !== 'path' || e.hidden || e.shape.closed || e.shape.nodes.length < 2) return [];
-    const path = findPath(doc, e.id);
-    if (!path) return [];
-    const { nodes } = e.shape;
-    return [
-      { line: { id: e.id, end: 'start' as const }, path, point: nodes[0] },
-      { line: { id: e.id, end: 'end' as const }, path, point: nodes[nodes.length - 1] },
-    ];
-  });
 }
