@@ -1,15 +1,21 @@
 /** Makes new elements, and says what an element is called. */
-import { cleanParams, componentDef } from '@/core/components/catalog';
-import { LAYER } from '@/core/document/create';
-import { newId } from '@/core/document/ids';
-import { MARKER_PRESETS, PROP_PRESETS, markerPreset } from '@/core/document/presets';
+import { cleanParams, componentDef } from '../components/catalog';
+import type { PathShape } from '../geometry/path';
+import { DEFAULT_BAND_MM, DEFAULT_DASH } from '../scene/ink';
+import { LAYER } from './create';
+import { newId } from './ids';
+import { MARKER_PRESETS, PROP_PRESETS, markerPreset } from './presets';
 import type {
-  ComponentElement, ElementType, Id, MarkerElement, PathAnchor, PathElement, Placement, PropElement, SpanElement, SpanKind, TextElement, TrackDocument,
-  TrackElement, ZoneElement,
-} from '@/core/document/types';
-import type { PathShape } from '@/core/geometry/path';
-import { DEFAULT_BAND_MM, DEFAULT_DASH } from '@/core/scene/ink';
-import type { Item } from './store';
+  ComponentElement, ElementType, Id, MarkerElement, MarkerKind, PathAnchor, PathElement, Placement, PropElement, PropKind, SpanElement, SpanKind, TextElement,
+  TrackDocument, TrackElement, ZoneElement,
+} from './types';
+
+/** Something from the library, before it is placed. */
+export type Item =
+  | { readonly type: 'component'; readonly kind: string }
+  | { readonly type: 'marker'; readonly kind: MarkerKind }
+  | { readonly type: 'span'; readonly kind: SpanKind }
+  | { readonly type: 'prop'; readonly kind: PropKind };
 
 const HOME: Readonly<Record<ElementType, string>> = {
   path: LAYER.track, component: LAYER.track, span: LAYER.track, zone: LAYER.track,
@@ -81,5 +87,3 @@ export function nameOf(e: TrackElement): string {
   if (e.type === 'path' && e.shape.closed) return 'Closed line';
   return TYPE_NAME[e.type];
 }
-
-export const countOf = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
