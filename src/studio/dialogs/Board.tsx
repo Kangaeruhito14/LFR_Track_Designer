@@ -7,8 +7,9 @@ import type { TrackDocument } from '@/core/document/types';
 import * as B from '@/core/geometry/bounds';
 import { moveBy } from '@/core/geometry/transform';
 import { formatLength } from '@/core/units';
+import { Button } from '@/ui/Button';
 import { currentDoc, edit, useDoc, zoomToFit } from '../state/store';
-import { Button, NumberField } from '../ui/controls';
+import { NumberField } from '../ui/controls';
 import { Dialog, closeDialog } from '../ui/Dialog';
 
 type Side = 0 | 0.5 | 1;
