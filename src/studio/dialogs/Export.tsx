@@ -5,10 +5,11 @@ import { planPrint } from '@/core/print/plan';
 import { buildScene } from '@/core/scene/build';
 import { formatLength } from '@/core/units';
 import { MOST_PIXELS, pngSize } from '@/platform/png';
+import { Button } from '@/ui/Button';
 import { downloadTrack } from '../commands/files';
 import { downloadDxf, downloadPdf, downloadPng, downloadRoute, downloadSvg } from '../commands/output';
 import { openDialog, useDoc } from '../state/store';
-import { Button, NumberField, Select, Toggle } from '../ui/controls';
+import { NumberField, Select, Toggle } from '../ui/controls';
 import { Dialog, closeDialog } from '../ui/Dialog';
 
 type Format = 'pdf' | 'svg' | 'png' | 'dxf' | 'csv' | 'track';
