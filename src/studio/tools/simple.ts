@@ -1,9 +1,11 @@
 /** Tools with a single step: draw an area, write text, measure, move the view. */
 import { addElements } from '@/core/document/edit';
 import { newId } from '@/core/document/ids';
+import { trackPaths } from '@/core/document/paths';
+import type { TrackDocument } from '@/core/document/types';
 import { snapDirection, snapPoint } from '@/core/editing/snap';
-import { makeNode } from '@/core/geometry/path';
-import { type Vec, dist, sub, toDeg } from '@/core/geometry/vec';
+import { makeNode, nearestOnPath } from '@/core/geometry/path';
+import { type Vec, addScaled, dist, right, sub, toDeg, unit } from '@/core/geometry/vec';
 import { formatAngle, formatLength } from '@/core/units';
 import { layerFor, makeArea, makeText } from '../state/elements';
 import { currentDoc, edit, get, pan, set, showDraft } from '../state/store';
@@ -63,6 +65,17 @@ export const textTool: Tool = {
   leave,
 };
 
+/** A measurement along a line would lie on top of it, so it moves to the side with more room. */
+function besideLine(doc: TrackDocument, a: Vec, b: Vec): number {
+  const lines = trackPaths(doc);
+  const side = right(unit(sub(b, a)));
+  const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const room = (offsetMm: number) => Math.min(...lines.map((l) => (nearestOnPath(l.path, addScaled(middle, side, offsetMm))?.distance ?? Infinity) - l.widthMm));
+  if (lines.length === 0 || room(0) > 0) return 0;
+  const away = Math.round(Math.hypot(doc.board.widthMm, doc.board.heightMm) / 40);
+  return room(away) > room(-away) + 1 ? away : -away;
+}
+
 export const measureTool: Tool = {
   cursor: 'crosshair',
   press(at) {
@@ -83,7 +96,7 @@ export const measureTool: Tool = {
       end() {
         if (dist(a, b) < 0.5) return;
         const id = newId('e');
-        edit('Add measurement', addElements(doc, [{ id, type: 'dimension', layerId: layerFor(doc, 'dimension'), a, b, offsetMm: 0 }]), { select: [id] });
+        edit('Add measurement', addElements(doc, [{ id, type: 'dimension', layerId: layerFor(doc, 'dimension'), a, b, offsetMm: besideLine(doc, a, b) }]), { select: [id] });
       },
     });
   },
