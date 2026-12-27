@@ -74,7 +74,7 @@ function MenuBar() {
           >
             {m.name}
           </button>
-          {open === i && <MenuList entries={m.entries} onDone={close} label={m.name} focusFirst />}
+          {open === i && <MenuList entries={m.entries} onDone={(byKey) => { if (byKey) buttons()[i]?.focus(); close(); }} label={m.name} focusFirst />}
         </div>
       ))}
     </div>
