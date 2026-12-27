@@ -11,7 +11,7 @@ import { type Similarity, applySimilarity, moveBy, tidyAngle, turnedAngle } from
 import { componentDef } from '../components/catalog';
 import { boundsOf, elementBounds } from './bounds';
 import { newId } from './ids';
-import { anchorAt, elementIdOf, pathsOf, poseOf, resolveAnchor } from './paths';
+import { anchorAt, elementIdOf, poseOf, resolveAnchor } from './paths';
 import type { Id, ImageAsset, PathAnchor, TrackDocument, TrackElement } from './types';
 
 export type IdSet = ReadonlySet<Id>;
@@ -305,7 +305,3 @@ export function centreContent(doc: TrackDocument): TrackDocument {
   const t = moveBy((doc.board.widthMm - b.minX - b.maxX) / 2, (doc.board.heightMm - b.minY - b.maxY) / 2);
   return { ...doc, elements: doc.elements.map((e) => transformElement(e, t)) };
 }
-
-/** All lines of an element, for callers that already hold the element. */
-export const linesOf = (doc: TrackDocument, element: TrackElement) =>
-  element.type === 'path' || element.type === 'component' ? pathsOf(element, doc.line.widthMm) : [];
