@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { add, board, component, line, marker, node, path, withElements } from '../../../tests/support/build';
-import { findPath } from '../document/paths';
+import { anchorAt, findPath } from '../document/paths';
+import { brightnessOf } from '../raster';
 import { ROBOT_PRESETS } from '../robot/profile';
+import { buildScene } from '../scene/build';
 import { findBends } from './bends';
 import { closeApproaches, edgeGaps } from './clearance';
 import { cornerRadius, courseOf, estimateSpeed } from './course';
@@ -60,6 +62,36 @@ describe('distance to the edge', () => {
   it('goes negative outside the board', () => {
     const doc = withElements(board(1000, 1000), line('a', [[500, 500], [1200, 500]]));
     expect(edgeGaps(doc)[0].centreMm).toBeCloseTo(-200, 9);
+  });
+
+  it('counts the tip of a sharp corner, and a flat end only as far as it goes', () => {
+    // A right angle pointing up: its tip is 10 mm × √2 above the corner.
+    const roof: [number, number][] = [[200, 400], [400, 200], [600, 400]];
+    const space = (doc: ReturnType<typeof board>) => edgeGaps(doc)[0].spaceMm;
+    expect(space(withElements(board(1000, 1000), line('a', roof)))).toBeCloseTo(200 - 10 * Math.SQRT2, 9);
+    expect(space(withElements(board(1000, 1000), line('a', roof, false, { join: 'round' })))).toBeCloseTo(190, 9);
+    const post: [number, number][] = [[500, 500], [500, 150]];
+    expect(space(withElements(board(1000, 1000), line('a', post)))).toBeCloseTo(150, 9);
+    expect(space(withElements(board(1000, 1000), line('a', post, false, { cap: 'square' })))).toBeCloseTo(140, 9);
+    expect(space(withElements(board(1000, 1000), line('a', post, false, { cap: 'round' })))).toBeCloseTo(140, 9);
+  });
+
+  it('counts a wide stretch', () => {
+    const doc = withElements(board(1000, 1000), line('a', [[200, 100], [800, 100]]));
+    const wide = add(doc, (d) => ({ id: 'w', type: 'span', layerId: 'markings', kind: 'width', at: anchorAt(findPath(d, 'a')!, 300), lengthMm: 100, widthMm: 60 }));
+    expect(edgeGaps(wide)[0]).toMatchObject({ centreMm: expect.closeTo(100, 9), spaceMm: expect.closeTo(70, 9) });
+  });
+
+  it('agrees with the printed picture for bends, corners and free curves', () => {
+    const doc = withElements(board(1000, 1000), path('p', [
+      node('a', 150, 700), node('b', 330, 90, { radius: 40 }), node('c', 470, 330), node('d', 560, 70),
+      node('e', 700, 420, { bulge: -0.8 }), node('f', 820, 160, { out: { x: 60, y: -260 } }), node('g', 900, 600, { in: { x: 40, y: -300 } }),
+    ]));
+    const map = brightnessOf(buildScene(doc), 4);
+    const inkIn = (y: number) => { for (let x = 0; x <= 1000; x += 0.25) if (map.at(x, y) < 0.5) return true; return false; };
+    let top = 0;
+    while (!inkIn(top)) top += 0.25;
+    expect(Math.abs(edgeGaps(doc)[0].spaceMm - top)).toBeLessThan(0.5);
   });
 });
 
