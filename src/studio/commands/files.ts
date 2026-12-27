@@ -19,7 +19,7 @@ import { ask } from '../ui/Confirm';
 /** A drawing from another program that waits for its size. */
 export const useImport = create<{ drawing: Drawing | null; name: string }>(() => ({ drawing: null, name: '' }));
 
-const TRACK_FILES = '.trackforge,.json,.svg,image/svg+xml,application/json';
+const TRACK_FILES = '.trackforge,.json,.svg,.txt,image/svg+xml,application/json';
 
 /** Leaves the open track. Nothing is lost without asking. */
 export async function switchTo(doc: TrackDocument, revision: number | null, keep = false): Promise<boolean> {
@@ -63,7 +63,8 @@ export async function takeFile(file: File, at?: Vec): Promise<void> {
 }
 
 export async function openFile(): Promise<void> {
-  const file = await pickFile(TRACK_FILES);
+  // Phones grey out files whose ending they do not know, so there nothing is filtered.
+  const file = await pickFile(matchMedia('(pointer: coarse)').matches ? '' : TRACK_FILES);
   if (file) await takeFile(file);
 }
 
