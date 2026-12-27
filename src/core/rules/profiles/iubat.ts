@@ -8,6 +8,7 @@ export const IUBAT: RuleProfile = {
   sourceUrl: 'https://iiec.iubat.edu/assets/Rulebookv2/LineFollower.pdf',
   readOn: '2026-12-27',
   summary: 'A typical Bangladeshi university event: few fixed sizes, and most details announced on the day.',
+  board: { widthMm: 2440, heightMm: 1220, lineMm: 25 },
   items: [
     { check: 'line-width', status: 'limit', limit: { max: 25 }, severity: 'error', text: 'The line is at most 25 mm wide.' },
     { check: 'gaps', status: 'limit', limit: { allowed: true }, severity: 'info', text: 'There may be gaps, dotted line and bridges.' },
