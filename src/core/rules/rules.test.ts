@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { add, board, component, gap, line, marker, node, path, prop, withElements } from '../../../tests/support/build';
 import type { PropElement, TrackDocument, TrackElement } from '../document/types';
+import { contrast } from '../color';
 import { findPath } from '../document/paths';
 import { findRoute } from '../topology/route';
 import { CHECKS } from './checks';
-import { contrast } from './drawing';
 import { applyFix } from './fix';
 import { PROFILES, findProfile } from './profiles';
 import { allFindings, checkTrack } from './report';
