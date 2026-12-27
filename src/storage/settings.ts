@@ -11,6 +11,7 @@ export interface Settings {
   readonly snapToThings: boolean;
   readonly showRulers: boolean;
   readonly showRoute: boolean;
+  /** Pins for problems, also while the checks are not open. */
   readonly showFindings: boolean;
   /** Radius given to corners while drawing. 0 keeps them sharp. */
   readonly cornerRadiusMm: number;
@@ -18,7 +19,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system', unit: 'mm', gridMm: 10, showGrid: true, snapToGrid: true, snapToThings: true, showRulers: true,
-  showRoute: false, showFindings: true, cornerRadiusMm: 100,
+  showRoute: false, showFindings: false, cornerRadiusMm: 100,
 };
 
 const KEY = 'trackforge.settings';
