@@ -1,7 +1,7 @@
 /** Where paths cross, themselves or each other. */
 import type { Polyline } from './path';
 import { gridOf } from './spatial';
-import { type Vec, cross, dist, sub } from './vec';
+import { type Vec, cross, sub } from './vec';
 
 export interface Hit {
   readonly point: Vec;
@@ -101,15 +101,3 @@ export function insideOutline(outline: readonly Vec[], p: Vec): boolean {
   return inside;
 }
 
-/** Shortest distance from p to a chain of straight pieces. */
-export function distanceToChain(chain: readonly Vec[], p: Vec): number {
-  let best = Infinity;
-  for (let i = 0; i < chain.length - 1; i++) {
-    const a = chain[i];
-    const d = sub(chain[i + 1], a);
-    const l2 = d.x * d.x + d.y * d.y;
-    const t = l2 < 1e-12 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * d.x + (p.y - a.y) * d.y) / l2));
-    best = Math.min(best, dist(p, { x: a.x + d.x * t, y: a.y + d.y * t }));
-  }
-  return best;
-}
