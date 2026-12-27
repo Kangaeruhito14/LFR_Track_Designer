@@ -2,6 +2,7 @@
 import { componentDef } from '@/core/components/catalog';
 import { elementBounds } from '@/core/document/bounds';
 import { anchorOf, releaseToBoard, transformElement } from '@/core/document/edit';
+import { SPAN_HINT, makeMarker } from '@/core/document/make';
 import { pathsOf, resolveAnchor, trackPaths } from '@/core/document/paths';
 import { MARKER_PRESETS, PROP_PRESETS } from '@/core/document/presets';
 import type {
@@ -13,13 +14,13 @@ import { mapShape } from '@/core/geometry/path';
 import { moveBy } from '@/core/geometry/transform';
 import { dist } from '@/core/geometry/vec';
 import { DEFAULT_BAND_MM, DEFAULT_DASH } from '@/core/scene/ink';
-import { formatDistance, formatLength } from '@/core/units';
+import { countOf, formatDistance, formatLength } from '@/core/units';
+import { Button } from '@/ui/Button';
 import { placeAlong } from '../commands/lines';
 import { runCommand } from '../commands/table';
-import { SPAN_HINT, countOf, makeMarker } from '../state/elements';
 import { currentDoc, edit, set, useDoc, useStudio } from '../state/store';
 import { startCalibration } from '../tools/calibrate';
-import { Button, ColorField, NumberField, Segmented, Select, TextField, Toggle } from '../ui/controls';
+import { ColorField, NumberField, Segmented, Select, TextField, Toggle } from '../ui/controls';
 import { CommandButton, Section, change } from './Properties';
 
 /** Removes an optional field, so that the document's own value applies again. */
