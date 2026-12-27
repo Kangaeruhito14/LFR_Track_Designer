@@ -8,6 +8,7 @@ export const ROBOTRACE: RuleProfile = {
   sourceUrl: 'https://ntf.or.jp/mouse/rule/kitei_trace-EN.html',
   readOn: '2026-12-27',
   summary: 'White line on black, made only of straights and arcs, with markers beside the line at every change of bend.',
+  board: { widthMm: 3600, heightMm: 1800, lineMm: 19, dark: true },
   items: [
     { check: 'length', status: 'limit', limit: { max: 60000 }, severity: 'error', clause: '2-1', text: 'The course is at most 60 m long.' },
     { check: 'line-width', status: 'limit', limit: { target: 19 }, severity: 'error', clause: '2-1', text: 'The line is 19 mm wide. The rules give no tolerance.' },
