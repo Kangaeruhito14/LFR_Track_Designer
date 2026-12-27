@@ -1,19 +1,20 @@
 /** The strip above the board. It shows what the active tool, or the selection, can do right now. */
 import { type KeyboardEvent, useState } from 'react';
+import { itemName } from '@/core/document/make';
 import { formatLength, parseLength, parseNumber } from '@/core/units';
 import { dist } from '@/core/geometry/vec';
 import { isTouch } from '@/platform/screen';
+import { Button, IconButton } from '@/ui/Button';
+import type { IconName } from '@/ui/Icon';
 import { type PointKind, removePoints, setPointKind } from '../commands/lines';
 import { type CommandId, runCommand, useCommand } from '../commands/table';
-import { itemName } from '../state/elements';
 import { changeSettings, useDoc, useStudio } from '../state/store';
 import { TOOLS, switchTool } from '../tools';
 import { applyCalibration, useCalibration } from '../tools/calibrate';
 import { nextChoice, refreshConnection, useConnect } from '../tools/connect';
 import { addPoint, dropPoint, finishLine, setPenMode, usePen } from '../tools/pen';
 import { mirrorGhost, turnGhost } from '../tools/place';
-import { Button, IconButton, NumberField, Segmented } from '../ui/controls';
-import type { IconName } from '../ui/Icon';
+import { NumberField, Segmented } from '../ui/controls';
 
 function Radius({ after }: { after?: () => void }) {
   const radius = useStudio((s) => s.settings.cornerRadiusMm);
