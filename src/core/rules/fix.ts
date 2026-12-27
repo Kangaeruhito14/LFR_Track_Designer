@@ -28,7 +28,24 @@ export function applyFix(doc: TrackDocument, fix: Fix): TrackDocument {
       return addMarker(doc, fix.marker);
     case 'corner-markers':
       return addCornerMarkers(doc);
+    case 'line-width':
+      return setWidth(doc, fix.widthMm, new Set(fix.elementIds));
   }
+}
+
+/** Every repair of a list, one after the other. What is locked stays as it is. */
+export const applyAll = (doc: TrackDocument, fixes: readonly Fix[]): TrackDocument =>
+  fixes.reduce((now, fix) => (canFix(now, fix) ? applyFix(now, fix) : now), doc);
+
+function setWidth(doc: TrackDocument, widthMm: number, ids: ReadonlySet<string>): TrackDocument {
+  return {
+    ...doc, line: { ...doc.line, widthMm },
+    elements: doc.elements.map((e) => {
+      if (!ids.has(e.id) || e.locked || !('widthMm' in e) || (e.type !== 'path' && e.type !== 'component')) return e;
+      const { widthMm: _, ...rest } = e;
+      return rest;
+    }),
+  };
 }
 
 /** Puts a start on the first line, or a finish where the route ends. */
@@ -75,4 +92,5 @@ export const FIX_LABEL: Readonly<Record<Fix['kind'], string>> = {
   'add-marker': 'Add it',
   'fit-corner': 'Use the largest radius that fits',
   'corner-markers': 'Add all missing markers',
+  'line-width': 'Use the right width',
 };
