@@ -1,13 +1,14 @@
 /** Earlier states of the open track. */
 import { useCallback, useEffect, useState } from 'react';
 import { type Version, deleteVersion, listVersions, loadVersion } from '@/storage/versions';
+import { Button, IconButton } from '@/ui/Button';
+import { ask } from '@/ui/Confirm';
+import { Picture } from '@/ui/Picture';
+import { say } from '@/ui/messages';
 import { saveVersion } from '../commands/files';
 import { textOf } from '../state/autosave';
-import { currentDoc, edit, say, zoomToFit } from '../state/store';
-import { Button, IconButton } from '../ui/controls';
+import { currentDoc, edit, zoomToFit } from '../state/store';
 import { Dialog, closeDialog } from '../ui/Dialog';
-import { ask } from '../ui/Confirm';
-import { Picture } from '../ui/Picture';
 
 const when = (iso: string): string => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
