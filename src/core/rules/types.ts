@@ -54,6 +54,8 @@ export type Fix =
   | { readonly kind: 'use-turns'; readonly turns: readonly RouteTurn[] }
   | { readonly kind: 'add-marker'; readonly marker: 'start' | 'finish' }
   | { readonly kind: 'corner-markers' }
+  /** The width of the whole track, and the lines that give up a width of their own for it. */
+  | { readonly kind: 'line-width'; readonly widthMm: number; readonly elementIds: readonly string[] }
   | { readonly kind: 'fit-corner'; readonly pathId: string; readonly nodeId: string; readonly radius: number };
 
 /** One thing the checks found, with everything a person needs to judge it. */
@@ -67,6 +69,8 @@ export interface Finding {
   /** Measured value and limit, already in the unit named here. */
   readonly measured?: number;
   readonly limit?: number;
+  /** What the rule wants, in words, for example "at least 100 mm". */
+  readonly asks?: string;
   readonly unit?: 'mm' | 'deg' | 'm²' | '';
   /** How far off the measurement can be, same unit. Absent when it is exact. */
   readonly uncertainty?: number;
@@ -84,6 +88,8 @@ export interface RuleResult {
   /** What was measured, in words, even when it passed. */
   readonly measured?: string;
   readonly findings: readonly Finding[];
+  /** How many more were found than `findings` holds. */
+  readonly more?: number;
 }
 
 export type ReportStatus = 'not-checked' | 'passed' | 'problems' | 'needs-review';
