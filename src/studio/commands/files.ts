@@ -10,6 +10,7 @@ import { type Drawing, MOST_BYTES, openText } from '@/core/import';
 import { thumbnail } from '@/core/export/thumbnail';
 import { BadImage, IMAGE_TYPES, readImage } from '@/platform/images';
 import { download, fileName, pickFile } from '@/platform/files';
+import { isTouch } from '@/platform/screen';
 import { addVersion } from '@/storage/versions';
 import { layerFor } from '../state/elements';
 import { beginTrack, saveNow, textOf } from '../state/autosave';
@@ -64,7 +65,7 @@ export async function takeFile(file: File, at?: Vec): Promise<void> {
 
 export async function openFile(): Promise<void> {
   // Phones grey out files whose ending they do not know, so there nothing is filtered.
-  const file = await pickFile(matchMedia('(pointer: coarse)').matches ? '' : TRACK_FILES);
+  const file = await pickFile(isTouch() ? '' : TRACK_FILES);
   if (file) await takeFile(file);
 }
 
