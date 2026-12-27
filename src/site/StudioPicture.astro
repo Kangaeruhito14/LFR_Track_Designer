@@ -13,7 +13,7 @@ const widths = [640, 960, 1280, 1920, 2560];
 <div class="shot">
   {looks.map(({ name, src }) => (
     <Picture
-      src={src} formats={['avif', 'webp']} fallbackFormat="png" widths={widths} sizes={sizes} loading="lazy"
+      src={src} formats={['avif']} fallbackFormat="webp" widths={widths} sizes={sizes} loading="lazy"
       pictureAttributes={{ class: `shot-${name}` }}
       alt="The studio with a competition track open: tools on the left, the parts library, the board with rulers, and the list of checks on the right."
     />
