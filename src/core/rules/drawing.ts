@@ -5,6 +5,7 @@
 import { closeApproaches, edgeGaps } from '../analysis/clearance';
 import type { TrackDocument } from '../document/types';
 import { elementIdOf, isVisible, poseOf, trackPaths } from '../document/paths';
+import { MAX_CROSSINGS } from '../topology/contacts';
 import { buildGraph } from '../topology/graph';
 import { findRoute, finishMarkers, startMarkers } from '../topology/route';
 import { formatDistance } from '../units';
@@ -92,6 +93,9 @@ function compute(doc: TrackDocument): Finding[] {
   }
 
   function joinNotes(): void {
+    if (!graph.contacts.complete) {
+      note('too-many', 'error', 'There are too many crossings to check', `Only the first ${MAX_CROSSINGS} were looked at, so the route and the checks are not complete. Was something copied many times by accident?`);
+    }
     for (const m of graph.contacts.nearMisses) {
       const own = doc.elements.find((e) => e.id === elementIdOf(m.end.pathId));
       note('near-miss', 'warning', 'This line stops just short', `There is ${formatDistance(m.gapMm)} of white between the end and the next line. On the printed mat that is a gap.`, {
