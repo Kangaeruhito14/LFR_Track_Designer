@@ -28,7 +28,7 @@ export const TOOLS: Readonly<Record<ToolId, ToolInfo>> = {
   measure: { tool: measureTool, name: 'Measure', key: 'M', icon: 'measure', hint: 'Drag from one point to another. The measurement stays on the notes layer and does not print.' },
   calibrate: { tool: calibrateTool, name: 'Set scale', key: '', icon: 'measure', hint: 'Drag along something in the photo whose real length you know.' },
   hand: { tool: handTool, name: 'Move view', key: 'H', icon: 'hand', hint: 'Drag to move the view. Holding the space bar does the same with any tool.' },
-  place: { tool: placeTool, name: 'Place', key: '', icon: 'plus', hint: 'Click to place it. R turns it, F mirrors it. Hold Shift to place several.' },
+  place: { tool: placeTool, name: 'Place', key: '', icon: 'plus', hint: 'Click to place it. R turns it by 90°, Shift+R by 15°, F mirrors it. Hold Shift to place several.' },
 };
 
 /** The tools in the tool bar, in order. */
