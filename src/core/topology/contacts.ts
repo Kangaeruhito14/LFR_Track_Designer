@@ -8,8 +8,9 @@
  *   - they run on top of each other.
  * The graph is built from the first two. The other two are reported to the user.
  */
+import * as B from '../geometry/bounds';
 import { crossings, selfCrossings } from '../geometry/intersect';
-import { type Polyline, nearestOnPath, normalizeS, pointAtS } from '../geometry/path';
+import { nearestOnPath, normalizeS, pointAtS } from '../geometry/path';
 import { gridOf } from '../geometry/spatial';
 import { JOIN_MM } from '../geometry/tolerance';
 import { type Vec, dist, dot, sub } from '../geometry/vec';
@@ -68,7 +69,14 @@ export interface Contacts {
   readonly bridged: readonly BridgedCrossing[];
   readonly nearMisses: readonly NearMiss[];
   readonly overlaps: readonly Overlap[];
+  /** False when there were too many crossings to look at all of them. */
+  readonly complete: boolean;
 }
+
+/** No track has this many crossings. A scribble or a damaged file can. */
+export const MAX_CROSSINGS = 2000;
+/** Places compared at most while looking for lines on top of each other. */
+const MAX_OVERLAP_SAMPLES = 1_000_000;
 
 interface BridgeDeck {
   readonly id: string;
@@ -115,10 +123,12 @@ function nearestElsewhere(path: TrackPath, s: number, point: Vec, other: TrackPa
   return best;
 }
 
+const OVERLAP_STEP_MM = 10;
+
 /** Stretches where two lines lie on top of each other and point the same way or opposite ways. */
 function findOverlaps(a: TrackPath, b: TrackPath): Overlap[] {
   const found: Overlap[] = [];
-  const step = 10;
+  const step = OVERLAP_STEP_MM;
   const grid = gridOf(b.poly);
   let run: { from: Vec; to: Vec; s0: number; s1: number } | null = null;
   const close = () => {
@@ -158,13 +168,9 @@ export function findContacts(doc: TrackDocument): Contacts {
   return result;
 }
 
-function boxesTouch(a: Polyline, b: Polyline, A: TrackPath, B: TrackPath): boolean {
-  const p = A.path.bounds;
-  const q = B.path.bounds;
-  const pad = 1;
-  return a.points.length > 1 && b.points.length > 1
-    && p.minX <= q.maxX + pad && q.minX <= p.maxX + pad && p.minY <= q.maxY + pad && q.minY <= p.maxY + pad;
-}
+/** Is the point inside the box, or closer to it than `pad`? Called for every end and every line. */
+const nearBox = (box: B.Bounds, p: Vec, pad: number): boolean =>
+  p.x >= box.minX - pad && p.x <= box.maxX + pad && p.y >= box.minY - pad && p.y <= box.maxY + pad;
 
 function compute(doc: TrackDocument, paths: readonly TrackPath[]): Contacts {
   const decks = bridgesOf(doc);
@@ -195,16 +201,22 @@ function compute(doc: TrackDocument, paths: readonly TrackPath[]): Contacts {
     } else contacts.push({ kind: 'cross', point, a: pa, b: pb });
   };
 
-  for (let i = 0; i < paths.length; i++) {
+  const room = () => MAX_CROSSINGS - contacts.length - bridged.length;
+  let samples = 0;
+  for (let i = 0; i < paths.length && room() > 0; i++) {
     const a = paths[i];
-    for (const hit of selfCrossings(a.poly)) addCrossing(a, hit.sA, a, hit.sB, hit.point);
-    for (let j = i + 1; j < paths.length; j++) {
+    if (a.path.pieces.length === 0) continue;
+    for (const hit of selfCrossings(a.poly, room())) addCrossing(a, hit.sA, a, hit.sB, hit.point);
+    const box = B.expand(a.path.bounds, 1);
+    for (let j = i + 1; j < paths.length && room() > 0; j++) {
       const b = paths[j];
-      if (!boxesTouch(a.poly, b.poly, a, b)) continue;
-      for (const hit of crossings(a.poly, b.poly)) addCrossing(a, hit.sA, b, hit.sB, hit.point);
-      overlaps.push(...findOverlaps(a, b));
+      if (b.path.pieces.length === 0 || !B.overlaps(box, b.path.bounds)) continue;
+      for (const hit of crossings(a.poly, b.poly, room())) addCrossing(a, hit.sA, b, hit.sB, hit.point);
+      samples += a.path.length / OVERLAP_STEP_MM;
+      if (samples < MAX_OVERLAP_SAMPLES) overlaps.push(...findOverlaps(a, b));
     }
   }
+  const complete = room() > 0 && samples < MAX_OVERLAP_SAMPLES;
 
   for (const a of paths) {
     if (a.path.closed || a.path.pieces.length === 0) continue;
@@ -213,7 +225,7 @@ function compute(doc: TrackDocument, paths: readonly TrackPath[]): Contacts {
       const { point } = pointAtS(a.path, s);
       let miss: NearMiss | null = null;
       for (const b of paths) {
-        if (b.path.pieces.length === 0) continue;
+        if (b.path.pieces.length === 0 || !nearBox(b.path.bounds, point, a.widthMm + b.widthMm + 5)) continue;
         const near = nearestElsewhere(a, s, point, b);
         if (!near) continue;
         const atEnd = !b.path.closed && (near.s < 1e-6 || near.s > b.path.length - 1e-6);
@@ -240,5 +252,5 @@ function compute(doc: TrackDocument, paths: readonly TrackPath[]): Contacts {
       if (miss) nearMisses.push(miss);
     }
   }
-  return { contacts, trims, bridged, nearMisses, overlaps };
+  return { contacts, trims, bridged, nearMisses, overlaps, complete };
 }
