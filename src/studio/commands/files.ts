@@ -5,6 +5,7 @@ import { newId } from '@/core/document/ids';
 import { writeDocument } from '@/core/document/parse';
 import type { ImageAsset, ImageElement, TrackDocument } from '@/core/document/types';
 import { LAYER } from '@/core/document/create';
+import { layerFor } from '@/core/document/make';
 import type { Vec } from '@/core/geometry/vec';
 import { type Drawing, MOST_BYTES, openText } from '@/core/import';
 import { thumbnail } from '@/core/export/thumbnail';
@@ -12,10 +13,10 @@ import { BadImage, IMAGE_TYPES, readImage } from '@/platform/images';
 import { download, fileName, pickFile } from '@/platform/files';
 import { isTouch } from '@/platform/screen';
 import { addVersion } from '@/storage/versions';
-import { layerFor } from '../state/elements';
+import { ask } from '@/ui/Confirm';
+import { say } from '@/ui/messages';
 import { beginTrack, saveNow, textOf } from '../state/autosave';
-import { currentDoc, edit, get, openDialog, say } from '../state/store';
-import { ask } from '../ui/Confirm';
+import { currentDoc, edit, get, openDialog } from '../state/store';
 
 /** A drawing from another program that waits for its size. */
 export const useImport = create<{ drawing: Drawing | null; name: string }>(() => ({ drawing: null, name: '' }));
