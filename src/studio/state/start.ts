@@ -9,8 +9,9 @@ import { findTemplate } from '@/templates';
 import { createDocument } from '@/core/document/create';
 import type { TrackDocument } from '@/core/document/types';
 import { newId } from '@/core/document/ids';
+import { say } from '@/ui/messages';
 import { beginTrack, textOf } from './autosave';
-import { openDialog, say, set } from './store';
+import { openDialog, set } from './store';
 
 /** Keeps the address, so that a reload opens the same link or template again. */
 function beginFromAddress(doc: TrackDocument): void {
