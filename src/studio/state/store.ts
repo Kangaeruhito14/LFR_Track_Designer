@@ -13,6 +13,7 @@ import type { Id, MarkerKind, PropKind, SpanKind, TrackDocument } from '@/core/d
 import type { AlignGuide, SnapKind } from '@/core/editing/snap';
 import type * as B from '@/core/geometry/bounds';
 import type { Vec } from '@/core/geometry/vec';
+import { isNarrow, isPhone } from '@/platform/screen';
 import { type Settings, DEFAULT_SETTINGS, saveSettings } from '@/storage/settings';
 import { type Size, type View, fit, zoomAt } from '../canvas/view';
 
@@ -107,8 +108,8 @@ export const useStudio = create<StudioState>(() => ({
   pointer: null,
   hovered: null,
   overlay: NO_OVERLAY,
-  side: 'library',
-  panel: 'properties',
+  side: isPhone() ? null : 'library',
+  panel: isNarrow() ? null : 'properties',
   dialog: null,
   menu: null,
   settings: DEFAULT_SETTINGS,
