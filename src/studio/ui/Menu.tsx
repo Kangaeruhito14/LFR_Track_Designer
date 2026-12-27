@@ -1,9 +1,9 @@
 /** Menus: under the menu bar, at the pointer, and behind a button. */
 import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+import { Icon, type IconName } from '@/ui/Icon';
 import { type CommandId, commandOf, isEnabled, labelOf, runCommand } from '../commands/table';
 import { showKeys } from '../commands/keys';
 import { useStudio } from '../state/store';
-import { Icon, type IconName } from './Icon';
 
 /** Something only this menu can do, because it is about one thing in particular. */
 export interface MenuAction {
