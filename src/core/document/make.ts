@@ -1,10 +1,9 @@
 /** Makes new elements, and says what an element is called. */
 import { cleanParams, componentDef } from '../components/catalog';
 import type { PathShape } from '../geometry/path';
-import { DEFAULT_BAND_MM, DEFAULT_DASH } from '../scene/ink';
 import { LAYER } from './create';
 import { newId } from './ids';
-import { MARKER_PRESETS, PROP_PRESETS, markerPreset } from './presets';
+import { DEFAULT_BAND_MM, DEFAULT_DASH, MARKER_PRESETS, PROP_PRESETS, markerPreset } from './presets';
 import type {
   ComponentElement, ElementType, Id, MarkerElement, MarkerKind, PathAnchor, PathElement, Placement, PropElement, PropKind, SpanElement, SpanKind, TextElement,
   TrackDocument, TrackElement, ZoneElement,
