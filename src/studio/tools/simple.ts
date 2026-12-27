@@ -1,13 +1,13 @@
 /** Tools with a single step: draw an area, write text, measure, move the view. */
 import { addElements } from '@/core/document/edit';
 import { newId } from '@/core/document/ids';
+import { layerFor, makeArea, makeText } from '@/core/document/make';
 import { trackPaths } from '@/core/document/paths';
 import type { TrackDocument } from '@/core/document/types';
 import { snapDirection, snapPoint } from '@/core/editing/snap';
 import { makeNode, nearestOnPath } from '@/core/geometry/path';
 import { type Vec, addScaled, dist, right, sub, toDeg, unit } from '@/core/geometry/vec';
 import { formatAngle, formatLength } from '@/core/units';
-import { layerFor, makeArea, makeText } from '../state/elements';
 import { currentDoc, edit, get, pan, set, showDraft } from '../state/store';
 import { boxBetween, dragging, focusField, setCursor } from './select';
 import { type At, type Tool, NO_TARGETS, overlay, targetsFor } from './tool';
