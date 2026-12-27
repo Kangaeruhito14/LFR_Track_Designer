@@ -5,11 +5,11 @@ import { buildScene } from '../scene/build';
 import { DEFAULT_PRINT } from '../print/options';
 import { planPrint } from '../print/plan';
 import { exportCsv } from './csv';
-import { exportDxf } from './dxf';
+import { exportDxf, exportDxfOutlines } from './dxf';
 import { pagesToPdf } from './pdf';
 import { plainJpeg } from './pdf/pictures';
 import { literal, toWinAnsi, unicodeString } from './pdf/strings';
-import { exportSvg } from './svg';
+import { exportSvg, exportSvgOutlines } from './svg';
 
 const text = (value: string, extra: Partial<TextElement> = {}): TextElement =>
   ({ id: 't', type: 'text', layerId: 'markings', x: 100, y: 100, rotation: 0, text: value, sizeMm: 40, align: 'start', bold: false, color: 'line', ...extra });
@@ -88,6 +88,34 @@ describe('DXF files', () => {
     const bulges = (dxf: string) => pairs(dxf).filter(([c, v]) => c === 42 && v !== '0').length;
     expect(bulges(exportDxf(doc))).toBeGreaterThan(0);
     expect(bulges(exportDxf(doc, { straight: true }))).toBe(0);
+  });
+});
+
+describe('outlines to cut along', () => {
+  const doc = add(
+    withElements(board(1200, 400), line('a', [[100, 200], [1100, 200]]), line('b', [[600, 50], [600, 350]]), text('START')),
+    (d) => marker(d, 'm', 'turn', 'a', 100, { alongMm: 25, acrossMm: 25, offsetMm: 40, color: '#00a651' }),
+  );
+
+  it('are closed lines without a width in DXF, one layer for each colour', () => {
+    const dxf = exportDxfOutlines(doc)!;
+    const lines = dxf.split('0\r\nPOLYLINE\r\n').slice(1);
+    expect(lines.map((l) => l.split('\r\n')[1])).toEqual(['BOARD', 'CUT_000000', 'CUT_00A651']);
+    for (const l of lines) expect(l).toMatch(/^8\r\n\w+\r\n66\r\n1\r\n70\r\n1\r\n10\r\n0\r\n20\r\n0\r\n30\r\n0\r\n40\r\n0\r\n41\r\n0\r\n/);
+    // The cross is one piece with twelve corners.
+    expect(lines[1].match(/VERTEX/g)).toHaveLength(12);
+    // Green is colour 3 of every CAD program, black and white share number 7.
+    expect(dxf).toContain('LAYER\r\n2\r\nCUT_00A651\r\n70\r\n0\r\n62\r\n3\r\n');
+    expect(dxf).toContain('LAYER\r\n2\r\nCUT_000000\r\n70\r\n0\r\n62\r\n7\r\n');
+    expect(dxf).toContain('START');
+  });
+
+  it('are filled shapes without strokes in SVG', () => {
+    const svg = exportSvgOutlines(doc)!;
+    expect(svg).not.toContain('stroke');
+    expect(svg.match(/<path /g)).toHaveLength(2);
+    expect(svg).toContain('fill="#00a651"');
+    expect(svg).toContain('START');
   });
 });
 
