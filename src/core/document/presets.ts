@@ -1,4 +1,4 @@
-/** What a new marker or prop looks like before anyone changes it. */
+/** What a new marker, prop or stretch of line looks like before anyone changes it. */
 import type { MarkerElement, MarkerKind, PropKind } from './types';
 
 export interface MarkerPreset extends Pick<MarkerElement, 'look' | 'alongMm' | 'acrossMm' | 'offsetMm' | 'color' | 'label'> {
@@ -41,3 +41,7 @@ export const PROP_PRESETS: Readonly<Record<PropKind, PropPreset>> = {
   seesaw: { name: 'Seesaw', hint: 'Tips over as the robot crosses it', alongMm: 600, acrossMm: 300, heightMm: 80 },
   bump: { name: 'Speed bump', hint: 'A low bar across the line', alongMm: 20, acrossMm: 250, heightMm: 10 },
 };
+
+export const DEFAULT_DASH = { onMm: 30, offMm: 20 } as const;
+/** Width of the dark block behind a light line. */
+export const DEFAULT_BAND_MM = 80;
