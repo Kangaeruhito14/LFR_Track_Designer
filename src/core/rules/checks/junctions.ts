@@ -2,7 +2,7 @@
 import { straightRun } from '../../analysis/straight';
 import type { GraphNode } from '../../topology/graph';
 import { angleBetween, toDeg } from '../../geometry/vec';
-import type { Check, CheckContext, Measure } from './check';
+import { type Check, type CheckContext, type Measure, onTheTrack } from './check';
 
 interface CrossingInfo {
   readonly node: GraphNode;
@@ -52,9 +52,9 @@ export const JUNCTION_CHECKS: Readonly<Record<string, Check>> = {
     label: 'Crossings', unit: '', uses: ['allowed'], problem: 'Lines cross here',
     run: (ctx, limit) => {
       const list = crossingsOf(ctx);
-      if (limit.allowed !== false) return { measures: list.length === 0 ? null : [], summary: `${list.length} on the track` };
+      if (limit.allowed !== false) return { measures: list.length === 0 ? null : [], summary: onTheTrack(list) };
       return {
-        measures: [], summary: 'None',
+        measures: [], summary: onTheTrack(list),
         findings: list.map((c) => ({ title: 'Lines cross here', detail: 'This rulebook does not allow crossings.', at: [c.node.point], elementIds: c.elementIds })),
       };
     },
