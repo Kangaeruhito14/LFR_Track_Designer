@@ -87,10 +87,20 @@ function compute(paths: readonly TrackPath[], contacts: Contacts): TrackGraph {
   const union = new Union();
   const spots: Vec[] = [];
   const stops = new Map<string, { s: number; spot: number }[]>(paths.map((p) => [p.id, []]));
+  /** Spots by the square they lie in. Squares are as wide as a cluster, so only the neighbours have to be compared. */
+  const squares = new Map<string, number[]>();
   const spotAt = (point: Vec): number => {
     const i = union.add();
     spots.push(point);
-    for (let j = 0; j < i; j++) if (dist(spots[j], point) <= CLUSTER_MM) union.join(i, j);
+    const [col, row] = [Math.floor(point.x / CLUSTER_MM), Math.floor(point.y / CLUSTER_MM)];
+    for (let c = col - 1; c <= col + 1; c++) {
+      for (let r = row - 1; r <= row + 1; r++) {
+        for (const j of squares.get(`${c} ${r}`) ?? []) if (dist(spots[j], point) <= CLUSTER_MM) union.join(i, j);
+      }
+    }
+    const own = squares.get(`${col} ${row}`);
+    if (own) own.push(i);
+    else squares.set(`${col} ${row}`, [i]);
     return i;
   };
   const addStop = (pathId: string, s: number, spot: number): void => {
