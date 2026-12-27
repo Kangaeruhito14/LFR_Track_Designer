@@ -55,7 +55,7 @@ export const TEMPLATES: readonly Template[] = [
   {
     id: 'desk-track', name: 'Desk track', level: 'Starter', build: desk,
     about: 'A1 size with a narrower line. Print it at home on A4 pages and tape them together.',
-    features: ['Prints on A4', 'Six bends'],
+    features: ['Prints on A4', 'Eight bends'],
   },
 ];
 
