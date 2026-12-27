@@ -121,7 +121,16 @@ const CONTENTS = [
 
       <section id="export">
         <h2>Files for other programs</h2>
-        <p><b>File → Export…</b> makes PDF, SVG for Illustrator, Inkscape and Figma, PNG for posters and simulators, DXF for CAD and vinyl cutters, and a <b>route table</b>: distance, position, heading and curvature every few millimetres, for programming a robot that knows the track.</p>
+        <p><b>File → Export…</b> makes a file for each of them:</p>
+        <ul>
+          <li><b>PDF</b>: one page as large as the mat, for a print shop.</li>
+          <li><b>SVG</b>: for Illustrator, Inkscape and Figma, at true size.</li>
+          <li><b>DXF</b>: for vinyl cutters, laser cutters and CAD. With outlines to cut along, or with the middle of every line.</li>
+          <li><b>PNG</b>: a picture for posters and simulators.</li>
+          <li><b>Route table</b>: distance, position, heading and curvature every few millimetres, for programming a robot that knows the track.</li>
+        </ul>
+        <h3>Cut from vinyl</h3>
+        <p>Choose DXF and <b>Outlines, to cut</b>. Every colour is a layer of its own, so that each can be cut from its own roll. Lines that cross become one piece, gaps stay open, and the light line inside a dark block is cut out of it. Texts such as START are still text: turn them into curves in the program of the cutter, or leave their layer out.</p>
       </section>
 
       <section id="trace">
