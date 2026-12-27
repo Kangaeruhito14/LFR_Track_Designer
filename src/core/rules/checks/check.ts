@@ -48,6 +48,8 @@ export interface Check {
   readonly uses: readonly LimitField[];
   /** What a problem is called. */
   readonly problem: string;
+  /** The largest minimum this check can measure. Above it, a person has to look. */
+  readonly most?: number;
   /** How far a drawn value can be off, same unit. */
   readonly uncertainty?: number;
   readonly run: (ctx: CheckContext, limit: Limit) => Outcome;
