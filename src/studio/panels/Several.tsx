@@ -9,7 +9,7 @@ import type { IconName } from '@/ui/Icon';
 import { type CommandId, runCommand, useCommand } from '../commands/table';
 import { edit, useDoc } from '../state/store';
 import { NumberField } from '../ui/controls';
-import { CommandButton, Section } from './Properties';
+import { CommandButton, Section } from './parts';
 
 function CommandIcon({ id, icon }: { id: CommandId; icon: IconName }) {
   const { enabled, label } = useCommand(id);
