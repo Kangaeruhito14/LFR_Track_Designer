@@ -7,9 +7,6 @@ import { ROBOT_PRESETS } from '@/core/robot/profile';
 import { findRoute } from '@/core/topology/route';
 import { TEMPLATES, findTemplate } from './index';
 
-/** Festival mats break the general suggestions on purpose. That is what makes them hard. */
-const HARD = ['festival-gauntlet', 'valley-run'];
-
 describe.each(TEMPLATES)('$id', (template) => {
   const doc = template.build();
 
@@ -24,9 +21,7 @@ describe.each(TEMPLATES)('$id', (template) => {
   });
 
   it('follows the rules it names', () => {
-    const found = allFindings(checkTrack(doc));
-    expect(found.filter((f) => f.severity === 'error')).toEqual([]);
-    if (!HARD.includes(template.id)) expect(found.filter((f) => f.severity !== 'info')).toEqual([]);
+    expect(allFindings(checkTrack(doc)).filter((f) => f.severity !== 'info')).toEqual([]);
   });
 
   it('can be driven by a slow, careful robot', () => {
