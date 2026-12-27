@@ -174,10 +174,6 @@ export function toggle(ids: Iterable<Id>): void {
   set({ selection: next, nodes: NONE });
 }
 
-/** The one selected element, or null. */
-export const onlySelected = (s: StudioState) =>
-  s.selection.size === 1 ? shownDoc(s).elements.find((e) => s.selection.has(e.id)) ?? null : null;
-
 // ── View ──────────────────────────────────────────────────────────────────
 
 const PADDING = 56;
