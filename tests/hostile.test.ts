@@ -6,10 +6,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { findBends } from '../src/core/analysis/bends';
 import { closeApproaches } from '../src/core/analysis/clearance';
 import { estimateSpeed } from '../src/core/analysis/course';
+import { outlinesOf } from '../src/core/export/outline';
 import { trackPaths } from '../src/core/document/paths';
 import { LIMITS, parseDocument, writeDocument } from '../src/core/document/parse';
 import type { TrackDocument } from '../src/core/document/types';
 import { checkTrack } from '../src/core/rules/report';
+import { buildScene } from '../src/core/scene/build';
 import { MAX_CROSSINGS, findContacts } from '../src/core/topology/contacts';
 import { board, line, withElements } from './support/build';
 
@@ -115,6 +117,13 @@ describe('scribbles', () => {
     const doc = withElements(board(3000, 2000), ...Array.from({ length: 4000 }, (_, i) =>
       line(`e${i}`, [[(i % 80) * 36 + 10, Math.floor(i / 80) * 38 + 10], [(i % 80) * 36 + 34, Math.floor(i / 80) * 38 + 14]])));
     within(8000, () => everything(doc));
+  });
+
+  it('are not turned into outlines when that would take too long', () => {
+    const scribble = (points: number) => buildScene(withElements(board(5000, 5000), line('a', Array.from({ length: points }, (_, i) =>
+      [2500 + 2000 * Math.sin(i * 1.7), 2500 + 2000 * Math.cos(i * 2.3)] as const))), { print: true });
+    expect(outlinesOf(scribble(60))).toHaveLength(1);
+    within(8000, () => expect(outlinesOf(scribble(4000))).toBeNull());
   });
 });
 
