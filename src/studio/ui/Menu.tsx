@@ -1,12 +1,20 @@
-/** Menus made of commands: under the menu bar, and at the pointer. */
-import { type KeyboardEvent, useEffect, useLayoutEffect, useRef } from 'react';
+/** Menus: under the menu bar, at the pointer, and behind a button. */
+import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import { type CommandId, commandOf, isEnabled, labelOf, runCommand } from '../commands/table';
 import { showKeys } from '../commands/keys';
 import { useStudio } from '../state/store';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 
-/** A command, a line between groups, or a small heading. */
-export type MenuEntry = CommandId | '-' | { readonly heading: string };
+/** Something only this menu can do, because it is about one thing in particular. */
+export interface MenuAction {
+  readonly label: string;
+  readonly icon?: IconName;
+  readonly off?: boolean;
+  readonly run: () => void;
+}
+
+/** A command, an action, a line between groups, or a small heading. */
+export type MenuEntry = CommandId | MenuAction | '-' | { readonly heading: string };
 
 /** Moves the focus with the arrow keys, as menus of the operating system do. */
 export function moveFocus(event: KeyboardEvent<HTMLElement>): void {
@@ -35,6 +43,15 @@ function Entry({ id, onDone }: { id: CommandId; onDone: () => void }) {
   );
 }
 
+function Action({ action, onDone }: { action: MenuAction; onDone: () => void }) {
+  return (
+    <button type="button" className="menu-item" role="menuitem" disabled={action.off} onClick={() => { onDone(); action.run(); }} onPointerEnter={(e) => e.currentTarget.focus({ preventScroll: true })}>
+      <span className="menu-mark">{action.icon && <Icon name={action.icon} size={16} />}</span>
+      <span className="menu-label">{action.label}</span>
+    </button>
+  );
+}
+
 export function MenuList({ entries, onDone, label, focusFirst }: { entries: readonly MenuEntry[]; onDone: () => void; label: string; focusFirst?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -43,13 +60,20 @@ export function MenuList({ entries, onDone, label, focusFirst }: { entries: read
   return (
     <div ref={ref} className="menu" role="menu" aria-label={label} onKeyDown={moveFocus}>
       {entries.map((entry, i) =>
-        entry === '-' ? <hr key={i} /> : typeof entry === 'object' ? <p key={i} className="menu-heading">{entry.heading}</p> : <Entry key={entry} id={entry} onDone={onDone} />)}
+        entry === '-' ? <hr key={i} />
+          : typeof entry === 'string' ? <Entry key={entry} id={entry} onDone={onDone} />
+            : 'heading' in entry ? <p key={i} className="menu-heading">{entry.heading}</p> : <Action key={i} action={entry} onDone={onDone} />)}
     </div>
   );
 }
 
-/** A menu at a place in the window, kept inside it. Closes on Escape, on a click elsewhere and on scrolling. */
-export function FloatingMenu({ x, y, entries, label, onClose }: { x: number; y: number; entries: readonly MenuEntry[]; label: string; onClose: () => void }) {
+/**
+ * A menu at a place in the window, kept inside it. Closes on Escape, on a click elsewhere and on scrolling.
+ * `button` is what opened it: that one closes it by itself.
+ */
+export function FloatingMenu({ x, y, entries, label, onClose, button }: {
+  x: number; y: number; entries: readonly MenuEntry[]; label: string; onClose: () => void; button?: RefObject<HTMLElement | null>;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = ref.current;
@@ -60,7 +84,7 @@ export function FloatingMenu({ x, y, entries, label, onClose }: { x: number; y: 
   }, [x, y]);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    const outside = (e: Event) => { if (!ref.current?.contains(e.target as Node)) onClose(); };
+    const outside = (e: Event) => { if (!ref.current?.contains(e.target as Node) && !button?.current?.contains(e.target as Node)) onClose(); };
     const key = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape' && e.key !== 'Tab') return;
       e.preventDefault();
@@ -78,6 +102,6 @@ export function FloatingMenu({ x, y, entries, label, onClose }: { x: number; y: 
       removeEventListener('keydown', key, true);
       removeEventListener('blur', onClose);
     };
-  }, [onClose]);
+  }, [onClose, button]);
   return <div ref={ref} className="floating-menu"><MenuList entries={entries} onDone={onClose} label={label} focusFirst /></div>;
 }
