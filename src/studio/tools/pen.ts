@@ -7,6 +7,7 @@
 import { create } from 'zustand';
 import { addElements, elementById } from '@/core/document/edit';
 import { joinLines, setShape } from '@/core/document/edit-paths';
+import { makeLine } from '@/core/document/make';
 import type { TrackDocument } from '@/core/document/types';
 import type { FreeEnd } from '@/core/editing/ends';
 import { type Snap, snapDirection, snapPoint } from '@/core/editing/snap';
@@ -14,7 +15,6 @@ import { type PathShape, endHeadings, makeNode, reversePath } from '@/core/geome
 import { freeNodeId } from '@/core/geometry/shape';
 import { type Vec, addScaled, clamp, dist, len, rotate, scale, sub, tidyVec, toDeg, toRad, turnBetween, unit } from '@/core/geometry/vec';
 import { formatAngle, formatLength } from '@/core/units';
-import { makeLine } from '../state/elements';
 import { currentDoc, edit, get, set, showDraft } from '../state/store';
 import { type At, type Drag, type Tool, NO_TARGETS, moved, overlay, targetsFor } from './tool';
 
