@@ -3,7 +3,8 @@ import { useMemo } from 'react';
 import { findPath } from '@/core/document/paths';
 import { pointAtS } from '@/core/geometry/path';
 import { angleOf, scale as times, toDeg } from '@/core/geometry/vec';
-import { frameAt, sensorOffsets } from '@/core/robot/drive';
+import { frameAt } from '@/core/robot/drive';
+import { robotShape } from '@/core/robot/shape';
 import type { Choice } from '../analysis.worker';
 import { useAnalysis } from '../state/analysis';
 import { nextTurn } from '../state/route';
@@ -112,18 +113,14 @@ export function Robot({ view }: { view: View }) {
   const run = drive && drive.of === doc ? drive.result : null;
   const frame = wanted && run ? frameAt(run, t) : null;
   if (!frame || !run) return null;
-  const { robot } = doc;
-  const back = robot.sensorAheadMm - robot.lengthMm;
   const lost = run.lostAt && t >= run.seconds - 0.02 ? toScreen(view, run.lostAt) : null;
-  const offsets = sensorOffsets(robot);
+  const { body, wheels, sensors } = robotShape(doc.robot);
   return (
     <>
       <g transform={`translate(${view.x} ${view.y}) scale(${view.scale}) translate(${frame.x} ${frame.y}) rotate(${toDeg(frame.heading)})`} className="robot">
-        <rect className="robot-body" x={back} y={-robot.widthMm / 2} width={robot.lengthMm} height={robot.widthMm} rx={Math.min(robot.widthMm, robot.lengthMm) * 0.16} />
-        {[-1, 1].map((side) => <rect key={side} className="robot-wheel" x={-robot.lengthMm * 0.16} y={(side * robot.wheelGapMm) / 2 - robot.widthMm * 0.06} width={robot.lengthMm * 0.32} height={robot.widthMm * 0.12} rx={robot.widthMm * 0.03} />)}
-        {offsets.map((y, i) => (
-          <circle key={i} className="robot-sensor" cx={robot.sensorAheadMm - 6} cy={y} r={Math.min(robot.sensorPitchMm * 0.38, 7)} fillOpacity={0.25 + 0.75 * (frame.sensors[i] ?? 0)} />
-        ))}
+        <rect className="robot-body" {...body} />
+        {wheels.map((w, i) => <rect key={i} className="robot-wheel" {...w} />)}
+        {sensors.map((c, i) => <circle key={i} className="robot-sensor" {...c} fillOpacity={0.25 + 0.75 * (frame.sensors[i] ?? 0)} />)}
       </g>
       {lost && <g className="lost" transform={`translate(${lost.x} ${lost.y})`}><circle r={12} /><path d="M-5-5L5 5M5-5L-5 5" /></g>}
     </>
