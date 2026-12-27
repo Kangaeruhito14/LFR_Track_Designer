@@ -394,6 +394,38 @@ describe('one entry for each kind of problem', () => {
   });
 });
 
+describe('what a check says it measured', () => {
+  const round = component('u', 'uturn', 500, 500);
+  const bend = withEnds(withElements(board(), round), trackPaths(withElements(board(), round))[0].id);
+  const crossed = withElements(board(), line('a', [[200, 500], [2200, 500]]), line('b', [[1000, 100], [1000, 900]]));
+
+  it('is never the good news when something was found', () => {
+    const gaps = add(straight(), (d) => gap(d, 'g', 'a', 1000, 40));
+    expect(run(gaps, 'gaps', { allowed: false })).toMatchObject({ outcome: 'problem', measured: '1 on the track' });
+    expect(run(straight(), 'gaps', { allowed: false })).toMatchObject({ outcome: 'pass', measured: 'None' });
+    expect(run(crossed, 'crossings', { allowed: false })).toMatchObject({ outcome: 'problem', measured: '1 on the track' });
+    expect(run(straight(), 'crossings', { allowed: false })).toMatchObject({ outcome: 'pass', measured: 'None' });
+  });
+
+  it('counts the corner markers that are there', () => {
+    const before = run(bend, 'corner-markers', {});
+    const n = before.findings.length;
+    expect(before.measured).toBe(`0 of ${n} places have one`);
+    const fixed = applyFix(bend, { kind: 'corner-markers' });
+    expect(run(fixed, 'corner-markers', {}).measured).toBe(`All ${n} places have one`);
+    const first = fixed.elements.find((e) => e.type === 'marker' && e.kind === 'corner')!;
+    const less = { ...fixed, elements: fixed.elements.filter((e) => e !== first) };
+    expect(run(less, 'corner-markers', {}).measured).toBe(`${n - 1} of ${n} places have one`);
+  });
+
+  it('counts the gaps that are in a bend', () => {
+    const id = trackPaths(bend)[0].id;
+    const middle = findPath(bend, id)!.path.length / 2;
+    const curved = add(bend, (d) => gap(d, 'g', id, middle, 40));
+    expect(run(curved, 'gap-on-straight', {})).toMatchObject({ outcome: 'problem', measured: '0 of 1 on straight line' });
+  });
+});
+
 describe('markers where the bend changes', () => {
   const bend = withElements(board(), component('u', 'uturn', 500, 500));
   const id = trackPaths(bend)[0].id;
