@@ -31,10 +31,17 @@ interface Sample {
 /** Measurements are refined to this, mm. */
 export const CLEARANCE_ERROR_MM = 0.05;
 
-function samplesOf(paths: readonly TrackPath[]): Sample[] {
+/** Lines further apart than this are never neighbours, mm. */
+export const MAX_REACH_MM = 1000;
+
+/** Pairs of samples to compare at most. Beyond it, samples are taken further apart. */
+const MAX_PAIRS = 30_000_000;
+const MAX_SAMPLES = 120_000;
+
+function samplesOf(paths: readonly TrackPath[], stepMm: number): Sample[] {
   return paths.flatMap((path, index) => {
     const { length, closed } = path.path;
-    const n = Math.max(2, Math.ceil(length / CLEARANCE_STEP_MM));
+    const n = Math.max(2, Math.ceil(length / stepMm));
     return Array.from({ length: closed ? n : n + 1 }, (_, i): Sample => {
       const s = (length * i) / n;
       const at = pointAtS(path.path, s);
@@ -62,23 +69,36 @@ const apartOn = (path: TrackPath, a: number, b: number): number => {
   return path.path.closed ? Math.min(d % path.path.length, path.path.length - (d % path.path.length)) : d;
 };
 
+type Cells = Map<string, number[]>;
+const cellKey = (p: Vec, cell: number, dx = 0, dy = 0) => `${Math.floor(p.x / cell) + dx},${Math.floor(p.y / cell) + dy}`;
+
+/** Points along all lines, sorted into cells, as close together as the amount of work allows. */
+function sampleLines(paths: readonly TrackPath[], cell: number): { samples: Sample[]; grid: Cells; step: number } {
+  const total = paths.reduce((sum, p) => sum + p.path.length, 0);
+  for (let step = Math.max(CLEARANCE_STEP_MM, total / MAX_SAMPLES); ; step *= 1.6) {
+    const samples = samplesOf(paths, step);
+    const grid: Cells = new Map();
+    samples.forEach((s, i) => {
+      const k = cellKey(s.p, cell);
+      const list = grid.get(k);
+      if (list) list.push(i);
+      else grid.set(k, [i]);
+    });
+    let pairs = 0;
+    for (const list of grid.values()) pairs += 4.5 * list.length ** 2;
+    if (pairs <= MAX_PAIRS || step > MAX_REACH_MM) return { samples, grid, step };
+  }
+}
+
 /** All places where lines run side by side closer than `reachMm`, centre to centre, closest first. */
-export function closeApproaches(doc: TrackDocument, reachMm: number): Approach[] {
+export function closeApproaches(doc: TrackDocument, reach: number): Approach[] {
+  const reachMm = Math.min(reach, MAX_REACH_MM);
   const paths = trackPaths(doc).filter((p) => p.path.length > 0);
-  const samples = samplesOf(paths);
+  const cell = Math.max(reachMm, 1);
+  const { samples, grid, step } = sampleLines(paths, cell);
   const stops = junctionStops(buildGraph(doc), paths);
   const zone = 1.5 * reachMm;
-  const slack = CLEARANCE_STEP_MM / 2;
-
-  const cell = Math.max(reachMm, 1);
-  const grid = new Map<string, number[]>();
-  const key = (p: Vec, dx = 0, dy = 0) => `${Math.floor(p.x / cell) + dx},${Math.floor(p.y / cell) + dy}`;
-  samples.forEach((s, i) => {
-    const k = key(s.p);
-    const list = grid.get(k);
-    if (list) list.push(i);
-    else grid.set(k, [i]);
-  });
+  const slack = step / 2;
 
   const nearSameJunction = (a: Sample, b: Sample): boolean => {
     const sa = stops.get(a.path);
@@ -96,7 +116,7 @@ export function closeApproaches(doc: TrackDocument, reachMm: number): Approach[]
     best[1].push(null);
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
-        for (const j of grid.get(key(a.p, dx, dy)) ?? []) {
+        for (const j of grid.get(cellKey(a.p, cell, dx, dy)) ?? []) {
           if (j <= i) continue;
           const b = samples[j];
           const link = sub(b.p, a.p);
@@ -121,7 +141,7 @@ export function closeApproaches(doc: TrackDocument, reachMm: number): Approach[]
     let run: Pair | null = null;
     let last: Pair | null = null;
     const close = () => {
-      if (run) found.push(refine(paths, samples[run.i], samples[run.j]));
+      if (run) found.push(refine(paths, samples[run.i], samples[run.j], step));
       run = null;
     };
     for (const pair of row) {
@@ -137,13 +157,13 @@ export function closeApproaches(doc: TrackDocument, reachMm: number): Approach[]
 }
 
 /** Slides both ends along their lines until the link is as short as it gets. */
-function refine(paths: readonly TrackPath[], a: Sample, b: Sample): Approach {
+function refine(paths: readonly TrackPath[], a: Sample, b: Sample, step: number): Approach {
   const A = paths[a.path];
   const B = paths[b.path];
   let sa = a.s;
   let sb = b.s;
   const limit = (path: TrackPath, s: number, from: number) => {
-    const near = clamp(s, from - CLEARANCE_STEP_MM, from + CLEARANCE_STEP_MM);
+    const near = clamp(s, from - step, from + step);
     return path.path.closed ? near : clamp(near, 0, path.path.length);
   };
   let pa = pointAtS(A.path, sa);
