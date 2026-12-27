@@ -3,7 +3,7 @@
  * site is built, by the same code that makes them in the studio.
  */
 import type { TrackDocument } from '@/core/document/types';
-import { exportDxf } from '@/core/export/dxf';
+import { exportDxfOutlines } from '@/core/export/dxf';
 import { pagesToPdf } from '@/core/export/pdf';
 import { exportSvg } from '@/core/export/svg';
 import { DEFAULT_PRINT, type PrintOptions } from '@/core/print/options';
@@ -38,12 +38,14 @@ async function pdf(doc: TrackDocument, options: Partial<PrintOptions>): Promise<
 async function make(template: Template): Promise<ReadyFile[]> {
   const doc = template.build();
   const [sheet, a4, a3] = await Promise.all([pdf(doc, { layout: 'sheet' }), pdf(doc, { layout: 'tiles', paperId: 'a4' }), pdf(doc, { layout: 'tiles', paperId: 'a3' })]);
+  const outlines = exportDxfOutlines(doc);
+  if (!outlines) throw new Error(`${doc.title}: the outlines could not be worked out.`);
   const list: Omit<ReadyFile, 'detail'>[] = [
     { name: `${template.id}.pdf`, label: `One sheet, ${doc.board.widthMm} × ${doc.board.heightMm} mm`, data: sheet.data },
     { name: `${template.id}-a4.pdf`, label: `${a4.pages} pages of A4`, data: a4.data },
     { name: `${template.id}-a3.pdf`, label: `${a3.pages} pages of A3`, data: a3.data },
     { name: `${template.id}.svg`, label: 'For Illustrator, Inkscape and Figma', data: exportSvg(doc) },
-    { name: `${template.id}.dxf`, label: 'For CAD and vinyl cutters', data: exportDxf(doc) },
+    { name: `${template.id}.dxf`, label: 'Outlines for vinyl cutters and CAD', data: outlines },
   ];
   return list.map((f) => ({ ...f, detail: `${f.name.slice(f.name.lastIndexOf('.') + 1).toUpperCase()}, ${sizeOf(f.data)}` }));
 }
