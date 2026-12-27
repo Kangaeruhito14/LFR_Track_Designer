@@ -44,3 +44,6 @@ graphify-out/.graphify_*
 
 # generated template build artifacts
 .tmp/
+
+# local archives
+*.zip
