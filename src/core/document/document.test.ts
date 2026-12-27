@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { componentDef, initialParams } from '../components/catalog';
-import { type PathNode, pointAtS, resolvePath } from '../geometry/path';
+import { component, gap, marker, node, path } from '../../../tests/support/build';
+import { componentDef } from '../components/catalog';
+import { pointAtS, resolvePath } from '../geometry/path';
 import { insertNode, removeNodes, roundCorners, splitShape } from '../geometry/shape';
 import { flipAbout, moveBy, scaleAbout, turnAbout } from '../geometry/transform';
 import { dist } from '../geometry/vec';
@@ -18,29 +19,13 @@ import type {
   ComponentElement, MarkerElement, PathElement, PropElement, SpanElement, TrackDocument, TrackElement, ZoneElement,
 } from './types';
 
-const node = (id: string, x: number, y: number, extra: Partial<PathNode> = {}): PathNode => ({ id, x, y, ...extra });
-const path = (id: string, nodes: PathNode[], closed = false): PathElement => ({
-  id, type: 'path', layerId: LAYER.track, shape: { nodes, closed }, cap: 'flat', join: 'sharp',
-});
-const component = (id: string, kind: string, x = 0, y = 0): ComponentElement => ({
-  id, type: 'component', layerId: LAYER.track, kind, params: initialParams(componentDef(kind)!), x, y, rotation: 0,
-  mirrored: false, join: 'sharp',
-});
-const marker = (doc: TrackDocument, id: string, pathId: string, s: number, extra: Partial<MarkerElement> = {}): MarkerElement => ({
-  id, type: 'marker', layerId: LAYER.markings, kind: 'start', place: { on: 'path', at: anchorAt(findPath(doc, pathId)!, s) },
-  look: 'box', alongMm: 80, acrossMm: 80, offsetMm: 0, color: 'line', ...extra,
-});
-const gap = (doc: TrackDocument, id: string, pathId: string, s: number): SpanElement => ({
-  id, type: 'span', layerId: LAYER.track, kind: 'gap', at: anchorAt(findPath(doc, pathId)!, s), lengthMm: 40,
-});
-
 const lineDoc = () =>
   addElements(createDocument(), [path('p', [node('a', 100, 100), node('b', 600, 100, { radius: 80 }), node('c', 600, 500)])]);
 
 describe('attachments', () => {
   it('follow their line when it moves, turns and flips', () => {
     let doc = lineDoc();
-    doc = addElements(doc, [marker(doc, 'm', 'p', 120, { offsetMm: 30 })]);
+    doc = addElements(doc, [marker(doc, 'm', 'start', 'p', 120, { offsetMm: 30 })]);
     const before = poseOf(doc, elementById(doc, 'm') as MarkerElement)!;
     const moved = transformElements(doc, new Set(['p']), moveBy(50, 20));
     const after = poseOf(moved, elementById(moved, 'm') as MarkerElement)!;
@@ -59,7 +44,7 @@ describe('attachments', () => {
 
   it('keep marker, offset and direction when the line is reversed', () => {
     let doc = lineDoc();
-    doc = addElements(doc, [marker(doc, 'm', 'p', 120, { offsetMm: 30 })]);
+    doc = addElements(doc, [marker(doc, 'm', 'start', 'p', 120, { offsetMm: 30 })]);
     const before = poseOf(doc, elementById(doc, 'm') as MarkerElement)!;
     const after = reverseLine(doc, 'p');
     const pose = poseOf(after, elementById(after, 'm') as MarkerElement)!;
@@ -69,13 +54,13 @@ describe('attachments', () => {
 
   it('are removed together with their line, and never left dangling', () => {
     let doc = lineDoc();
-    doc = addElements(doc, [marker(doc, 'm', 'p', 120), gap(doc, 'g', 'p', 300)]);
+    doc = addElements(doc, [marker(doc, 'm', 'start', 'p', 120), gap(doc, 'g', 'p', 300)]);
     expect(removeElements(doc, new Set(['p'])).elements).toHaveLength(0);
   });
 
   it('survive converting a component to lines', () => {
     let doc = addElements(createDocument(), [component('c', 'diamond', 200, 300)]);
-    doc = addElements(doc, [marker(doc, 'm', 'c/1', 60)]);
+    doc = addElements(doc, [marker(doc, 'm', 'start', 'c/1', 60)]);
     const before = poseOf(doc, elementById(doc, 'm') as MarkerElement)!;
     const { doc: after, ids } = convertToLines(doc, 'c');
     expect(ids).toHaveLength(2);
@@ -216,7 +201,7 @@ describe('editing elements', () => {
 
   it('copies attached things with their line and gives everything new ids', () => {
     let doc = lineDoc();
-    doc = addElements(doc, [marker(doc, 'm', 'p', 120)]);
+    doc = addElements(doc, [marker(doc, 'm', 'start', 'p', 120)]);
     const pasted = pasteFragment(doc, copyElements(doc, new Set(['p'])), moveBy(0, 200));
     expect(pasted.ids.size).toBe(2);
     const copy = pasted.doc.elements.find((e) => pasted.ids.has(e.id) && e.type === 'marker') as MarkerElement;
@@ -226,7 +211,7 @@ describe('editing elements', () => {
 
   it('puts a copied marker further along the same line', () => {
     let doc = lineDoc();
-    doc = addElements(doc, [marker(doc, 'm', 'p', 120)]);
+    doc = addElements(doc, [marker(doc, 'm', 'start', 'p', 120)]);
     const pasted = pasteFragment(doc, copyElements(doc, new Set(['m'])));
     const copy = pasted.doc.elements.find((e) => pasted.ids.has(e.id)) as MarkerElement;
     expect(poseOf(pasted.doc, copy)!.on!.s).toBeCloseTo(260, 6);
@@ -268,7 +253,7 @@ describe('editing elements', () => {
 
   it('releases a marker to the board without moving it', () => {
     let doc = lineDoc();
-    doc = addElements(doc, [marker(doc, 'm', 'p', 500, { offsetMm: -40 })]);
+    doc = addElements(doc, [marker(doc, 'm', 'start', 'p', 500, { offsetMm: -40 })]);
     const before = poseOf(doc, elementById(doc, 'm') as MarkerElement)!;
     const free = releaseToBoard(doc, 'm');
     const after = poseOf(free, elementById(free, 'm') as MarkerElement)!;
@@ -309,7 +294,7 @@ describe('reading files', () => {
       alongMm: 300, acrossMm: 200, heightMm: 80, offsetMm: 0,
     };
     const others: TrackElement[] = [
-      zone, bridge, marker(doc, 'm', 'p', 10, { label: 'START', reversed: true }), gap(doc, 'g', 'p', 300),
+      zone, bridge, marker(doc, 'm', 'start', 'p', 10, { label: 'START', reversed: true }), gap(doc, 'g', 'p', 300),
       { id: 't', type: 'text', layerId: LAYER.markings, x: 1, y: 2, rotation: 0, text: 'ট্র্যাক\nLine 2', sizeMm: 40, align: 'middle', bold: true, color: 'line' },
       { id: 'i', type: 'image', layerId: LAYER.notes, assetId: 'pic', x: 10, y: 10, widthMm: 100, heightMm: 50, rotation: 0, opacity: 0.5 },
       { id: 'd', type: 'dimension', layerId: LAYER.notes, a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, offsetMm: 30 },
