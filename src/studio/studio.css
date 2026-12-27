@@ -12,20 +12,21 @@
   user-select: none;
 }
 
-.studio :is(p, dd, .dialog-text, .finding) {
-  user-select: text;
-}
-
-.studio :is(p, h2, h3, ul, ol, dl, dd, figure) {
+/* `:where` gives these no weight, so that any class can say otherwise. */
+:where(.studio) :where(p, h2, h3, ul, ol, dl, dd, figure) {
   margin: 0;
   padding: 0;
 }
 
-.studio :is(ul, ol) {
+:where(.studio) :where(ul, ol) {
   list-style: none;
 }
 
-.studio a {
+:where(.studio) :where(p, dd) {
+  user-select: text;
+}
+
+:where(.studio) :where(a) {
   color: inherit;
   text-underline-offset: 2px;
 }
@@ -1224,7 +1225,7 @@ kbd {
 }
 
 .option .input {
-  width: 84px;
+  width: 98px;
 }
 
 .option-hint {
@@ -1672,9 +1673,76 @@ kbd {
   font-weight: 620;
 }
 
-.finding-main b small {
+.finding-count {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--text);
+  font-size: 12px;
+}
+
+[aria-expanded='true'] > span > .finding-count > .icon {
+  transform: rotate(180deg);
+}
+
+.places {
+  justify-self: stretch;
+  margin: 2px 6px 0 31px;
+  border-left: 1px solid var(--line-strong);
+}
+
+.places > li {
+  padding-left: 4px;
+}
+
+.places > li.is-on {
+  background: var(--measure-soft);
+}
+
+.places button {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.places button:hover {
+  background: var(--hover);
+}
+
+.places button > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.places button > :is(b, small) {
+  font: 500 11px/1.6 var(--mono);
+}
+
+.places button > small {
+  min-width: 90px;
   color: var(--muted);
-  font-weight: 400;
+  text-align: right;
+}
+
+.places p {
+  padding: 0 6px 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.places > .note {
+  padding: 4px 10px;
 }
 
 .clause {
@@ -2328,7 +2396,13 @@ kbd {
 
 .pages-sheet,
 .pages-overview {
-  grid-template-columns: minmax(0, 860px);
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+/* One large page has to be seen whole. */
+:is(.pages-sheet, .pages-overview) > .page {
+  width: min(100%, calc((100dvh - 250px) * var(--ratio)));
 }
 
 .pages-strips {
