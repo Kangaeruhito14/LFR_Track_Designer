@@ -1,0 +1,31 @@
+---
+import { FOOTER, SITE } from '../config/site';
+import { Mark } from '../ui/Mark';
+---
+
+<footer class="foot">
+  <div class="wrap foot-row">
+    <div class="foot-about">
+      <a class="brand" href="/"><Mark size={26} /><span>{SITE.name}</span></a>
+      <p>A free designer for line-follower tracks. It has no accounts, and it never sees your drawings.</p>
+      <fieldset class="theme" hidden>
+        <legend>Colours</legend>
+        {['system', 'light', 'dark'].map((theme) => (
+          <label><input type="radio" name="theme" value={theme} /><span>{theme[0].toUpperCase() + theme.slice(1)}</span></label>
+        ))}
+      </fieldset>
+    </div>
+    <nav class="foot-links" aria-label="All pages">
+      {FOOTER.map((group) => (
+        <div>
+          <h2>{group.title}</h2>
+          <ul>{group.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+        </div>
+      ))}
+    </nav>
+  </div>
+</footer>
+
+<script>
+  import './theme-switch';
+</script>
