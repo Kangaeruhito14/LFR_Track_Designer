@@ -53,7 +53,7 @@ const others = allTemplates().filter((f) => f.template.id !== template.id).sort(
           {files.slice(0, 3).map((f) => <li><a href={`/files/${f.name}`} download>{f.label}</a><small>{f.detail}</small></li>)}
         </ul>
         <p class="quiet">Print at 100 %, never “fit to page”. On A4 and A3, the first page shows how the others fit together, and has a 100 mm bar to check the size. <a href="/guide/#print">How to put the pages together</a></p>
-        <p class="quiet">Drawings of the same track: <a href={`/files/${svg.name}`} download>SVG</a> for Illustrator, Inkscape and Figma, <a href={`/files/${dxf.name}`} download>DXF</a> for CAD and vinyl cutters.</p>
+        <p class="quiet">Drawings of the same track: <a href={`/files/${svg.name}`} download>SVG</a> for Illustrator, Inkscape and Figma, <a href={`/files/${dxf.name}`} download>DXF</a> with outlines for vinyl cutters and CAD.</p>
       </section>
       <section>
         <h2>In the test drive</h2>
