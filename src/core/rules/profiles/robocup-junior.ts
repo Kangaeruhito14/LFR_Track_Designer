@@ -9,6 +9,7 @@ export const RCJ_LINE: RuleProfile = {
   sourceUrl: 'https://junior.robocup.org/wp-content/uploads/2026/02/RCJRescueLine2026-final.pdf',
   readOn: '2026-12-27',
   summary: 'Tiles of 300 × 300 mm with gaps, green turn markers, obstacles, ramps and seesaws. Sizes may differ by 10 %, and the limits here include that.',
+  board: { widthMm: 2400, heightMm: 1800, lineMm: 20 },
   items: [
     { check: 'line-width', status: 'limit', limit: { min: 9, max: 22 }, severity: 'error', clause: '3.3.1', text: 'The black line is 10 to 20 mm wide.' },
     { check: 'gap-length', status: 'limit', limit: { max: 220 }, severity: 'error', clause: '3.3.2', text: 'A gap is at most 200 mm long.' },
