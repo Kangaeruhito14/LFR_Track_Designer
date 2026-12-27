@@ -1,17 +1,16 @@
 /**
- * Editing the points of a single path: add, remove, split, join, smooth, continue.
+ * Editing the points of a single path: add, remove, split, join, smooth.
  *
  * These work on shapes only. `document/edit-paths.ts` applies them to a document and re-attaches
  * whatever sat on the line.
  */
 import { type Connection, connections } from './connect';
 import {
-  type PathNode, type PathShape, edgeCount, endHeadings, makeNode, mapShape, pieceAt, pointAtS, rawEdge, resolvePath,
+  type PathNode, type PathShape, edgeCount, endHeadings, makeNode, pieceAt, pointAtS, rawEdge, resolvePath,
   reversePath, sToAnchor,
 } from './path';
 import { type Segment, nearestOnSeg, splitSeg } from './segment';
 import { JOIN_MM } from './tolerance';
-import { applySimilarity, moveBy } from './transform';
 import { type Vec, add, angleOf, dist, fromAngle, len, rotate, scale, sub, unit } from './vec';
 
 export const nodeIndex = (shape: PathShape, id: string): number => shape.nodes.findIndex((n) => n.id === id);
@@ -146,18 +145,6 @@ export function closeShape(shape: PathShape): PathShape {
   return nodes.length > 2 || nodes.some((n) => n.bulge || n.in || n.out) ? { nodes, closed: true } : shape;
 }
 
-/** Adds a ready-made section to one end, so it leaves smoothly in the direction the line was going. */
-export function continueShape(shape: PathShape, end: End, section: PathShape): PathShape {
-  if (end === 'start') return renumbered(reversePath(continueShape(reversePath(shape), 'end', section)));
-  const heading = angleOf(endHeadings(shape).end);
-  const tip = shape.nodes[shape.nodes.length - 1];
-  const origin = section.nodes[0];
-  const placed = mapShape(section, (p) => add(rotate(sub(p, origin), heading), tip));
-  return chain(shape, placed);
-}
-
-const renumbered = (shape: PathShape): PathShape => ({ ...shape, nodes: renumber(shape.nodes) });
-
 /** The nodes of "bend, straight, bend" from one pose to another. */
 export function connectionShape(start: Vec, startAngle: number, plan: Connection): PathShape {
   const nodes: PathNode[] = [];
@@ -276,6 +263,3 @@ export function roundCorners(shape: PathShape, radius: number, ids?: ReadonlySet
     }),
   };
 }
-
-export const moveShape = (shape: PathShape, dx: number, dy: number): PathShape =>
-  mapShape(shape, (p) => applySimilarity(moveBy(dx, dy), p));
