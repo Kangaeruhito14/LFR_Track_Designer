@@ -5,8 +5,8 @@
  * value, and leaves everything else behind. A damaged element is skipped and reported, so one bad
  * item does not cost the user the whole track.
  */
-import type { PathNode, PathShape } from '../geometry/path';
-import { makeNode } from '../geometry/path';
+import { componentShapes } from '../components/place';
+import { type PathNode, type PathShape, flattenPath, makeNode, resolvePath } from '../geometry/path';
 import { DEFAULT_ROBOT, ROBOT_FIELDS, type RobotProfile } from '../robot/profile';
 import type { Limit, RuleItem, RuleProfile } from '../rules/types';
 import { DEFAULT_LAYERS, createDocument } from './create';
@@ -26,9 +26,16 @@ export const LIMITS = {
   text: 2000,
   assetBytes: 12_000_000,
   assetsInTotalBytes: 30_000_000,
-  /** Boards larger than this are a mistake in units. 200 m. */
-  boardMm: 200_000,
-  coordinateMm: 1_000_000,
+  /** Boards larger than this are a mistake in units. 50 m. */
+  boardMm: 50_000,
+  coordinateMm: 200_000,
+  /**
+   * All lines together. Real tracks stay under 100 m. A few bytes can describe a line of any length,
+   * and every check has to walk along it, so without this a small file could freeze the program.
+   */
+  lengthInTotalMm: 2_000_000,
+  /** Points it takes to draw every curve. */
+  curvePoints: 400_000,
 } as const;
 
 export type ParseResult =
@@ -99,8 +106,24 @@ function compact<T extends object>(value: T): T {
 }
 
 class Reader {
-  readonly warnings: string[] = [];
   private nodes = 0;
+  private length = 0;
+  private points = 0;
+
+  /** Counts the geometry of an item against the limits for the whole document. */
+  private spend(shapes: readonly PathShape[]): void {
+    let length = 0;
+    let points = 0;
+    for (const shape of shapes) {
+      const path = resolvePath(shape);
+      length += path.length;
+      if (this.length + length > LIMITS.lengthInTotalMm) throw new Bad('the lines are too long');
+      points += flattenPath(path).points.length;
+      if (this.points + points > LIMITS.curvePoints) throw new Bad('the curves are too detailed');
+    }
+    this.length += length;
+    this.points += points;
+  }
 
   shape(v: unknown): PathShape {
     if (!isObject(v)) throw new Bad('a shape is missing');
@@ -119,7 +142,7 @@ class Reader {
         id: nodeId, x: xy(n.x), y: xy(n.y),
         in: isObject(n.in) ? vec(n.in) : undefined,
         out: isObject(n.out) ? vec(n.out) : undefined,
-        bulge: optional(n.bulge, -200, 200),
+        bulge: optional(n.bulge, -60, 60),
         radius: optional(n.radius, 0, LIMITS.boardMm),
       });
     });
@@ -140,6 +163,14 @@ class Reader {
   }
 
   element(v: unknown, layers: ReadonlySet<string>, fallbackLayer: string): TrackElement {
+    const element = this.fields(v, layers, fallbackLayer);
+    if (element.type === 'path') this.spend([element.shape]);
+    else if (element.type === 'zone') this.spend([element.outline]);
+    else if (element.type === 'component') this.spend(componentShapes(element));
+    return element;
+  }
+
+  private fields(v: unknown, layers: ReadonlySet<string>, fallbackLayer: string): TrackElement {
     if (!isObject(v)) throw new Bad('an item is damaged');
     const layerId = typeof v.layerId === 'string' && layers.has(v.layerId) ? v.layerId : fallbackLayer;
     const base = compact({
@@ -288,8 +319,11 @@ export const safeUrl = (v: unknown): string | undefined => {
 
 export function parseRuleProfile(v: unknown): RuleProfile | undefined {
   if (!isObject(v) || typeof v.id !== 'string' || !ID_PATTERN.test(v.id)) return undefined;
+  const seen = new Set<string>();
   const items = list(v.items).slice(0, 200).flatMap((raw): RuleItem[] => {
-    if (!isObject(raw) || typeof raw.check !== 'string') return [];
+    // One rule per check. A second one could only contradict the first.
+    if (!isObject(raw) || typeof raw.check !== 'string' || seen.has(raw.check)) return [];
+    seen.add(raw.check);
     const limit = isObject(raw.limit)
       ? compact<Limit>({
         min: optional(raw.limit.min, -1e6, 1e6), max: optional(raw.limit.max, -1e6, 1e6),
