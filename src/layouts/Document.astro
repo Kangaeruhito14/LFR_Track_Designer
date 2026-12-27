@@ -42,5 +42,6 @@ const picture = Astro.site ? new URL('/images/og-default.png', Astro.site).href 
   </head>
   <body>
     <slot />
+    <script>import '../offline/register';</script>
   </body>
 </html>
