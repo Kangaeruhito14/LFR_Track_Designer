@@ -1,0 +1,92 @@
+---
+import { CHECKS } from '../core/rules/checks';
+import { describeLimit } from '../core/rules/checks/check';
+import { PROFILES } from '../core/rules/profiles';
+import type { RuleItem, RuleProfile } from '../core/rules/types';
+import Page from '../layouts/Page.astro';
+import PageHead from '../site/PageHead.astro';
+import '../site/pages.css';
+
+const books = PROFILES.filter((p) => p.sourceUrl);
+const SHORT: Readonly<Record<string, string>> = {
+  'robotrace-ntf': 'Robotrace', 'rcj-rescue-line-2026': 'RoboCupJunior Rescue Line', 'robotex-line-2026': 'Robotex', 'robotex-enhanced-2026': 'Robotex Enhanced',
+  'robotchallenge-2025': 'RobotChallenge', 'robotchallenge-enhanced-2025': 'RobotChallenge Enhanced', 'iubat-technocrats-2024': 'IUBAT Technocrats',
+};
+
+/** One line of the comparison, and the checks it is made of. */
+const ROWS: readonly { readonly name: string; readonly checks: readonly string[]; readonly join?: string }[] = [
+  { name: 'Size of the mat', checks: ['field-long', 'field-short', 'field-area'], join: ' × ' },
+  { name: 'Length of the track', checks: ['length'] },
+  { name: 'Line width', checks: ['line-width'] },
+  { name: 'Bend radius', checks: ['min-radius'] },
+  { name: 'Sharp corners', checks: ['corner-angle'] },
+  { name: 'Space beside the line', checks: ['line-spacing', 'free-space'] },
+  { name: 'Distance to the edge', checks: ['edge-distance', 'edge-distance-centre'] },
+  { name: 'Crossings', checks: ['crossings'] },
+  { name: 'Angle of crossings', checks: ['crossing-angle', 'junction-angle'] },
+  { name: 'Straight line at a crossing', checks: ['crossing-straight', 'crossing-run'] },
+  { name: 'Gaps', checks: ['gap-length', 'gaps'] },
+  { name: 'Distance from finish to start', checks: ['finish-to-start'] },
+];
+
+const words = ({ check, limit }: RuleItem): string => {
+  if (check === 'min-radius' && limit?.min === 0) return 'any, down to 0';
+  return describeLimit(limit, CHECKS[check]?.unit ?? '');
+};
+const cell = (p: RuleProfile, row: (typeof ROWS)[number]): { text: string; open: boolean } => {
+  const items = p.items.filter((i) => row.checks.includes(i.check));
+  const limits = items.filter((i) => i.status === 'limit').map(words).filter(Boolean);
+  if (limits.length > 0) return { text: limits.join(row.join ?? ', '), open: false };
+  return items.length > 0 ? { text: 'left open', open: true } : { text: '–', open: true };
+};
+/** Some rules take several checks, with the same words for each. */
+const sentences = (p: RuleProfile): RuleItem[] => p.items.filter((i, at) => p.items.findIndex((o) => o.text === i.text && o.clause === i.clause) === at);
+const HOW = { limit: 'measured', manual: 'for a person', unspecified: 'left open' } as const;
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+
+<Page title="Rulebooks" description="Line width, bend radius, crossings, gaps and distances in seven published line-follower rulebooks side by side: Robotrace, RoboCupJunior Rescue Line, Robotex, RobotChallenge and more.">
+  <PageHead title="What the rulebooks ask for" lead="There is no single standard for line-follower tracks. These are the limits that seven published rulebooks name, side by side, and what TrackForge does with each of them." />
+  <div class="wrap">
+    <div class="scroll" tabindex="0" role="region" aria-label="Comparison of the rulebooks">
+      <table class="table compare">
+        <thead><tr><th scope="col"><span class="visually-hidden">Rule</span></th>{books.map((b) => <th scope="col"><a href={`#${b.id}`}>{SHORT[b.id] ?? b.name}</a></th>)}</tr></thead>
+        <tbody>
+          {ROWS.map((row) => (
+            <tr><th scope="row">{row.name}</th>{books.map((b) => { const { text, open } = cell(b, row); return <td class={open ? 'is-open' : undefined}>{text}</td>; })}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="compare-note">“Left open” means that the rulebook does not say. A dash means that we have no entry for it, so look into the rulebook. The limits for RoboCupJunior include the 10 % that its rules allow for every size.</p>
+
+    <div class="with-contents">
+      <nav class="contents" aria-label="Rulebooks">
+        <ul>{books.map((b) => <li><a href={`#${b.id}`}>{SHORT[b.id] ?? b.name}</a></li>)}<li><a href="#no-rulebook">Events without a rulebook</a></li></ul>
+      </nav>
+      <div class="prose">
+        {books.map((b) => (
+          <section class="rulebook" id={b.id}>
+            <h2>{b.name}</h2>
+            <p>{b.summary}</p>
+            <p class="source">{b.organiser}. {b.edition}. <a href={b.sourceUrl} rel="noreferrer">The rulebook itself</a>{b.readOn && <>, read on {day(b.readOn)}</>}.</p>
+            <ul class="rules">
+              {sentences(b).map((i) => <li><small class="clause">{i.clause ?? ''}</small><span>{i.text}</span><small class="how">{HOW[i.status]}</small></li>)}
+            </ul>
+            <p class="actions"><a class="button button-small" href={`/studio/?rules=${b.id}`}>Start a track with these rules</a></p>
+          </section>
+        ))}
+        <section class="rulebook" id="no-rulebook">
+          <h2>Events without a rulebook</h2>
+          <p>Many events announce the details on the day, or leave them to whoever draws the mat. For those there are our own starting values. Each of them says which published rulebook uses it, and none of them is a standard.</p>
+          <p>In the studio, <b>Track → Edit rule limits…</b> copies any of these rulebooks, so you can change the numbers, add rules in your own words, and keep them inside the track file.</p>
+        </section>
+        <section class="rulebook">
+          <h2>The organiser has the last word</h2>
+          <p>We wrote these rules down in our own words, on the day shown. Rulebooks change, and some leave room for the referee. A clean list in TrackForge means that nothing measurable was found, not that a track is approved. Please read the rulebook of your event before you print.</p>
+          <p>TrackForge has no connection with any of the organisers named here. Found a mistake, or miss a rulebook? <a href="https://github.com/Kangaeruhito14/LFR_Track_Designer/issues" rel="noreferrer">Tell us</a>.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</Page>
