@@ -9,6 +9,7 @@ import { findPath, trackPaths } from '@/core/document/paths';
 import { parseDocumentText, writeDocument } from '@/core/document/parse';
 import type { TrackDocument } from '@/core/document/types';
 import { exportDxf } from '@/core/export/dxf';
+import { outlinesOf } from '@/core/export/outline';
 import { exportSvg } from '@/core/export/svg';
 import * as B from '@/core/geometry/bounds';
 import { pointAtS } from '@/core/geometry/path';
@@ -248,6 +249,18 @@ describe('the same track', () => {
     expect(bends('robotchallenge-2025').outcome).toBe('pass');
     expect(bends('robotrace-ntf').outcome).toBe('problem');
     expect(bends('robotrace-ntf').findings.map((f) => [f.measured, f.limit])).toEqual(Array.from({ length: 4 }, () => [near(80), 100]));
+  });
+});
+
+describe('outlines to cut along', () => {
+  it.each(EXAMPLES.map((e) => [e.id, e] as const))('are closed and as large as the ink: %s', (id, e) => {
+    const scene = buildScene(e.build(), { print: true });
+    const outlines = outlinesOf(scene)!;
+    expect(outlines).not.toBeNull();
+    const area = outlines.flatMap((o) => o.loops).reduce((sum, l) => sum + l.reduce((s, p, i) => s + p.x * l[(i + 1) % l.length].y - p.y * l[(i + 1) % l.length].x, 0) / 2, 0);
+    const pxPerMm = id === 'large' ? 0.5 : 1;
+    const inked = brightnessOf(scene, pxPerMm).data.reduce((sum, v) => sum + 1 - v, 0) / pxPerMm ** 2;
+    expect(Math.abs(area / inked - 1)).toBeLessThan(0.002);
   });
 });
 
