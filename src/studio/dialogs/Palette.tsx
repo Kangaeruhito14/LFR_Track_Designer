@@ -1,16 +1,15 @@
 /** Finds any command or part by its name. */
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { CATALOG } from '@/core/components/catalog';
+import { type Item, SPAN_NAME, itemName } from '@/core/document/make';
 import { MARKER_PRESETS, PROP_PRESETS } from '@/core/document/presets';
 import type { MarkerKind, PropKind, SpanKind } from '@/core/document/types';
+import { Icon, type IconName } from '@/ui/Icon';
 import { showKeys } from '../commands/keys';
 import { COMMANDS, type CommandId, commandOf, isEnabled, labelOf, runCommand } from '../commands/table';
-import { SPAN_NAME, itemName } from '../state/elements';
-import type { Item } from '../state/store';
 import { switchTool } from '../tools';
 import { arm } from '../tools/place';
 import { Dialog, closeDialog } from '../ui/Dialog';
-import { Icon, type IconName } from '../ui/Icon';
 
 interface Entry {
   readonly key: string;
