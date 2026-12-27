@@ -5,6 +5,7 @@
  * `checks.ts`. Keeping the two apart means a new competition is a new data file, and a rule that a
  * rulebook leaves open stays visibly open instead of being filled with a guess.
  */
+import type { RouteTurn } from '../document/types';
 import type { Vec } from '../geometry/vec';
 
 export type Severity = 'error' | 'warning' | 'info';
@@ -47,6 +48,13 @@ export interface RuleProfile {
   readonly items: readonly RuleItem[];
 }
 
+/** A repair the program can make by itself. Applied by `fix.ts`, always as one undoable step. */
+export type Fix =
+  | { readonly kind: 'snap-end'; readonly pathId: string; readonly side: 'start' | 'end'; readonly to: Vec }
+  | { readonly kind: 'use-turns'; readonly turns: readonly RouteTurn[] }
+  | { readonly kind: 'add-marker'; readonly marker: 'start' | 'finish' }
+  | { readonly kind: 'fit-corner'; readonly pathId: string; readonly nodeId: string; readonly radius: number };
+
 /** One thing the checks found, with everything a person needs to judge it. */
 export interface Finding {
   readonly id: string;
@@ -64,6 +72,7 @@ export interface Finding {
   /** Where to look on the board. */
   readonly at: readonly Vec[];
   readonly elementIds: readonly string[];
+  readonly fix?: Fix;
 }
 
 /** The outcome of one rule. */
