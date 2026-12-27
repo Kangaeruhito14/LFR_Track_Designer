@@ -1,0 +1,161 @@
+---
+import Page from '../layouts/Page.astro';
+import PageHead from '../site/PageHead.astro';
+import StudioPicture from '../site/StudioPicture.astro';
+import { showKeys } from '../studio/commands/keys';
+import { POINTER, keyGroups } from '../studio/commands/shortcut-list';
+import '../site/pages.css';
+
+const CONTENTS = [
+  ['start', 'Start a track'], ['draw', 'Draw the line'], ['parts', 'Use ready-made parts'], ['on-the-line', 'Gaps, blocks and markers'], ['exact', 'Exact sizes'],
+  ['checks', 'Check against a rulebook'], ['drive', 'Test drive'], ['print', 'Print and put together'], ['export', 'Files for other programs'], ['trace', 'Photos and old drawings'],
+  ['keep', 'Keep, move and share'], ['offline', 'Without the internet'], ['keys', 'Keyboard and mouse'],
+] as const;
+---
+
+<Page title="Guide" description="How to design a line-follower track from an empty board to the printed mat: drawing, parts, gaps and markers, exact sizes, rulebook checks, test drive, printing on A4 and sharing.">
+  <PageHead title="From an empty board to a printed mat" lead="Read it from top to bottom in ten minutes, or jump to the part you need." />
+  <div class="wrap with-contents">
+    <nav class="contents" aria-label="On this page"><ul>{CONTENTS.map(([id, name]) => <li><a href={`#${id}`}>{name}</a></li>)}</ul></nav>
+    <div class="prose">
+      <section id="start">
+        <h2>Start a track</h2>
+        <p>Open the <a href="/studio/">studio</a>. It asks what to begin with:</p>
+        <ul>
+          <li>an <b>empty board</b> in a common size, or in your own size, black on white or white on black,</li>
+          <li>an <b>empty board for a rulebook</b>, with the right board, line width and limits already set,</li>
+          <li>a <a href="/templates/">template</a>, or a track you worked on before.</li>
+        </ul>
+        <p>You can change the size later with <b>Track → Board size…</b>, and the line width and colours on the right while nothing is selected.</p>
+        <figure class="wide">
+          <StudioPicture sizes="(max-width: 860px) 92vw, 700px" />
+          <figcaption>Tools on the far left, then the library of parts, the board in the middle, and on the right the properties, the checks and the test drive.</figcaption>
+        </figure>
+      </section>
+
+      <section id="draw">
+        <h2>Draw the line</h2>
+        <p>Take the pen with <kbd>P</kbd> and click from corner to corner. Every corner gets the radius that stands above the board; 0 keeps corners sharp. <kbd>Enter</kbd> or <b>Finish</b> ends the line. Click the first point again to close a lap.</p>
+        <ul>
+          <li>Hold <kbd>Shift</kbd> to keep to steps of 15°.</li>
+          <li>Type a length, and a turn in degrees if you like, to add an exact piece.</li>
+          <li>Switch from <b>Straight</b> to <b>Arc</b>, and each new piece leaves the last one without a corner.</li>
+          <li>Drag while you place a point, and you get a free curve.</li>
+          <li>Click near the open end of a line, and the pen carries on from there.</li>
+        </ul>
+        <p>To change a line, double-click it. Drag its points, drag the round dot in a corner to round that corner, or drag the diamond in the middle of a piece to bend it. Double-click the line to add a point. <b>Track → Round all corners</b> does the whole line at once.</p>
+      </section>
+
+      <section id="parts">
+        <h2>Use ready-made parts</h2>
+        <p>The library has zigzags, humps, waves, spirals, loops, crossings, forks, split diamonds, ovals and more. Drag a part onto the board, or click it and then click where it should go. While you place it, <kbd>R</kbd> turns it and <kbd>F</kbd> mirrors it.</p>
+        <p>Ends snap to each other, with the right direction. To join two ends that are far apart, take <b>Connect ends</b> with <kbd>C</kbd> and click one after the other: the studio finds a smooth way between them, and <kbd>Tab</kbd> shows other ways.</p>
+        <p>A part keeps its numbers. Select it, and change its width, height, radius or number of teeth on the right. If you need to change single points, <b>Track → Convert to lines</b> turns it into a plain line.</p>
+      </section>
+
+      <section id="on-the-line">
+        <h2>Gaps, blocks and markers</h2>
+        <p>Some things belong to a line and move with it. Drag them from the library onto the line:</p>
+        <ul>
+          <li>a <b>gap</b>, a stretch of <b>dashes</b>, or a stretch with <b>another width</b>,</li>
+          <li>an <b>inverted stretch</b>: a light line on a dark block,</li>
+          <li><b>start</b>, <b>finish</b>, checkpoints, turn markers and corner markers,</li>
+          <li>obstacles, bridges, ramps, seesaws and speed bumps. They are not printed; small corner marks show where they go.</li>
+        </ul>
+        <p>For a dark area that several lines run through, draw a block with <kbd>B</kbd>. Lines inside it turn light.</p>
+      </section>
+
+      <section id="exact">
+        <h2>Exact sizes</h2>
+        <p>All fields take plain numbers in the unit of the track, other units, and small calculations: <kbd>450</kbd>, <kbd>45 cm</kbd>, <kbd>1.5 in</kbd>, <kbd>4 ft</kbd>, <kbd>1200 / 3</kbd>. Drag the name of a field to the left or right to change its value slowly.</p>
+        <ul>
+          <li>Things snap to the grid, to ends, to guides and to each other. Hold <kbd>Ctrl</kbd> to switch that off for a moment.</li>
+          <li>Drag out of a ruler to make a guide.</li>
+          <li>Measure with <kbd>M</kbd>. The measurement stays on the notes layer, which does not print.</li>
+          <li><b>View → About true size</b> shows the track roughly as large as it will be.</li>
+        </ul>
+      </section>
+
+      <section id="checks">
+        <h2>Check against a rulebook</h2>
+        <p>Open <b>Checks</b> on the right and choose a <a href="/rulebooks/">rulebook</a>. TrackForge measures the drawing, and lists every kind of problem once, with all the places where it occurs. Click an entry to go there. Where the program can repair something without guessing, there is a button for it, and one undo takes it back.</p>
+        <p>Below that stand the rules that <b>you have to judge</b>, because a drawing does not show them: the surface, the light, the height of a gate.</p>
+        <p>No rulebook, or a different one? <b>Track → Edit rule limits…</b> lets you change the numbers and add rules in your own words. They are saved with the track. <b>Report as PDF</b> writes everything down for the jury.</p>
+      </section>
+
+      <section id="drive">
+        <h2>Test drive</h2>
+        <p>Press <kbd>D</kbd>. A simulated robot follows the line from the start, and you see how long it takes, where it is slow, and where it loses the line. Choose one of three robots, or type in the measurements of your own: wheelbase, sensor bar, top speed and grip.</p>
+        <p>At a junction the robot needs to know the way. Without a marker or a choice of yours, the studio takes a guess and says so. Under <b>Way at each junction</b> you decide it.</p>
+        <p>The model is simple: a flat floor, even light, no obstacles. It is good at showing which part of a track is hard, and it does not predict the time of a real robot.</p>
+      </section>
+
+      <section id="print">
+        <h2>Print and put together</h2>
+        <p><b>File → Print…</b> has four ways to paper:</p>
+        <ul>
+          <li><b>One sheet</b>: a PDF exactly as large as the mat, for a print shop. Add a bleed if they ask for one.</li>
+          <li><b>Strips from a roll</b>: long strips for paper, vinyl or banner.</li>
+          <li><b>Many pages</b>: A4, A3 and other sizes for your own printer.</li>
+          <li><b>Overview</b>: the whole track small on one page, for the notice board.</li>
+        </ul>
+        <figure class="wide pages">
+          <div>
+            <img src="/pictures/print-map.svg" alt="The first page: a map that shows how all pages fit together, with a bar of 100 mm" width="297" height="210" loading="lazy" />
+            <img src="/pictures/print-page-1.svg" alt="Page A1 with a piece of the track, its name, and crosses for alignment" width="297" height="210" loading="lazy" />
+            <img src="/pictures/print-page-2.svg" alt="Page A2, which begins with the last 10 mm of page A1" width="297" height="210" loading="lazy" />
+          </div>
+          <figcaption>The desk track on A4: the map on the first page, and two neighbours. Both show the same 10 mm where they meet.</figcaption>
+        </figure>
+        <h3>From pages to a mat</h3>
+        <ol>
+          <li>Print at 100 %. In most programs this is called “Actual size”. Never “Fit to page”.</li>
+          <li>Measure the bar on the first page with a ruler. It has to be 100 mm long. If it is not, the printer has changed the size.</li>
+          <li>Lay the pages out as the map shows. Letters are rows, numbers are columns.</li>
+          <li>Cut off the margin on one side of each pair, along the cutting marks.</li>
+          <li>Put the pages over each other until the crosses meet, and tape them from behind.</li>
+          <li>Measure the whole mat once before you tape it to the floor.</li>
+        </ol>
+        <p>For a print shop, send the PDF and one sentence: “Please print at 100 %, without scaling.” Then measure the width of the mat when you pick it up. Matt material is better than glossy, because glossy vinyl reflects the light of the sensors.</p>
+      </section>
+
+      <section id="export">
+        <h2>Files for other programs</h2>
+        <p><b>File → Export…</b> makes PDF, SVG for Illustrator, Inkscape and Figma, PNG for posters and simulators, DXF for CAD and vinyl cutters, and a <b>route table</b>: distance, position, heading and curvature every few millimetres, for programming a robot that knows the track.</p>
+      </section>
+
+      <section id="trace">
+        <h2>Photos and old drawings</h2>
+        <p>Do you have a photo or a scan of a track? Choose <b>File → Add photo to trace…</b>, then <b>Set scale from a known length</b>, and drag along something whose real length you know. Draw over the photo. It never prints.</p>
+        <p>Drawings from Illustrator, Inkscape or CAD can be opened as SVG or DXF with <b>File → Open or import file…</b>. The studio asks how large the drawing really is, and turns its lines into lines you can edit.</p>
+      </section>
+
+      <section id="keep">
+        <h2>Keep, move and share</h2>
+        <p>Your work is saved in this browser as you go, on this device only. All your tracks are on the page <a href="/tracks/">My tracks</a>. <kbd>Ctrl</kbd> + <kbd>S</kbd> keeps a version you can go back to, under <b>File → Versions…</b></p>
+        <ul>
+          <li>To move a track to another computer, choose <b>File → Download track file</b> and open that file there.</li>
+          <li>To show it to somebody, choose <b>File → Share as a link…</b> The whole track is inside the link, so nothing is uploaded. Who opens it gets a copy.</li>
+          <li>To be safe, make a backup of everything on the page <a href="/tracks/">My tracks</a>. Browsers can clear their storage, and then the tracks are gone.</li>
+        </ul>
+        <p>More about this is on the page about <a href="/privacy/">privacy</a>.</p>
+      </section>
+
+      <section id="offline">
+        <h2>Without the internet</h2>
+        <p>After your first visit, TrackForge also opens without a connection, for example in a sports hall. Most browsers can install it like a program: look for “Install” in the address bar or in the browser's menu.</p>
+      </section>
+
+      <section id="keys">
+        <h2>Keyboard and mouse</h2>
+        <p>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> in the studio to find any command by its name. On a Mac, use Cmd where it says Ctrl here.</p>
+      </section>
+    </div>
+  </div>
+  <div class="wrap keys">
+    {keyGroups().map(({ name, items }) => (
+      <section><h3>{name}</h3><dl>{items.map(({ label, keys }) => <div><dt>{label}</dt><dd>{keys.map((k) => <kbd>{showKeys(k)}</kbd>)}</dd></div>)}</dl></section>
+    ))}
+    <section class="long"><h3>Mouse and touch</h3><dl>{POINTER.map(([how, what]) => <div><dt><b>{how}</b></dt><dd>{what}</dd></div>)}</dl></section>
+  </div>
+</Page>
