@@ -1,37 +1,18 @@
 /** What can be changed about the selection. With nothing selected: the board and the track as a whole. */
-import type { ReactNode } from 'react';
-import { type OrderMove, changeElement, changeElements, reorderElements } from '@/core/document/edit';
+import { type OrderMove, changeElements, reorderElements } from '@/core/document/edit';
 import { nameOf } from '@/core/document/make';
 import type { LengthUnit, TrackElement } from '@/core/document/types';
 import { countOf, formatDistance, formatLength } from '@/core/units';
-import { Button, IconButton } from '@/ui/Button';
+import { IconButton } from '@/ui/Button';
 import { setFlag } from '../commands/arrange';
-import { runCommand, useCommand, type CommandId } from '../commands/table';
+import { runCommand } from '../commands/table';
 import { useAnalysis } from '../state/analysis';
 import { currentDoc, edit, get, useDoc, useStudio } from '../state/store';
 import { ColorField, NumberField, Segmented, Select, TextField, Toggle } from '../ui/controls';
 import { ElementFields } from './fields';
+import { Section, change } from './parts';
 import { PointFields } from './PointFields';
 import { Several } from './Several';
-
-/** Changes one element as one step. Repeated changes of the same field are undone together. */
-export function change<T extends TrackElement>(e: T, label: string, next: Partial<T> | ((e: T) => TrackElement), merge?: string): void {
-  edit(label, (doc) => changeElement(doc, e.id, (x) => (typeof next === 'function' ? next(x as T) : ({ ...x, ...next } as TrackElement))), merge ? { merge: `${e.id} ${merge}` } : {});
-}
-
-export function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
-  return (
-    <section className="group">
-      <header><h3>{title}</h3>{action}</header>
-      <div className="fields">{children}</div>
-    </section>
-  );
-}
-
-export function CommandButton({ id, children, icon = true }: { id: CommandId; children?: ReactNode; icon?: boolean }) {
-  const { enabled, label } = useCommand(id);
-  return <Button small disabled={!enabled} onClick={() => runCommand(id)} className={icon ? '' : 'no-icon'}>{children ?? label}</Button>;
-}
 
 // ── Nothing selected ──────────────────────────────────────────────────────
 
