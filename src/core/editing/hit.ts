@@ -96,8 +96,6 @@ export function hitsAt(
     .map((f) => f.hit);
 }
 
-export const hitAt = (doc: TrackDocument, p: Vec, toleranceMm: number): Hit | null => hitsAt(doc, p, toleranceMm)[0] ?? null;
-
 /** Liang and Barsky's test: does the piece from a to b pass through the box? */
 function crossesBox(box: B.Bounds, a: Vec, b: Vec): boolean {
   const d = sub(b, a);
