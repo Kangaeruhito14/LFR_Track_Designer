@@ -91,8 +91,16 @@ function sharedDetail(places: readonly Finding[]): string {
   return `Measured: ${low === high ? low : `${low} to ${high}`}. The rule asks for ${first.asks}.`;
 }
 
+const grouped = new WeakMap<RuleReport, readonly Problem[]>();
+
 /** All findings of a report, the same problem in one entry, most serious first. */
-export function problemsOf(report: RuleReport): Problem[] {
+export function problemsOf(report: RuleReport): readonly Problem[] {
+  let problems = grouped.get(report);
+  if (!problems) grouped.set(report, (problems = group(report)));
+  return problems;
+}
+
+function group(report: RuleReport): Problem[] {
   const more = new Map(report.rules.map((r) => [r.findings[0]?.id, r.more ?? 0]));
   const groups = new Map<string, Finding[]>();
   for (const f of allFindings(report)) {
