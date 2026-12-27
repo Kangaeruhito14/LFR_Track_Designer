@@ -9,7 +9,7 @@ import { Button } from '@/ui/Button';
 import { downloadTrack } from '../commands/files';
 import { downloadDxf, downloadPdf, downloadPng, downloadRoute, downloadSvg } from '../commands/output';
 import { openDialog, useDoc } from '../state/store';
-import { NumberField, Select, Toggle } from '../ui/controls';
+import { NumberField, Segmented, Select, Toggle } from '../ui/controls';
 import { Dialog, closeDialog } from '../ui/Dialog';
 
 type Format = 'pdf' | 'svg' | 'png' | 'dxf' | 'csv' | 'track';
@@ -18,7 +18,7 @@ const FORMATS: readonly { readonly id: Format; readonly name: string; readonly f
   { id: 'pdf', name: 'PDF', for: 'For a print shop. One page, exactly as large as the board.' },
   { id: 'svg', name: 'SVG', for: 'For Illustrator, Inkscape and Figma. Opens at true size.' },
   { id: 'png', name: 'PNG', for: 'A picture for posters, chats and simulators.' },
-  { id: 'dxf', name: 'DXF', for: 'For CAD, vinyl cutters and laser cutters.' },
+  { id: 'dxf', name: 'DXF', for: 'For vinyl cutters, laser cutters and CAD.' },
   { id: 'csv', name: 'Route table', for: 'Distance, position, heading and curvature along the route, for programming a robot.' },
   { id: 'track', name: 'Track file', for: 'Opens here again on any computer, with everything still editable.' },
 ];
@@ -31,6 +31,8 @@ export function Export() {
   const [transparent, setTransparent] = useState(false);
   const [placementMarks, setPlacementMarks] = useState(false);
   const [dpi, setDpi] = useState(150);
+  const [filled, setFilled] = useState(false);
+  const [dxfLines, setDxfLines] = useState<'outline' | 'middle'>('outline');
   const [straight, setStraight] = useState(false);
   const [stepMm, setStep] = useState(10);
   const [share, setShare] = useState<number | null>(null);
@@ -45,8 +47,8 @@ export function Export() {
     stop.current = false;
     const job = { onProgress: setShare, stopped: () => stop.current };
     let ok = true;
-    if (format === 'svg') downloadSvg(doc, { transparent, placementMarks });
-    else if (format === 'dxf') downloadDxf(doc, straight);
+    if (format === 'svg') ok = downloadSvg(doc, { outlines: filled, transparent, placementMarks });
+    else if (format === 'dxf') ok = downloadDxf(doc, { outlines: dxfLines === 'outline', straight });
     else if (format === 'track') downloadTrack();
     else if (format === 'csv') ok = downloadRoute(doc, stepMm);
     else {
@@ -70,7 +72,10 @@ export function Export() {
     ),
     svg: (
       <>
-        <p className="note">Drawn at {size}, with lines as filled shapes, so the width stays right in every program.</p>
+        <p className="note">
+          Drawn at {size}. {filled ? 'Every colour is one filled shape, so the width stays right in every program. Text stays text.' : 'Lines stay lines, with their true width, and can still be changed.'}
+        </p>
+        <Toggle label="Lines as filled shapes" hint="For cutters, and for programs that lose the width of a line" checked={filled} onChange={setFilled} />
         <Toggle label="Leave the board colour out" checked={transparent} onChange={setTransparent} />
         <Toggle label="Marks where objects go" checked={placementMarks} onChange={setPlacementMarks} />
       </>
@@ -84,8 +89,15 @@ export function Export() {
     ),
     dxf: (
       <>
-        <p className="note">Outlines in millimetres, one layer for each kind of thing. Dimensions and notes are left out.</p>
-        <Toggle label="Arcs as short straight pieces" hint="For cutters that do not understand arcs" checked={straight} onChange={setStraight} />
+        <Segmented
+          label="Lines as" value={dxfLines} onChange={setDxfLines}
+          options={[{ value: 'outline', label: 'Outlines, to cut' }, { value: 'middle', label: 'Middle lines, for CAD' }]}
+        />
+        <p className="note">
+          {dxfLines === 'outline' ? 'The edge of everything that prints, in millimetres, one layer for each colour. Text stays text: turn it into curves before you cut it.'
+            : 'Every line runs along its middle and knows its width, in millimetres. One layer for each kind of thing.'}
+        </p>
+        {dxfLines === 'middle' && <Toggle label="Arcs as short straight pieces" hint="For programs that do not understand arcs" checked={straight} onChange={setStraight} />}
       </>
     ),
     csv: <NumberField label="One row every" value={stepMm} min={1} max={1000} step={5} onChange={setStep} />,
