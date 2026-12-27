@@ -4,7 +4,7 @@ import { CLEARANCE_ERROR_MM, MAX_REACH_MM, closeApproaches, edgeGaps } from '../
 import { stretchesOf } from '../../analysis/stretches';
 import { resolveAnchor } from '../../document/paths';
 import { pointAtS } from '../../geometry/path';
-import type { Check, CheckContext, Measure } from './check';
+import { type Check, type CheckContext, type Measure, brokenLimit } from './check';
 
 const ofBend = (b: BendInfo, value: number): Measure => ({ value, at: [b.point], elementIds: [b.elementId] });
 
@@ -41,10 +41,16 @@ export const LINE_CHECKS: Readonly<Record<string, Check>> = {
   },
   'line-width': {
     label: 'Line width', unit: 'mm', uses: ['min', 'max', 'target', 'tolerance'], problem: 'The line has the wrong width',
-    run: (ctx) => ({
-      measures: ctx.paths.length === 0 ? null
-        : ctx.paths.map((p) => ({ value: p.widthMm, at: [pointAtS(p.path, p.path.length / 2).point], elementIds: [p.elementId] })),
-    }),
+    run: ({ doc, paths }, limit) => {
+      if (paths.length === 0) return { measures: null };
+      const now = doc.line.widthMm;
+      const right = brokenLimit(now, limit) === null ? now : limit.target ?? Math.min(Math.max(now, limit.min ?? 0), limit.max ?? Infinity);
+      const wrong = paths.filter((p) => brokenLimit(p.widthMm, limit) !== null);
+      return {
+        measures: paths.map((p) => ({ value: p.widthMm, at: [pointAtS(p.path, p.path.length / 2).point], elementIds: [p.elementId] })),
+        fix: { kind: 'line-width', widthMm: right, elementIds: [...new Set(wrong.map((p) => p.elementId))] },
+      };
+    },
   },
   'min-radius': {
     label: 'Bend radius', unit: 'mm', uses: ['min'], problem: 'This bend is too tight',
