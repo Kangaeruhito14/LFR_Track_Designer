@@ -127,6 +127,7 @@ export const COMMANDS = {
   back: order('back', 'Send to back', 'mod+['),
   turnRight: { label: 'Turn 90° right', group: 'Arrange', icon: 'rotate', keys: ['r'], enabled: some, run: () => turnBy(90) },
   turnLeft: { label: 'Turn 90° left', group: 'Arrange', enabled: some, run: () => turnBy(-90) },
+  turnSlightly: { label: 'Turn 15° right', group: 'Arrange', keys: ['shift+r'], enabled: some, run: () => turnBy(15) },
   flipX: { label: 'Mirror left to right', group: 'Arrange', icon: 'flipX', keys: ['shift+h'], enabled: some, run: () => flip('x') },
   flipY: { label: 'Mirror top to bottom', group: 'Arrange', icon: 'flipY', keys: ['shift+v'], enabled: some, run: () => flip('y') },
   alignLeft: align('left', 'Align left', 'alignLeft'),
