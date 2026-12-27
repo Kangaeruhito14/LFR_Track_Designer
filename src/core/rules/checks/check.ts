@@ -1,0 +1,92 @@
+/** What a check is, and the helpers every check uses to turn measurements into findings. */
+import type { TrackDocument } from '../../document/types';
+import { type TrackPath, trackPaths } from '../../document/paths';
+import type { Vec } from '../../geometry/vec';
+import { type TrackGraph, buildGraph } from '../../topology/graph';
+import { type Route, findRoute } from '../../topology/route';
+import { formatAngle, formatDistance, trimNumber } from '../../units';
+import type { Finding, Limit, RuleItem } from '../types';
+
+export interface CheckContext {
+  readonly doc: TrackDocument;
+  readonly paths: readonly TrackPath[];
+  readonly graph: TrackGraph;
+  readonly route: Route;
+  /** True when the profile contains the given check, for rules that divide a subject between them. */
+  readonly has: (check: string) => boolean;
+}
+
+export const contextOf = (doc: TrackDocument, items: readonly RuleItem[]): CheckContext => {
+  const present = new Set(items.filter((i) => i.status === 'limit').map((i) => i.check));
+  return { doc, paths: trackPaths(doc), graph: buildGraph(doc), route: findRoute(doc), has: (c) => present.has(c) };
+};
+
+/** One thing that was measured. */
+export interface Measure {
+  readonly value: number;
+  readonly at: readonly Vec[];
+  readonly elementIds: readonly string[];
+  /** Added to the finding, for example which side was measured. */
+  readonly note?: string;
+}
+
+export interface Outcome {
+  /** Null when the track has nothing this rule is about. */
+  readonly measures: readonly Measure[] | null;
+  /** Summary shown when everything is fine. Derived from the measures when absent. */
+  readonly summary?: string;
+  /** Problems that are not a number beyond a limit. */
+  readonly findings?: readonly Omit<Finding, 'id' | 'check' | 'severity' | 'clause'>[];
+}
+
+export type LimitField = keyof Limit;
+
+export interface Check {
+  readonly label: string;
+  readonly unit: 'mm' | 'deg' | 'm²' | '';
+  /** Which numbers the rule needs. The rule editor builds its form from this. */
+  readonly uses: readonly LimitField[];
+  /** What a problem is called. */
+  readonly problem: string;
+  /** How far a drawn value can be off, same unit. */
+  readonly uncertainty?: number;
+  readonly run: (ctx: CheckContext, limit: Limit) => Outcome;
+}
+
+/** Differences below this are rounding, in any unit. */
+export const EPS = 0.02;
+
+export function show(value: number, unit: Check['unit']): string {
+  if (unit === 'mm') return formatDistance(value);
+  if (unit === 'deg') return formatAngle(value);
+  if (unit === 'm²') return `${trimNumber(value, 2)} m²`;
+  return trimNumber(value, 2);
+}
+
+/** The limit a value breaks, or null when it is fine. */
+export function brokenLimit(value: number, limit: Limit, slack = EPS): number | null {
+  if (limit.min !== undefined && value < limit.min - slack) return limit.min;
+  if (limit.max !== undefined && value > limit.max + slack) return limit.max;
+  if (limit.target !== undefined && Math.abs(value - limit.target) > (limit.tolerance ?? 0) + slack) return limit.target;
+  return null;
+}
+
+export function describeLimit(limit: Limit | undefined, unit: Check['unit']): string {
+  if (!limit) return '';
+  const parts: string[] = [];
+  if (limit.target !== undefined) parts.push(limit.tolerance ? `${show(limit.target, unit)} ± ${show(limit.tolerance, unit)}` : show(limit.target, unit));
+  if (limit.min !== undefined && limit.max !== undefined) parts.push(`${show(limit.min, unit)} to ${show(limit.max, unit)}`);
+  else if (limit.min !== undefined) parts.push(`at least ${show(limit.min, unit)}`);
+  else if (limit.max !== undefined) parts.push(`at most ${show(limit.max, unit)}`);
+  if (limit.allowed !== undefined) parts.push(limit.allowed ? 'allowed' : 'not allowed');
+  return parts.join(', ');
+}
+
+/** "120 mm" or "80 mm to 240 mm". */
+export function rangeOf(measures: readonly Measure[], unit: Check['unit']): string {
+  const values = measures.map((m) => m.value).filter(Number.isFinite);
+  if (values.length === 0) return '';
+  const lo = show(Math.min(...values), unit);
+  const hi = show(Math.max(...values), unit);
+  return lo === hi ? lo : `${lo} to ${hi}`;
+}
