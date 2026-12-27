@@ -1,5 +1,8 @@
 /** The studio: puts the panels around the board and starts everything that runs in the background. */
 import { type ReactNode, useEffect } from 'react';
+import { IconButton } from '@/ui/Button';
+import { Confirm } from '@/ui/Confirm';
+import { Toasts } from '@/ui/Toasts';
 import { Canvas } from './canvas/Canvas';
 import { startClipboard } from './commands/clipboard';
 import { takeFile } from './commands/files';
@@ -32,10 +35,8 @@ import { startDriveWatch } from './state/drive';
 import { startLayout } from './state/layout';
 import { start } from './state/start';
 import { type DialogId, type PanelTab, type SideTab, set, useStudio } from './state/store';
-import { Confirm } from './ui/Confirm';
 import { Crash } from './ui/Crash';
-import { IconButton } from './ui/controls';
-import { Toasts } from './ui/Toasts';
+import '@/ui/ui.css';
 import './studio.css';
 
 const SIDES: readonly { readonly id: SideTab; readonly name: string; readonly body: () => ReactNode }[] = [
@@ -117,7 +118,7 @@ function Window() {
   }, []);
   useEffect(() => { document.title = `${title} · TrackForge`; }, [title]);
   return (
-    <div className="studio" data-phase={phase} onMouseDown={keepFocus}>
+    <div className="app studio" data-phase={phase} onMouseDown={keepFocus}>
       <TopBar />
       <SaveNotice />
       <div className="work">
