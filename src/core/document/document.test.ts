@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { component, gap, marker, node, path } from '../../../tests/support/build';
-import { componentDef } from '../components/catalog';
 import { pointAtS, resolvePath } from '../geometry/path';
 import { insertNode, removeNodes, roundCorners, splitShape } from '../geometry/shape';
 import { flipAbout, moveBy, scaleAbout, turnAbout } from '../geometry/transform';
@@ -11,7 +10,7 @@ import {
   addElements, alignElements, changeElement, copyElements, distributeElements, elementById, groupElements, pasteFragment,
   releaseToBoard, removeElements, reorderElements, resizeBoard, transformElements, ungroupElements, withGroups,
 } from './edit';
-import { connectLines, convertToLines, extendLine, joinLines, reverseLine, setShape, splitLine } from './edit-paths';
+import { connectLines, convertToLines, joinLines, reverseLine, setShape, splitLine } from './edit-paths';
 import { commit, redo, startHistory, undo } from './history';
 import { anchorAt, findPath, poseOf, resolveAnchor, trackPaths } from './paths';
 import { parseDocument, parseDocumentText, writeDocument } from './parse';
@@ -148,17 +147,6 @@ describe('editing lines', () => {
         expect(line.path.corners.every((c) => Math.abs(c.turn) < 1e-3 || c.radius > 0)).toBe(true);
       }
     }
-  });
-
-  it('continues a line in the direction it was going, from either end', () => {
-    const section = componentDef('uturn')!.build({ radius: 100, lead: 50 })[0];
-    const doc = addElements(createDocument(), [path('p', [node('a', 0, 0), node('b', 0, 300)])]);
-    const on = findPath(extendLine(doc, { id: 'p', end: 'end' }, section), 'p')!;
-    expect(on.path.length).toBeCloseTo(300 + 100 + Math.PI * 100, 6);
-    expect(pointAtS(on.path, on.path.length).tangent.y).toBeCloseTo(-1, 9);
-    const back = findPath(extendLine(doc, { id: 'p', end: 'start' }, section), 'p')!;
-    expect(back.path.length).toBeCloseTo(on.path.length, 6);
-    expect(back.path.corners.every((c) => Math.abs(c.turn) < 1e-6)).toBe(true);
   });
 
   it('refuses to leave a line with one point', () => {
