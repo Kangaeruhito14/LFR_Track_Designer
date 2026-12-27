@@ -44,10 +44,11 @@ function pushUnique(hits: Hit[], hit: Hit, loopA: number, loopB: number, self = 
 
 const loopLength = (poly: Polyline): number => (poly.closed ? poly.s[poly.s.length - 1] ?? 0 : 0);
 
-export function crossings(a: Polyline, b: Polyline): Hit[] {
+/** Every crossing of two paths, or the first `limit` of them. */
+export function crossings(a: Polyline, b: Polyline, limit = Infinity): Hit[] {
   const hits: Hit[] = [];
   const grid = gridOf(b);
-  for (let i = 0; i < a.points.length - 1; i++) {
+  for (let i = 0; i < a.points.length - 1 && hits.length < limit; i++) {
     const p = a.points[i];
     const p2 = a.points[i + 1];
     for (const j of grid.near(p, p2)) {
@@ -63,12 +64,12 @@ export function crossings(a: Polyline, b: Polyline): Hit[] {
   return hits.sort((x, y) => x.sA - y.sA);
 }
 
-export function selfCrossings(a: Polyline): Hit[] {
+export function selfCrossings(a: Polyline, limit = Infinity): Hit[] {
   const hits: Hit[] = [];
   const grid = gridOf(a);
   const last = a.points.length - 2;
   const loop = loopLength(a);
-  for (let i = 0; i <= last; i++) {
+  for (let i = 0; i <= last && hits.length < limit; i++) {
     const p = a.points[i];
     const p2 = a.points[i + 1];
     for (const j of grid.near(p, p2)) {
