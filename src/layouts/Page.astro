@@ -1,0 +1,24 @@
+---
+/** Every page except the studio: header, content, footer. */
+import Document from './Document.astro';
+import Footer from '../site/Footer.astro';
+import Header from '../site/Header.astro';
+import '../site/site.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  private?: boolean;
+}
+const { title, description, private: hidden } = Astro.props;
+---
+
+<Document title={title} description={description} private={hidden}>
+  <slot name="head" slot="head" />
+  <div class="site">
+    <a class="skip" href="#content">Skip to the content</a>
+    <Header />
+    <main id="content" tabindex="-1"><slot /></main>
+    <Footer />
+  </div>
+</Document>
