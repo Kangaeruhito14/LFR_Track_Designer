@@ -1,5 +1,5 @@
 /** The studio: puts the panels around the board and starts everything that runs in the background. */
-import { type ReactNode, useEffect } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect } from 'react';
 import { IconButton } from '@/ui/Button';
 import { Confirm } from '@/ui/Confirm';
 import { Toasts } from '@/ui/Toasts';
@@ -49,6 +49,22 @@ const DIALOGS: Readonly<Record<DialogId, () => ReactNode>> = {
   new: New, export: Export, print: Print, share: Share, versions: Versions, shortcuts: Shortcuts, palette: Palette, import: Import, rules: Rules, board: Board,
 };
 
+/** The names on top of a side panel. Left and right go from one to the next. */
+function Tabs<T extends string>({ label, tabs, open, onOpen, mark }: { label: string; tabs: readonly { readonly id: T; readonly name: string }[]; open: T; onOpen: (id: T) => void; mark?: (id: T) => ReactNode }) {
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const next = (tabs.findIndex((t) => t.id === open) + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    onOpen(tabs[next].id);
+    e.currentTarget.querySelectorAll('button')[next].focus();
+  };
+  return (
+    <div className="tabs" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+      {tabs.map((t) => <button key={t.id} type="button" role="tab" aria-selected={t.id === open} tabIndex={t.id === open ? 0 : -1} onClick={() => onOpen(t.id)}>{t.name}{mark?.(t.id)}</button>)}
+    </div>
+  );
+}
+
 function Side() {
   const open = useStudio((s) => s.side);
   const shown = SIDES.find((t) => t.id === open);
@@ -56,9 +72,7 @@ function Side() {
   return (
     <aside className="side" aria-label={shown.name}>
       <header className="panel-head">
-        <div className="tabs" role="tablist" aria-label="Left panel">
-          {SIDES.map((t) => <button key={t.id} type="button" role="tab" aria-selected={t.id === open} onClick={() => set({ side: t.id })}>{t.name}</button>)}
-        </div>
+        <Tabs label="Left panel" tabs={SIDES} open={shown.id} onOpen={(side) => set({ side })} />
         <IconButton icon="close" size={15} label="Close the panel" onClick={() => set({ side: null })} />
       </header>
       <div className="panel-body"><shown.body /></div>
@@ -71,16 +85,11 @@ function Panel() {
   const { tone } = useCheckState();
   const shown = PANELS.find((t) => t.id === open);
   if (!shown) return null;
+  const mark = (id: PanelTab) => id === 'checks' && (tone === 'bad' || tone === 'warn') && <span className={`dot dot-${tone}`} aria-hidden="true" />;
   return (
     <aside className="panel" aria-label={shown.name}>
       <header className="panel-head">
-        <div className="tabs" role="tablist" aria-label="Right panel">
-          {PANELS.map((t) => (
-            <button key={t.id} type="button" role="tab" aria-selected={t.id === open} onClick={() => set({ panel: t.id })}>
-              {t.name}{t.id === 'checks' && (tone === 'bad' || tone === 'warn') && <span className={`dot dot-${tone}`} aria-hidden="true" />}
-            </button>
-          ))}
-        </div>
+        <Tabs label="Right panel" tabs={PANELS} open={shown.id} onOpen={(panel) => set({ panel })} mark={mark} />
         <IconButton icon="close" size={15} label="Close the panel" tip="left" onClick={() => set({ panel: null })} />
       </header>
       <div className="panel-body" key={shown.id}><shown.body /></div>
