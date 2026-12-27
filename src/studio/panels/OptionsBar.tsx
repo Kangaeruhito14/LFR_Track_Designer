@@ -2,6 +2,7 @@
 import { type KeyboardEvent, useState } from 'react';
 import { formatLength, parseLength, parseNumber } from '@/core/units';
 import { dist } from '@/core/geometry/vec';
+import { isTouch } from '@/platform/screen';
 import { type PointKind, removePoints, setPointKind } from '../commands/lines';
 import { type CommandId, runCommand, useCommand } from '../commands/table';
 import { itemName } from '../state/elements';
@@ -93,7 +94,7 @@ function Points() {
   ];
   return (
     <>
-      {count === 0 ? <span className="option-hint">Click a point, or drag a box around several</span> : (
+      {count === 0 ? <span className="option-hint">Pick a point, or drag a box around several</span> : (
         <>
           {KINDS.map((k) => <IconButton key={k.kind} icon={k.icon} label={k.label} onClick={() => setPointKind(k.kind)} />)}
           <IconButton icon="scissors" label="Split the line here" disabled={count !== 1} onClick={() => runCommand('split')} />
@@ -109,7 +110,7 @@ function Connect() {
   const picked = useConnect((s) => s.picked);
   return (
     <>
-      <span className="option-hint">{picked ? 'Now click the other end' : 'Click an open end'}</span>
+      <span className="option-hint">{picked ? 'Now pick the other end' : 'Pick an open end'}</span>
       <Radius after={refreshConnection} />
       {picked && <Button small onClick={nextChoice} data-tip="Tab">Another way round</Button>}
     </>
@@ -122,8 +123,8 @@ function Place() {
   const turns = item.type === 'component' || item.type === 'marker' || item.type === 'prop';
   return (
     <>
-      <span className="option-hint"><b>{itemName(item)}</b> {item.type === 'span' ? 'goes on a line' : 'follows the pointer'}</span>
-      {turns && <IconButton icon="rotate" label="Turn 15°" keys="R" onClick={() => turnGhost(15)} />}
+      <span className="option-hint"><b>{itemName(item)}</b> {item.type === 'span' ? 'goes on a line' : isTouch() ? 'goes where you touch the board' : 'follows the pointer'}</span>
+      {turns && <IconButton icon="rotate" label="Turn 90°" keys="R" onClick={() => turnGhost(90)} />}
       {item.type === 'component' && <IconButton icon="flipY" label="Mirror" keys="F" onClick={mirrorGhost} />}
       <Button small onClick={() => switchTool('select')}>Cancel</Button>
     </>
@@ -139,7 +140,7 @@ function Calibrate() {
   return (
     <>
       <span className="option-hint">This measures {formatLength(dist(a, b), unit)} now. Its real length:</span>
-      <NumberField bare label="Real length" name="true-length" value={null} placeholder={`Length, ${unit}`} min={1} max={50000} onChange={applyCalibration} />
+      <span className="option"><NumberField bare label="Real length" name="true-length" value={null} placeholder={`Length, ${unit}`} min={1} max={50000} onChange={applyCalibration} /></span>
       <Button small onClick={() => switchTool('select')}>Cancel</Button>
     </>
   );
@@ -175,5 +176,5 @@ export function OptionsBar() {
   if (tool === 'select' && (!some || busy)) return null;
   const inside = tool === 'select' ? <Selected /> : tool === 'pen' ? <Pen /> : tool === 'points' ? <Points /> : tool === 'connect' ? <Connect /> : tool === 'place' ? <Place />
     : tool === 'calibrate' ? <Calibrate /> : <span className="option-hint">{TOOLS[tool].hint}</span>;
-  return <div className="options" role="toolbar" aria-label={tool === 'select' ? 'Selection' : TOOLS[tool].name}>{inside}</div>;
+  return <div className={`options${tool === 'select' ? '' : ' options-tool'}`} role="toolbar" aria-label={tool === 'select' ? 'Selection' : TOOLS[tool].name}>{inside}</div>;
 }
