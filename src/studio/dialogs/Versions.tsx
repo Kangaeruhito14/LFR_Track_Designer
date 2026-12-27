@@ -45,7 +45,7 @@ export function Versions() {
     refresh();
   };
   return (
-    <Dialog title="Versions" about="A version is kept every few minutes while you work, and whenever you press Ctrl+S. They are stored in this browser only." size="medium">
+    <Dialog title="Versions" about="A version is kept every few minutes while you work, and whenever you save one yourself. They are stored in this browser only." size="medium">
       <form className="version-new" onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <input className="input" aria-label="Name for this version" placeholder="Name, for example “Before the second loop”" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
         <Button type="submit" tone="primary">Save this version</Button>
