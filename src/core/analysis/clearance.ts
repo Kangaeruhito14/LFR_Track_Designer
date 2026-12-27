@@ -5,11 +5,15 @@
  * angle. That leaves out the two sides of a corner and lines that simply cross. The surroundings of
  * a junction are left out as well, because branches have to start from the same place.
  */
+import * as B from '../geometry/bounds';
 import { pointAtS } from '../geometry/path';
 import { CLEARANCE_STEP_MM } from '../geometry/tolerance';
 import { type Vec, clamp, cross, dist, dot, sub } from '../geometry/vec';
 import { type TrackPath, trackPaths } from '../document/paths';
 import type { TrackDocument } from '../document/types';
+import { inkOf } from '../scene/ink';
+import { lineShapes } from '../scene/lines';
+import { inkBoxes } from '../scene/stroke';
 import { type TrackGraph, buildGraph } from '../topology/graph';
 
 export interface Approach {
@@ -26,6 +30,8 @@ interface Sample {
   readonly s: number;
   readonly p: Vec;
   readonly t: Vec;
+  /** Half the width of the line here. */
+  readonly half: number;
 }
 
 /** Measurements are refined to this, mm. */
@@ -38,29 +44,36 @@ export const MAX_REACH_MM = 1000;
 const MAX_PAIRS = 30_000_000;
 const MAX_SAMPLES = 120_000;
 
-function samplesOf(paths: readonly TrackPath[], stepMm: number): Sample[] {
+function samplesOf(doc: TrackDocument, paths: readonly TrackPath[], stepMm: number): Sample[] {
   return paths.flatMap((path, index) => {
     const { length, closed } = path.path;
     const n = Math.max(2, Math.ceil(length / stepMm));
+    const wide = inkOf(doc, path).filter((ink) => ink.widthMm > 0 && ink.widthMm !== path.widthMm);
     return Array.from({ length: closed ? n : n + 1 }, (_, i): Sample => {
       const s = (length * i) / n;
       const at = pointAtS(path.path, s);
-      return { path: index, s, p: at.point, t: at.tangent };
+      return { path: index, s, p: at.point, t: at.tangent, half: (wide.find((ink) => s >= ink.s0 && s <= ink.s1)?.widthMm ?? path.widthMm) / 2 };
     });
   });
 }
 
-/** Where each junction sits on each line, for leaving out its surroundings. */
+/** Where each junction and each bridged crossing sits on each line, for leaving out its surroundings. */
 function junctionStops(graph: TrackGraph, paths: readonly TrackPath[]): Map<number, { s: number; node: number }[]> {
   const stops = new Map<number, { s: number; node: number }[]>();
   const order = new Map(paths.map((p, i) => [p.id, i]));
+  const stop = (pathId: string, s: number, node: number) => {
+    const i = order.get(pathId);
+    if (i !== undefined) stops.set(i, [...(stops.get(i) ?? []), { s, node }]);
+  };
   for (const e of graph.edges) {
-    const i = order.get(e.pathId);
-    if (i === undefined) continue;
-    const list = stops.get(i) ?? [];
-    list.push({ s: e.s0, node: e.from }, { s: e.s1, node: e.to });
-    stops.set(i, list);
+    stop(e.pathId, e.s0, e.from);
+    stop(e.pathId, e.s1, e.to);
   }
+  // The graph does not know these: under a bridge, the lines do not meet.
+  graph.contacts.bridged.forEach((b, i) => {
+    stop(b.over.pathId, b.over.s, -1 - i);
+    stop(b.under.pathId, b.under.s, -1 - i);
+  });
   return stops;
 }
 
@@ -73,10 +86,10 @@ type Cells = Map<string, number[]>;
 const cellKey = (p: Vec, cell: number, dx = 0, dy = 0) => `${Math.floor(p.x / cell) + dx},${Math.floor(p.y / cell) + dy}`;
 
 /** Points along all lines, sorted into cells, as close together as the amount of work allows. */
-function sampleLines(paths: readonly TrackPath[], cell: number): { samples: Sample[]; grid: Cells; step: number } {
+function sampleLines(doc: TrackDocument, paths: readonly TrackPath[], cell: number): { samples: Sample[]; grid: Cells; step: number } {
   const total = paths.reduce((sum, p) => sum + p.path.length, 0);
   for (let step = Math.max(CLEARANCE_STEP_MM, total / MAX_SAMPLES); ; step *= 1.6) {
-    const samples = samplesOf(paths, step);
+    const samples = samplesOf(doc, paths, step);
     const grid: Cells = new Map();
     samples.forEach((s, i) => {
       const k = cellKey(s.p, cell);
@@ -90,12 +103,16 @@ function sampleLines(paths: readonly TrackPath[], cell: number): { samples: Samp
   }
 }
 
-/** All places where lines run side by side closer than `reachMm`, centre to centre, closest first. */
-export function closeApproaches(doc: TrackDocument, reach: number): Approach[] {
+/**
+ * All places where lines run side by side closer than `reachMm`, middle to middle, closest first.
+ * Each pair of neighbours is named once, at the place where their middles are closest, or with
+ * `by: 'space'` where there is the least white between them. The two differ when a line changes its width.
+ */
+export function closeApproaches(doc: TrackDocument, reach: number, by: 'middle' | 'space' = 'middle'): Approach[] {
   const reachMm = Math.min(reach, MAX_REACH_MM);
   const paths = trackPaths(doc).filter((p) => p.path.length > 0);
   const cell = Math.max(reachMm, 1);
-  const { samples, grid, step } = sampleLines(paths, cell);
+  const { samples, grid, step } = sampleLines(doc, paths, cell);
   const stops = junctionStops(buildGraph(doc), paths);
   const zone = 1.5 * reachMm;
   const slack = step / 2;
@@ -108,7 +125,7 @@ export function closeApproaches(doc: TrackDocument, reach: number): Approach[] {
   };
 
   // For every sample, the closest partner on its left and on its right.
-  interface Pair { i: number; j: number; d: number }
+  interface Pair { i: number; j: number; near: number }
   const best: (Pair | null)[][] = [[], []];
   for (let i = 0; i < samples.length; i++) {
     const a = samples[i];
@@ -123,13 +140,14 @@ export function closeApproaches(doc: TrackDocument, reach: number): Approach[] {
           const d = Math.hypot(link.x, link.y);
           if (d >= reachMm || d < 1e-9) continue;
           const side = cross(a.t, link) < 0 ? 0 : 1;
+          const near = by === 'space' ? d - a.half - b.half : d;
           const known = best[side][i];
-          if (known && known.d <= d) continue;
+          if (known && known.near <= near) continue;
           const loose = Math.max(0.1 * d, slack);
           if (Math.abs(dot(link, a.t)) > loose || Math.abs(dot(link, b.t)) > loose) continue;
           if (a.path === b.path && apartOn(paths[a.path], a.s, b.s) < 1.3 * d + 2 * paths[a.path].widthMm) continue;
           if (nearSameJunction(a, b)) continue;
-          best[side][i] = { i, j, d };
+          best[side][i] = { i, j, near };
         }
       }
     }
@@ -148,12 +166,12 @@ export function closeApproaches(doc: TrackDocument, reach: number): Approach[] {
       const continues = pair && last && pair.i === last.i + 1 && samples[pair.i].path === samples[last.i].path
         && samples[pair.j].path === samples[last.j].path && Math.abs(pair.j - last.j) <= 6;
       if (!continues) close();
-      if (pair && (!run || pair.d < (run as Pair).d - 1e-6)) run = pair;
+      if (pair && (!run || pair.near < (run as Pair).near - 1e-6)) run = pair;
       last = pair;
     }
     close();
   }
-  return found.sort((x, y) => x.spaceMm - y.spaceMm);
+  return found.sort((x, y) => (by === 'space' ? x.spaceMm - y.spaceMm : x.centreMm - y.centreMm));
 }
 
 /** Slides both ends along their lines until the link is as short as it gets. */
@@ -183,31 +201,41 @@ function refine(paths: readonly TrackPath[], a: Sample, b: Sample, step: number)
     a: { pathId: A.id, elementId: A.elementId, s: sa, point: pa.point },
     b: { pathId: B.id, elementId: B.elementId, s: sb, point: pb.point },
     centreMm: d,
-    spaceMm: d - (A.widthMm + B.widthMm) / 2,
+    spaceMm: d - a.half - b.half,
   };
 }
 
 export interface EdgeGap {
   readonly pathId: string;
   readonly elementId: string;
-  readonly point: Vec;
   /** Middle of the line to the edge of the board. Negative when it is outside. */
   readonly centreMm: number;
+  readonly centrePoint: Vec;
+  /** The same for the ink, with the tips of its corners and wide stretches. */
   readonly spaceMm: number;
+  readonly point: Vec;
 }
 
 /** The place where each line comes closest to the edge of the board. */
 export function edgeGaps(doc: TrackDocument): EdgeGap[] {
   const { widthMm: w, heightMm: h } = doc.board;
-  const toEdge = (p: Vec) => Math.min(p.x, p.y, w - p.x, h - p.y);
+  const room = (b: B.Bounds) => Math.min(b.minX, b.minY, w - b.maxX, h - b.maxY);
+  const closest = (points: readonly Vec[]) => points.reduce((a, p) => (Math.min(p.x, p.y, w - p.x, h - p.y) < Math.min(a.x, a.y, w - a.x, h - a.y) ? p : a));
   return trackPaths(doc)
     .filter((p) => p.path.length > 0)
     .map((p) => {
-      const b = p.path.bounds;
-      const centreMm = Math.min(b.minX, b.minY, w - b.maxX, h - b.maxY);
-      let point = p.poly.points[0];
-      for (const q of p.poly.points) if (toEdge(q) < toEdge(point)) point = q;
-      return { pathId: p.id, elementId: p.elementId, point, centreMm, spaceMm: centreMm - p.widthMm / 2 };
+      let tightest: { room: number; points: readonly Vec[] } | null = null;
+      for (const shape of lineShapes(doc, p, doc.line.color)) {
+        for (const { box, points } of inkBoxes(shape)) {
+          if (!tightest || room(box) < tightest.room) tightest = { room: room(box), points };
+        }
+      }
+      const centreMm = room(p.path.bounds);
+      return {
+        pathId: p.id, elementId: p.elementId, centreMm, centrePoint: closest(p.poly.points),
+        // A line that is one long gap has no ink. Then its width decides.
+        spaceMm: tightest?.room ?? centreMm - p.widthMm / 2, point: closest(tightest?.points ?? p.poly.points),
+      };
     })
     .sort((x, y) => x.spaceMm - y.spaceMm);
 }
