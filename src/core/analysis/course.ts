@@ -33,8 +33,11 @@ function curvatureOf(path: TrackPath, s: number): number {
   return curvatureAt(piece.seg, paramAtLength(piece.seg, Math.min(Math.max(s - piece.s0, 0), piece.s1 - piece.s0)));
 }
 
-/** Points along the route, at most `stepMm` apart, with every sharp corner included. */
-export function courseOf(doc: TrackDocument, route: Route = findRoute(doc), stepMm = 5): CoursePoint[] {
+const MAX_POINTS = 100_000;
+
+/** Points along the route, at most `spacing` apart, with every sharp corner included. */
+export function courseOf(doc: TrackDocument, route: Route = findRoute(doc), spacing = 5): CoursePoint[] {
+  const stepMm = Math.max(spacing, route.lengthMm / MAX_POINTS);
   const paths = new Map(trackPaths(doc).map((p) => [p.id, p]));
   const course: CoursePoint[] = [];
   let travelled = 0;
