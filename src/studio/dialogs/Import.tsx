@@ -2,13 +2,14 @@
 import { useMemo, useState } from 'react';
 import { trackFromDrawing } from '@/core/import';
 import { thumbnail } from '@/core/export/thumbnail';
-import { formatLength, trimNumber } from '@/core/units';
+import { countOf, formatLength, trimNumber } from '@/core/units';
+import { Button } from '@/ui/Button';
+import { Picture } from '@/ui/Picture';
+import { say } from '@/ui/messages';
 import { switchTo, useImport } from '../commands/files';
-import { countOf } from '../state/elements';
-import { say, useStudio } from '../state/store';
-import { Button, NumberField } from '../ui/controls';
+import { useStudio } from '../state/store';
+import { NumberField } from '../ui/controls';
 import { Dialog, closeDialog } from '../ui/Dialog';
-import { Picture } from '../ui/Picture';
 
 /** The drawing was read with 96 units per inch. These turn that into the other common meanings. */
 const UNITS = [
