@@ -3,13 +3,13 @@ import { boundsOf } from '@/core/document/bounds';
 import { changeElements } from '@/core/document/edit';
 import type { ComponentElement, PathElement, TrackElement } from '@/core/document/types';
 import * as B from '@/core/geometry/bounds';
-import { formatLength } from '@/core/units';
+import { countOf, formatLength } from '@/core/units';
+import { IconButton } from '@/ui/Button';
+import type { IconName } from '@/ui/Icon';
 import { type CommandId, runCommand, useCommand } from '../commands/table';
-import { countOf } from '../state/elements';
 import { edit, useDoc } from '../state/store';
-import { IconButton, NumberField } from '../ui/controls';
+import { NumberField } from '../ui/controls';
 import { CommandButton, Section } from './Properties';
-import type { IconName } from '../ui/Icon';
 
 function CommandIcon({ id, icon }: { id: CommandId; icon: IconName }) {
   const { enabled, label } = useCommand(id);
