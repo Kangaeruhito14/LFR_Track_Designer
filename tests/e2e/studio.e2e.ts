@@ -1,0 +1,69 @@
+/** Every panel and every window of the studio: controls have names, texts have contrast, by day and by night. */
+import type { Page } from 'puppeteer-core';
+import { describe, expect, it } from 'vitest';
+import { PHONE, boardOf, choose, drawn, keys, press, visit } from './browser';
+import { hardToRead, nameless, tooSmall } from './reading';
+
+const WINDOWS: readonly (readonly [menu: string, entry: string])[] = [
+  ['File', 'New track…'], ['File', 'Versions…'], ['File', 'Share as a link…'], ['File', 'Export…'], ['File', 'Print…'],
+  ['Track', 'Board size…'], ['Track', 'Edit rule limits…'], ['Help', 'Keyboard shortcuts'], ['Help', 'Search commands…'],
+];
+
+/** What is wrong, and the first place where it was seen. */
+class Findings {
+  private readonly found = new Map<string, string>();
+  async look(page: Page, where: string): Promise<void> {
+    await drawn(page);
+    for (const w of [...await hardToRead(page), ...await nameless(page), ...await tooSmall(page)]) if (!this.found.has(w)) this.found.set(w, where);
+  }
+  get list(): string[] {
+    return [...this.found].map(([what, where]) => `${where}: ${what}`);
+  }
+}
+
+describe.each([['light', false], ['dark', true]] as const)('in the %s theme', (_name, dark) => {
+  it('panels', async () => {
+    const page = await visit('/studio/?template=valley-run', { dark });
+    const board = await boardOf(page, 2400);
+    const found = new Findings();
+    await found.look(page, 'board');
+    for (const name of ['Layers', 'Checks', 'Drive']) {
+      await press(page, name, 'tab');
+      await found.look(page, name);
+    }
+    await press(page, 'Test drive');
+    await page.waitForSelector('.verdict');
+    await found.look(page, 'after the test drive');
+    await press(page, 'Properties', 'tab');
+    await keys(page, 'Control+a');
+    await found.look(page, 'several things');
+    for (const key of ['p', 'a', 'c', 'm']) {
+      await keys(page, key);
+      await board.click(300, 300);
+      await found.look(page, `tool ${key}`);
+      await keys(page, 'Escape');
+    }
+    expect(found.list).toEqual([]);
+  });
+
+  it('windows', async () => {
+    const page = await visit('/studio/?template=desk-track', { dark });
+    await page.waitForSelector('.board-edge');
+    const found = new Findings();
+    for (const [menu, entry] of WINDOWS) {
+      await press(page, menu, 'menuitem');
+      await choose(page, entry);
+      await page.waitForSelector('dialog[open]');
+      await found.look(page, entry);
+      await keys(page, 'Escape');
+      await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+    }
+    expect(found.list).toEqual([]);
+  });
+});
+
+it('on a phone, everything is large enough for a finger', async () => {
+  const page = await visit('/studio/?template=desk-track', PHONE);
+  await page.waitForSelector('.board-edge');
+  expect(await tooSmall(page, 40)).toEqual([]);
+});
