@@ -1,7 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /app/
-Disallow: /auth/
-Disallow: /reset-password
-
-Sitemap: https://trackforge.app/sitemap-index.xml
