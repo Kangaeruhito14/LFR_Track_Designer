@@ -2,30 +2,25 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
-import tailwindcss from '@tailwindcss/vite';
-import node from '@astrojs/node';
 
-// https://astro.build/config
+// The public address, for canonical links and the sitemap. Without it both are left out.
+const site = process.env.SITE_URL;
+
 export default defineConfig({
-  site: 'https://trackforge.app',
+  site,
   output: 'static',
-  adapter: node({ mode: 'standalone' }),
-  devToolbar: {
-    enabled: false,
+  server: { port: 4331 },
+  devToolbar: { enabled: false },
+  integrations: [react(), ...(site ? [sitemap()] : [])],
+  security: {
+    // Nothing may be loaded from, or sent to, any other address. Scripts and styles are allowed by hash.
+    // `frame-ancestors` cannot be set in a page, so it is in public/_headers and vercel.json.
+    csp: {
+      directives: [
+        "default-src 'self'", "img-src 'self' data: blob:", "font-src 'self'", "connect-src 'self'", "worker-src 'self' blob:",
+        "object-src 'none'", "base-uri 'none'", "form-action 'none'",
+      ],
+    },
   },
-  integrations: [
-    react(),
-    sitemap({
-      filter: (page) =>
-        !page.includes('/app/') &&
-        !page.includes('/admin/') &&
-        !page.includes('/auth/'),
-    }),
-  ],
-  vite: {
-    plugins: [tailwindcss()],
-    optimizeDeps: {
-      include: ['react-dom/client', 'react-dom']
-    }
-  },
+  vite: { worker: { format: 'es' } },
 });
