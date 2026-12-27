@@ -4,6 +4,7 @@
  */
 import { alignElements, centreContent, distributeElements, groupElements, reorderElements, ungroupElements } from '@/core/document/edit';
 import { boundsOf } from '@/core/document/bounds';
+import type { IconName } from '@/ui/Icon';
 import type { ToolId } from '../state/store';
 import {
   type StudioState, changeSettings, currentDoc, edit, get, openDialog, redoEdit, set, undoEdit, useStudio, zoomBy, zoomTo, zoomToFit,
@@ -11,7 +12,6 @@ import {
 import { TRUE_SIZE } from '../canvas/view';
 import { TOOLS, switchTool } from '../tools';
 import { toWorld } from '../canvas/view';
-import type { IconName } from '../ui/Icon';
 import { backOut, chosen, flip, hideSelection, removeSelection, selectAll, showEverything, toggleLock, turnBy } from './arrange';
 import { copySelection, cutSelection, duplicate, hasCopied, pasteKept } from './clipboard';
 import { choosePicture, downloadTrack, openFile, saveVersion } from './files';
