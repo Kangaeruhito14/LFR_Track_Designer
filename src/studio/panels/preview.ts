@@ -1,0 +1,59 @@
+/** Small pictures of library items, drawn by the same code as the board, so they cannot be out of date. */
+import { addElements, elementById } from '@/core/document/edit';
+import { boundsOf } from '@/core/document/bounds';
+import { createDocument } from '@/core/document/create';
+import { anchorAt, findPath } from '@/core/document/paths';
+import type { TrackDocument } from '@/core/document/types';
+import * as B from '@/core/geometry/bounds';
+import { buildScene } from '@/core/scene/build';
+import type { Scene } from '@/core/scene/nodes';
+import { makeComponent, makeMarker, makeProp, makeSpan } from '../state/elements';
+import type { Item } from '../state/store';
+
+export interface Preview {
+  readonly scene: Scene;
+  readonly viewBox: string;
+}
+
+const made = new Map<string, Preview>();
+
+/** Width of the picture against its height. */
+const RATIO = 1.5;
+
+function frame(doc: TrackDocument, box: B.Bounds, least: number): Preview {
+  const c = B.center(box);
+  const h = Math.max(B.height(box), B.width(box) / RATIO, least) * 1.16;
+  const w = h * RATIO;
+  return { scene: buildScene(doc), viewBox: [c.x - w / 2, c.y - h / 2, w, h].map((v) => v.toFixed(1)).join(' ') };
+}
+
+function build(item: Item): Preview {
+  const blank = createDocument();
+  if (item.type === 'component') {
+    // Large shapes get a wider line, or it would vanish at this size.
+    const element = makeComponent(blank, item.kind, 0, 0);
+    const size = boundsOf(addElements(blank, [element]), new Set([element.id]));
+    const widthMm = Math.max(B.height(size), B.width(size) / RATIO, 150) / 17;
+    const doc = addElements({ ...blank, line: { ...blank.line, widthMm } }, [{ ...element, widthMm }]);
+    return frame(doc, boundsOf(doc, new Set([element.id])), 150);
+  }
+  const length = item.type === 'prop' ? 900 : 420;
+  const line = { ...makeComponent(blank, 'straight', 0, 0), params: { length } };
+  const base = addElements(blank, [line]);
+  const path = findPath(base, `${line.id}/0`)!;
+  const at = anchorAt(path, length / 2);
+  const place = { on: 'path' as const, at };
+  const element = item.type === 'span' ? makeSpan(base, item.kind, at) : item.type === 'marker' ? makeMarker(base, item.kind, place) : makeProp(base, item.kind, place);
+  const doc = addElements(base, [element]);
+  const own = boundsOf(doc, new Set([elementById(doc, element.id)!.id]));
+  // Markers are seen close up, with a piece of the line they belong to.
+  const box = item.type === 'span' ? B.expand(own, 60) : B.expand(B.union(own, B.rect(length / 2 - 40, -20, 80, 40)), item.type === 'prop' ? 40 : 14);
+  return frame(doc, box, 0);
+}
+
+export function previewOf(item: Item): Preview {
+  const key = `${item.type} ${item.kind}`;
+  let preview = made.get(key);
+  if (!preview) made.set(key, (preview = build(item)));
+  return preview;
+}
