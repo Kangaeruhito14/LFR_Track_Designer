@@ -23,6 +23,21 @@
   position: relative;
 }
 
+.page-head.is-compact {
+  --bend: clamp(40px, 5vw, 64px);
+  margin-bottom: 36px;
+  padding-block: 36px 40px;
+}
+
+.page-head.is-compact h1 {
+  font-size: clamp(1.9rem, 1.5rem + 1.4vw, 2.6rem);
+}
+
+.page-head.is-compact .lead {
+  max-width: 46rem;
+  margin-top: 10px;
+}
+
 .page-head h1 {
   max-width: 17em;
   padding-right: calc(var(--bend) * 0.75);
