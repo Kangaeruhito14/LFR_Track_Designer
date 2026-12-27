@@ -62,6 +62,10 @@ export interface Route {
   readonly roles: readonly EdgeRole[];
 }
 
+/** Once round: there is no finish, or start and finish are the same gate. */
+export const isLap = (route: Route): boolean =>
+  route.status === 'lap' || (route.status === 'reached' && route.start?.markerId === route.finish?.markerId);
+
 /** Exits this much apart are a tie: a robot could take either. */
 const TIE_DEG = 10;
 /** Beyond this, an exit is a turn and not straight on. */
