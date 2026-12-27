@@ -276,7 +276,7 @@ function Picture({ element }: { element: ImageElement }) {
         <NumberField label="Width" value={element.widthMm} min={1} max={50000} step={10} onChange={(w) => size(w / element.widthMm, 'w')} />
         <NumberField label="Height" value={element.heightMm} min={1} max={50000} step={10} onChange={(h) => size(h / element.heightMm, 'h')} />
         <NumberField label="Opacity" kind="percent" value={Math.round(element.opacity * 100)} min={5} max={100} step={5} onChange={(v) => change(element, 'Change opacity', { opacity: v / 100 }, 'opacity')} />
-        <Button small icon="measure" onClick={() => startCalibration(element.id)}>Set scale from a known length</Button>
+        <div className="buttons"><Button small icon="measure" onClick={() => startCalibration(element.id)}>Set scale from a known length</Button></div>
       </Section>
       <Section title="Place"><Position element={element} at={element} /><Rotation element={element} /></Section>
       <div className="buttons group"><Button small icon="lock" onClick={() => runCommand('lock')}>Lock while tracing</Button></div>
