@@ -6,6 +6,7 @@
  */
 import type { SpanElement, TrackDocument } from '../document/types';
 import { type TrackPath, isVisible, resolveAnchor } from '../document/paths';
+import { DEFAULT_BAND_MM, DEFAULT_DASH } from '../document/presets';
 import { EPSILON_MM } from '../geometry/tolerance';
 
 export interface Stretch {
@@ -44,9 +45,6 @@ function spansByPath(doc: TrackDocument): Map<string, Placed[]> {
   }
   return map;
 }
-
-export const DEFAULT_DASH = { onMm: 30, offMm: 20 } as const;
-export const DEFAULT_BAND_MM = 80;
 
 /**
  * Dashes inside a stretch of solid line. It starts and ends with a gap, every dash has its exact
