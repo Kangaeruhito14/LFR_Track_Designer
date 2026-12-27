@@ -18,6 +18,7 @@ const base = {
   edition: 'Revised 15 September 2025',
   sourceUrl: 'https://www.robotchallenge.org.cn/doc/en/RC-LineFollower.pdf',
   readOn: '2026-12-27',
+  board: { widthMm: 4500, heightMm: 2800, lineMm: 15 },
 };
 
 export const ROBOTCHALLENGE: RuleProfile = {
