@@ -6,7 +6,7 @@ import { elementBounds } from '../document/bounds';
 import * as B from '../geometry/bounds';
 import { findRoute } from '../topology/route';
 import { endsOf, fitEnds, freeEnds } from './ends';
-import { elementsIn, hitAt, hitsAt } from './hit';
+import { elementsIn, hitsAt } from './hit';
 import { snapDirection, snapMove, snapPoint, snapTargets } from './snap';
 
 const zone: ZoneElement = {
@@ -14,6 +14,8 @@ const zone: ZoneElement = {
   outline: { closed: true, nodes: [node('a', 200, 100), node('b', 800, 100), node('c', 800, 300), node('d', 200, 300)] },
 };
 const settings = { gridMm: 10, things: true };
+/** What a click selects. */
+const hitAt = (...where: Parameters<typeof hitsAt>) => hitsAt(...where)[0] ?? null;
 
 describe('what is under the pointer', () => {
   const doc = add(withElements(board(), zone, line('a', [[100, 200], [1100, 200]])), (d) => gap(d, 'g', 'a', 400, 100), (d) => marker(d, 's', 'start', 'a', 0));
