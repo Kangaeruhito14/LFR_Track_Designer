@@ -52,21 +52,22 @@ export const turnBy = (deg: number): void => applyTo('Turn', (box) => turnAbout(
 export const flip = (axis: 'x' | 'y'): void => applyTo('Mirror', (box) => flipAbout(B.center(box), axis));
 
 /** Moves with the arrow keys. Things on a line slide along it. */
-export function nudge(dx: number, dy: number): void {
+export function nudge(dx: number, dy: number): boolean {
   const s = get();
   if (s.tool === 'points' && s.nodes.size > 0) {
     movePoints(dx, dy);
-    return;
+    return true;
   }
   const things = chosen(s);
-  if (things.length === 0) return;
+  if (things.length === 0) return false;
   const merge = `nudge ${[...s.selection].join(' ')}`;
   if (things.every(isAttached)) {
     const by = dx + dy;
     edit('Move', (doc) => things.reduce((next, e) => slide(next, e.id, by), doc), { merge });
-    return;
+  } else {
+    edit('Move', (doc) => transformElements(doc, s.selection, moveBy(dx, dy)), { merge });
   }
-  edit('Move', (doc) => transformElements(doc, s.selection, moveBy(dx, dy)), { merge });
+  return true;
 }
 
 function slide(doc: TrackDocument, id: Id, by: number): TrackDocument {
