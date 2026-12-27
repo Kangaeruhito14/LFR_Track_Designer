@@ -12,7 +12,7 @@ import { segEnd, segStart } from '../geometry/segment';
 import { type Vec, cross, lerp, sub } from '../geometry/vec';
 import { buildScene } from '../scene/build';
 import { type Contour, type ShapeNode, polyline } from '../scene/nodes';
-import { LINE_HEIGHT } from '../text';
+import { LINE_HEIGHT, lineWidth } from '../text';
 
 const n = (v: number): string => (Math.round(v * 1e4) / 1e4).toString();
 
@@ -126,9 +126,12 @@ export function exportDxf(doc: TrackDocument, options: DxfOptions = {}): string 
       node.text.split('\n').forEach((text, i) => {
         const a = (node.rotation * Math.PI) / 180;
         const down = i * node.sizeMm * LINE_HEIGHT;
-        const [x, y] = [node.x - Math.sin(a) * down, flip(node.y + Math.cos(a) * down)];
-        put(0, 'TEXT', 8, 'TEXT', 10, n(x), 20, n(y), 30, 0, 40, n(node.sizeMm * 0.72), 1, ascii(text), 50, n(-node.rotation),
-          72, node.align === 'start' ? 0 : node.align === 'middle' ? 1 : 2, 11, n(x), 21, n(y), 31, 0);
+        const [x, y] = [node.x - Math.sin(a) * down, node.y + Math.cos(a) * down];
+        // Some programs ignore the alignment and begin the text at the first point, so that one is the true beginning.
+        const back = lineWidth(text, node.sizeMm, node.bold) * (node.align === 'start' ? 0 : node.align === 'middle' ? 0.5 : 1);
+        put(0, 'TEXT', 8, 'TEXT', 10, n(x - Math.cos(a) * back), 20, n(flip(y - Math.sin(a) * back)), 30, 0, 40, n(node.sizeMm * 0.72),
+          1, ascii(text), 50, n(-node.rotation),
+          72, node.align === 'start' ? 0 : node.align === 'middle' ? 1 : 2, 11, n(x), 21, n(flip(y)), 31, 0);
       });
     }
   }
