@@ -2,9 +2,11 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
+import { offline } from './src/offline/build.mjs';
 
-// The public address, for canonical links and the sitemap. Without it both are left out.
-const site = process.env.SITE_URL;
+// The public address, for canonical links and the sitemap. Without it both are left out. Vercel tells it by itself.
+const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const site = process.env.SITE_URL ?? (vercel && `https://${vercel}`);
 
 export default defineConfig({
   site,
@@ -13,7 +15,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   // No page shows code, and the highlighter's inline styles would break the rules below.
   markdown: { syntaxHighlight: false },
-  integrations: [react(), ...(site ? [sitemap()] : [])],
+  integrations: [react(), ...(site ? [sitemap({ filter: (page) => !/\/(studio|tracks)\/$/.test(page) })] : []), offline()],
   security: {
     // Nothing may be loaded from, or sent to, any other address. Scripts and styles are allowed by hash.
     // `frame-ancestors` cannot be set in a page, so it is in public/_headers and vercel.json.
@@ -24,5 +26,9 @@ export default defineConfig({
       ],
     },
   },
-  vite: { worker: { format: 'es' } },
+  vite: {
+    worker: { format: 'es' },
+    // Small files stay files. Packed into the styles as data: addresses, the rules above would refuse them.
+    build: { assetsInlineLimit: 0 },
+  },
 });
