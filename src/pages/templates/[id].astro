@@ -1,0 +1,77 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { checkTrack } from '../../core/rules/report';
+import { countOf } from '../../core/units';
+import Page from '../../layouts/Page.astro';
+import TemplateCard from '../../site/TemplateCard.astro';
+import { allTemplates, templateFacts } from '../../site/facts';
+import { filesOf } from '../../site/files';
+import { TEMPLATES, findTemplate } from '../../templates';
+import '../../site/pages.css';
+
+export const getStaticPaths = (() => TEMPLATES.map(({ id }) => ({ params: { id } }))) satisfies GetStaticPaths;
+
+const template = findTemplate(Astro.params.id)!;
+const facts = templateFacts(template);
+const { doc, size, length, tightest, corners, junctions, runs } = facts;
+const files = await filesOf(template);
+const [svg, dxf] = files.slice(3);
+const { rules, profile } = checkTrack(doc);
+const count = (outcome: string) => rules.filter((r) => r.outcome === outcome).length;
+const [met, broken, manual] = [count('pass'), count('problem'), count('manual')];
+const lap = facts.lap;
+const others = allTemplates().filter((f) => f.template.id !== template.id).sort((a, b) => Number(b.template.level === template.level) - Number(a.template.level === template.level)).slice(0, 4);
+---
+
+<Page title={template.name} description={`${template.about} ${size}, ${length} long. Free PDF for A4, A3 and print shops, SVG and DXF, or open it in the studio.`}>
+  <div class="wrap template-page">
+    <p class="crumb"><a href="/templates/">All templates</a></p>
+    <div class="template-top">
+      <figure class="template-large">
+        <img src={`/pictures/${template.id}.svg`} alt={`Drawing of the track “${template.name}”`} width={doc.board.widthMm} height={doc.board.heightMm} />
+      </figure>
+      <div>
+        <h1>{template.name}</h1>
+        <p class="lead">{template.about}</p>
+        <p class="actions"><a class="button button-main" href={`/studio/?template=${template.id}`}>Open in the studio</a></p>
+        <dl class="facts facts-tall">
+          <div><dt>Board</dt><dd>{size}</dd></div>
+          <div><dt>{lap ? 'One lap' : 'Start to finish'}</dt><dd>{length}</dd></div>
+          <div><dt>Line</dt><dd>{doc.line.widthMm} mm wide</dd></div>
+          <div><dt>Tightest bend</dt><dd>{tightest}</dd></div>
+          <div><dt>Sharp corners</dt><dd>{corners || 'none'}</dd></div>
+          <div><dt>Junctions</dt><dd>{junctions || 'none'}</dd></div>
+          <div><dt>On the way</dt><dd>{template.features.join(', ')}</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="template-more">
+      <section>
+        <h2>Print it</h2>
+        <ul class="files">
+          {files.slice(0, 3).map((f) => <li><a href={`/files/${f.name}`} download>{f.label}</a><small>{f.detail}</small></li>)}
+        </ul>
+        <p class="quiet">Print at 100 %, never “fit to page”. On A4 and A3, the first page shows how the others fit together, and has a 100 mm bar to check the size. <a href="/guide/#print">How to put the pages together</a></p>
+        <p class="quiet">Drawings of the same track: <a href={`/files/${svg.name}`} download>SVG</a> for Illustrator, Inkscape and Figma, <a href={`/files/${dxf.name}`} download>DXF</a> for CAD and vinyl cutters.</p>
+      </section>
+      <section>
+        <h2>In the test drive</h2>
+        <ul class="files">
+          {runs.map((run) => <li><span>{run.robot.name}<small>up to {run.robot.topSpeed} m/s</small></span><b class={run.finished ? undefined : 'is-lost'}>{run.text}</b></li>)}
+        </ul>
+        <p class="quiet">Simulated with the robots of the studio at their usual pace. A real robot has its own ideas about grip and light.</p>
+      </section>
+      <section>
+        <h2>In the checks</h2>
+        <p>Compared with {profile.id === 'own' || doc.rules.custom ? <>limits of its own, set for this track</> : <>the rulebook <a href={`/rulebooks/#${profile.id}`}>{profile.name}</a></>}: {countOf(met, 'rule')} met, {broken === 0 ? 'none broken' : `${broken} broken`}{manual > 0 && `, and ${countOf(manual, 'rule')} that a person has to judge`}.</p>
+        <p class="quiet">Your event has the last word. Open the track and choose another rulebook to compare it with that.</p>
+      </section>
+    </div>
+
+    <section>
+      <h2>More templates</h2>
+      <div class="cards">{others.map((f) => <TemplateCard facts={f} details />)}</div>
+    </section>
+  </div>
+</Page>
