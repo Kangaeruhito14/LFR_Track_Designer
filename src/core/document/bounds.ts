@@ -2,12 +2,9 @@
 import * as B from '../geometry/bounds';
 import { resolvePath } from '../geometry/path';
 import { type Vec, addScaled, right, rotate, toRad } from '../geometry/vec';
+import { LINE_HEIGHT, textWidth } from '../text';
 import { pathsOf, poseOf, resolveAnchor } from './paths';
 import type { TrackDocument, TrackElement } from './types';
-
-/** A rough width for text. Exact metrics are only needed for the PDF, which has its own table. */
-export const textWidth = (text: string, sizeMm: number): number =>
-  Math.max(...text.split('\n').map((line) => [...line].length), 1) * sizeMm * 0.58;
 
 function box(centre: Vec, angleDeg: number, alongMm: number, acrossMm: number): B.Bounds {
   const a = toRad(angleDeg);
@@ -38,9 +35,8 @@ export function elementBounds(doc: TrackDocument, element: TrackElement): B.Boun
       return at ? B.expand(B.ofPoints([at.point]), Math.max(element.lengthMm / 2, at.path.widthMm)) : B.EMPTY;
     }
     case 'text': {
-      const w = textWidth(element.text, element.sizeMm);
-      const lines = element.text.split('\n').length;
-      const h = element.sizeMm * 1.25 * lines;
+      const w = Math.max(textWidth(element.text, element.sizeMm, element.bold), element.sizeMm * 0.3);
+      const h = element.sizeMm * LINE_HEIGHT * element.text.split('\n').length;
       const shift = element.align === 'start' ? w / 2 : element.align === 'end' ? -w / 2 : 0;
       const centre = rotate({ x: shift, y: h / 2 - element.sizeMm }, toRad(element.rotation));
       return box({ x: element.x + centre.x, y: element.y + centre.y }, element.rotation, w, h);
