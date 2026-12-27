@@ -33,13 +33,19 @@ export interface Measure {
 export interface Outcome {
   /** Null when the track has nothing this rule is about. */
   readonly measures: readonly Measure[] | null;
-  /** Summary shown when everything is fine. Derived from the measures when absent. */
+  /**
+   * What was measured, in words. It is shown for a problem too, so it has to be true either way.
+   * A problem with numbers shows their range instead.
+   */
   readonly summary?: string;
   /** Problems that are not a number beyond a limit. */
   readonly findings?: readonly Omit<Finding, 'id' | 'check' | 'severity' | 'clause'>[];
   /** One repair for everything this rule finds. */
   readonly fix?: Fix;
 }
+
+/** "None" or "3 on the track" */
+export const onTheTrack = (list: readonly unknown[]): string => (list.length === 0 ? 'None' : `${list.length} on the track`);
 
 export type LimitField = keyof Limit;
 
