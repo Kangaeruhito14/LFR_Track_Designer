@@ -336,10 +336,6 @@ const byKind = new Map(CATALOG.map((def) => [def.kind, def]));
 
 export const componentDef = (kind: string): ComponentDef | undefined => byKind.get(kind);
 
-export function initialParams(def: ComponentDef): Params {
-  return Object.fromEntries(def.params.map((p) => [p.key, p.initial]));
-}
-
 /** Fills in missing parameters and brings the rest into range, so a component can always be built. */
 export function cleanParams(def: ComponentDef, given: Params): Params {
   return Object.fromEntries(
