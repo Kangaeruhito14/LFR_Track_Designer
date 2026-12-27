@@ -19,6 +19,10 @@ const ALWAYS: ReadonlySet<string> = new Set(['mod+k', 'mod+s', 'mod+p', 'mod+e',
 
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
 
+/** What has a use of its own for a key: Enter and Space press buttons, the arrow keys move inside menus and tabs. */
+const PRESSED = 'button, a, summary, input, [role="menu"]';
+const MOVED_IN = 'input, [role="menu"], [role="menubar"], [role="tablist"]';
+
 /** Set by the canvas while something is being dragged. Escape calls it. */
 export const dragging: { cancel: (() => void) | null } = { cancel: null };
 
@@ -26,8 +30,8 @@ function onKeyDown(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.isComposing || get().phase !== 'ready' || document.querySelector('dialog[open]')) return;
   const key = keyOf(event);
   if (isTyping(event.target) && !ALWAYS.has(key)) return;
-  // Arrow keys and Enter belong to the button or list that has the focus.
-  const onControl = event.target instanceof HTMLElement && event.target.closest('button, a, [role="menu"], [role="slider"], [role="tablist"], summary, input') !== null;
+  const bare = key.replace('shift+', '');
+  const onControl = event.target instanceof HTMLElement && event.target.closest(bare in ARROWS ? MOVED_IN : PRESSED) !== null;
 
   if (key === 'escape' && dragging.cancel) {
     dragging.cancel();
@@ -45,12 +49,11 @@ function onKeyDown(event: KeyboardEvent): void {
     event.preventDefault();
     return;
   }
-  const bare = key.replace('shift+', '');
   if (bare in ARROWS && !onControl) {
     const [x, y] = ARROWS[bare];
     const by = event.shiftKey ? Math.max(get().settings.gridMm, 1) : 1;
-    nudge(x * by, y * by);
-    event.preventDefault();
+    // With nothing to move, the keys scroll the panel.
+    if (nudge(x * by, y * by)) event.preventDefault();
     return;
   }
   if (key === 'enter' && !onControl && get().tool === 'select' && get().selection.size === 1) {
