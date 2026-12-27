@@ -1,0 +1,13 @@
+---
+/** One template: its picture, its size and a way into the studio. */
+import type { TemplateFacts } from './facts';
+
+interface Props { facts: TemplateFacts }
+const { template, doc, size } = Astro.props.facts;
+---
+
+<a class="card" href={`/studio/?template=${template.id}`}>
+  <span class="card-picture"><img src={`/pictures/${template.id}.svg`} alt="" width={doc.board.widthMm} height={doc.board.heightMm} loading="lazy" decoding="async" /></span>
+  <b>{template.name}</b>
+  <small>{template.level}, {size}</small>
+</a>
