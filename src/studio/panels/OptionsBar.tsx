@@ -164,7 +164,7 @@ function Selected() {
   });
   return (
     <>
-      {line && <Button small icon="points" onClick={() => switchTool('points')}>Edit points</Button>}
+      {line && <Button small className="icon-on-phone" icon="points" onClick={() => switchTool('points')}>Edit points</Button>}
       {QUICK.map((q) => <Quick key={q.id} {...q} />)}
     </>
   );
