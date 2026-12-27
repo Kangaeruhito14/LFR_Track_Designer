@@ -1,7 +1,7 @@
 /** The tools, in one column on the left. On a phone they become a row at the bottom. */
+import { IconButton } from '@/ui/Button';
 import { set, useStudio } from '../state/store';
 import { TOOLS, TOOL_BAR, switchTool } from '../tools';
-import { IconButton } from '../ui/controls';
 
 export function ToolStrip() {
   const tool = useStudio((s) => s.tool);
