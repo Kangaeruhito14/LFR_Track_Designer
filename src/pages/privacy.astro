@@ -1,38 +1,47 @@
 ---
-import Icon from '../components/Icon.astro';
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { brand } from '../config/brand';
+import { SITE } from '../config/site';
+import Page from '../layouts/Page.astro';
+import PageHead from '../site/PageHead.astro';
+import '../site/pages.css';
 ---
 
-<BaseLayout title="Privacy Policy" description="TrackForge Privacy Policy">
-  <section class="py-16 lg:py-24">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="mb-8">
-        <p class="text-xs text-yellow-500 bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-3 py-2 mb-6">
-          <Icon name="warning" size={16} class="inline-block -mt-0.5 mr-1.5" /> This is a template document requiring professional legal review before enforcement.
-        </p>
-        <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">Privacy Policy</h1>
-        <p class="text-sm text-gray-500">Last updated: August 2026</p>
-      </div>
-      <div class="space-y-6 text-gray-600 dark:text-gray-400 leading-relaxed text-sm">
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">1. Information We Collect</h2>
-        <p>We collect information you provide directly: email, display name, and profile details. We collect usage data to improve the service. We do not sell your personal data.</p>
+<Page title="Privacy" description="TrackForge has no accounts, no cookies, no statistics and no server that receives your tracks. What is stored, where, and how to delete it.">
+  <PageHead title="Your tracks stay on your device" lead="TrackForge has no accounts, no cookies, no statistics and no advertising. There is no server that receives your drawings, so there is nothing we could lose, sell or read." />
+  <div class="wrap">
+    <div class="prose">
+      <h2>What is stored, and where</h2>
+      <p>Everything is in the storage of the browser you use, on the device you use:</p>
+      <ul>
+        <li>your tracks, with the pictures you put into them,</li>
+        <li>older versions of them, and deleted tracks for 30 days,</li>
+        <li>your settings, such as the unit of length and light or dark colours,</li>
+        <li>the pages of TrackForge themselves, so that it opens without the internet.</li>
+      </ul>
+      <p>Nobody else gets any of it, unless you send a file or a link yourself.</p>
 
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">2. How We Use Information</h2>
-        <p>To provide and improve the Service, communicate with you, process payments, and ensure security. Your private designs are never shared or accessed without authorization.</p>
+      <h2>What goes over the network</h2>
+      <p>Your browser downloads the pages, fonts and scripts of this website. The company that hosts it sees what every web host sees: your IP address, the time, the kind of browser, and which page or file was asked for. It does not see what you draw.</p>
+      <p>After that, nothing is sent. This is not only a promise. Every page tells your browser to refuse connections to any other address, and to refuse to send any form. You can check it: open the developer tools of your browser, look at the network list, and draw something.</p>
 
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">3. Data Storage</h2>
-        <p>Data is stored securely using Supabase (PostgreSQL) with row-level security policies. Files are stored in private encrypted storage buckets.</p>
+      <h2>When you share a link</h2>
+      <p>The whole track is packed into the link, behind the <code>#</code>. Browsers do not send that part to a server. But everyone who has the link can read the track in it, and so can the chat or mail service that carries it. A link cannot be taken back.</p>
 
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">4. Your Rights</h2>
-        <p>You may request data export, correction, or deletion at any time through account settings or by contacting us.</p>
+      <h2>What we cannot do for you</h2>
+      <ul>
+        <li>The storage of a browser is not encrypted. Whoever uses the same computer with the same user account can open your tracks. On a shared computer, download your track and delete it when you are done.</li>
+        <li>Browsers can clear their storage: when you delete browsing data, when the disk is full, or, in some browsers, when you have not visited a site for some time. Then the tracks are gone, and nobody can bring them back.</li>
+        <li>A private window forgets everything when it is closed.</li>
+      </ul>
+      <p>So keep a file of every track that matters. <a href="/tracks/">My tracks</a> can make a backup of all of them at once.</p>
 
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">5. Cookies</h2>
-        <p>We use essential cookies for authentication. Analytics cookies are only loaded with consent where legally required.</p>
+      <h2>Deleting everything</h2>
+      <p>On the page <a href="/tracks/">My tracks</a> there is a button that deletes all tracks, versions and settings from this browser for good. Deleting the data of this website in the settings of your browser does the same.</p>
 
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">6. Contact</h2>
-        <p>Privacy questions? <a href="/contact" class="text-primary hover:underline">Contact us</a>.</p>
-      </div>
+      <h2>The first version of TrackForge</h2>
+      <p>Until December 2026 this website had accounts and a database. This version has no connection to it. If a draft from that time is still in your browser, the studio keeps it as a track, and deletes the old data beside it.</p>
+
+      <h2>Questions</h2>
+      <p>The <a href={SITE.repository} rel="noreferrer">source code</a> is public, so all of this can be checked. Write to us through the <a href={SITE.issues} rel="noreferrer">list of issues</a>. That list is public, so please leave out anything private.</p>
     </div>
-  </section>
-</BaseLayout>
+  </div>
+</Page>
