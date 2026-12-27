@@ -2,8 +2,8 @@
 import { Component, type ReactNode } from 'react';
 import { writeDocument } from '@/core/document/parse';
 import { download, fileName } from '@/platform/files';
+import { Button } from '@/ui/Button';
 import { currentDoc } from '../state/store';
-import { Button } from './controls';
 
 function rescue(): void {
   const doc = currentDoc();
