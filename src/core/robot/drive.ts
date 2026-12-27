@@ -3,7 +3,8 @@
  *
  * The model is a two-wheeled robot with a straight bar of reflective sensors. It knows the track
  * (which way to go at junctions, and where to slow down), but it can only stay on course by seeing
- * the line. Its wheels speed up and brake at a limited rate, and it cannot turn tighter than its grip
+ * the line. Where the route turns off at a junction, it rolls on until its wheels stand on the junction
+ * and turns on the spot, as most real robots do. Its wheels speed up and brake at a limited rate, and it cannot turn tighter than its grip
  * allows. It shows where a design is hard. It does not predict the lap time of a real robot.
  *
  * Objects on the track are ignored, and so are height differences.
@@ -39,7 +40,7 @@ export interface DriveResult {
   readonly status: 'finished' | 'lost' | 'stuck' | 'no-route';
   readonly frames: readonly DriveFrame[];
   readonly seconds: number;
-  /** Where the robot lost the line. */
+  /** The last place on the line the robot reached before it lost it. */
   readonly lostAt?: Vec;
   readonly lostS?: number;
   /** Largest distance between the sensor bar and the line, mm, for every 50 mm of the course. */
@@ -148,6 +149,28 @@ class Course {
   }
 }
 
+/** Turns at least this sharp are made on the spot when they are at a junction, degrees. */
+const PIVOT_DEG = 60;
+
+interface Pivot {
+  readonly s: number;
+  readonly point: Vec;
+  readonly heading: Vec;
+}
+
+/** Places where the route turns off sharply at a junction, in the order of travel. */
+function pivotsOf(course: readonly CoursePoint[], route: Route): Pivot[] {
+  const pivots: Pivot[] = [];
+  for (let i = 1; i < course.length; i++) {
+    const [a, b] = [course[i - 1], course[i]];
+    if (Math.abs(turnBetween(a.heading, b.heading)) < toRad(PIVOT_DEG)) continue;
+    if (route.decisions.some((d) => Math.hypot(d.point.x - a.point.x, d.point.y - a.point.y) < 6)) {
+      pivots.push({ s: a.s, point: a.point, heading: course[Math.min(i + 1, course.length - 1)].heading });
+    }
+  }
+  return pivots;
+}
+
 /** The middle of the dark patch closest to where the line should be, or null when nothing is dark. */
 function findLine(dark: readonly number[], offsets: readonly number[], expected: number): number | null {
   let best: number | null = null;
@@ -202,6 +225,8 @@ export function drive(doc: TrackDocument, options: DriveOptions = {}): DriveResu
   let unseen = 0;
   let steer = 0;
   let still = 0;
+  const pivots = pivotsOf(course.points, route);
+  let next = 0;
   const frames: DriveFrame[] = [];
   const strain = new Array<number>(Math.ceil(course.length / STRAIN_STEP_MM) + 1).fill(0);
   const done = (status: DriveResult['status'], t: number, lostAt?: Vec): DriveResult =>
@@ -242,7 +267,16 @@ export function drive(doc: TrackDocument, options: DriveOptions = {}): DriveResu
     const line = findLine(dark, offsets, clamp(expected, -halfBar, halfBar));
 
     let wantV = Math.max(0.12, pace * course.slowest(s, s + 40)) * 1000;
-    if (line !== null) {
+    const pivot = next < pivots.length && s >= pivots[next].s - 1 ? pivots[next] : null;
+    if (pivot) {
+      unseen = 0;
+      const rest = turnBetween(ahead, pivot.heading);
+      const roll = dot(sub(pivot.point, pos), ahead);
+      if (Math.abs(rest) < toRad(6)) next++;
+      const onSpot = roll < 4 || Math.abs(rest) < toRad(PIVOT_DEG - 15);
+      wantV = onSpot ? 0 : 150;
+      steer = onSpot && v < 60 ? Math.sign(rest) * Infinity : 0;
+    } else if (line !== null) {
       unseen = 0;
       // Steer the axle on a circle through the place where the bar sees the line.
       steer = (2 * line) / (Math.max(robot.sensorAheadMm, 20) ** 2 + line * line);
@@ -273,14 +307,16 @@ export function drive(doc: TrackDocument, options: DriveOptions = {}): DriveResu
     pos = addScaled(pos, middle, v * DT);
     angle += w * DT;
 
-    const cell = Math.min(strain.length - 1, Math.floor(s / STRAIN_STEP_MM));
-    strain[cell] = Math.max(strain[cell], Math.min(off, 500));
+    if (!pivot) {
+      const cell = Math.min(strain.length - 1, Math.floor(s / STRAIN_STEP_MM));
+      strain[cell] = Math.max(strain[cell], Math.min(off, 500));
+    }
 
     if (s >= course.length - 1) return done('finished', t);
-    if (off > Math.max(200, halfBar * 3) || unseen > 900) return done('lost', t, bar);
-    if (still > 3) return done('stuck', t, bar);
+    if (off > Math.max(200, halfBar * 3) || unseen > 900) return done('lost', t, course.at(s).point);
+    if (still > 3) return done('stuck', t, course.at(s).point);
   }
-  return done('stuck', LONGEST_S, pos);
+  return done('stuck', LONGEST_S, course.at(s).point);
 }
 
 /** Position at any time, blended between two frames. */
