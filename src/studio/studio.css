@@ -1639,7 +1639,7 @@
   vector-effect: non-scaling-stroke;
 }
 
-.boards-dark rect {
+.board-choice .is-dark {
   fill: #0b0d10;
 }
 
