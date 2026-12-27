@@ -1,12 +1,13 @@
 /** Sharing without a server: the link itself contains the track. */
 import { useEffect, useState } from 'react';
 import { writeDocument } from '@/core/document/parse';
+import { countOf } from '@/core/units';
 import { copyText, fileName } from '@/platform/files';
 import { SAFE_LINK_LENGTH, canShare, shareLink } from '@/storage/share';
+import { Button } from '@/ui/Button';
+import { say } from '@/ui/messages';
 import { downloadTrack } from '../commands/files';
-import { countOf } from '../state/elements';
-import { currentDoc, say } from '../state/store';
-import { Button } from '../ui/controls';
+import { currentDoc } from '../state/store';
 import { Dialog, closeDialog } from '../ui/Dialog';
 
 type Link = { readonly url: string; readonly without: number } | 'making' | 'impossible';
