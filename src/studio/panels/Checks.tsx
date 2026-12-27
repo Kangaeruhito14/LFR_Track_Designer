@@ -165,7 +165,7 @@ function Report() {
   const make = async () => {
     setBusy(true);
     const doc = currentDoc();
-    await downloadPdf(doc, reportPages(doc, report, PAPERS[0], new Date().toLocaleDateString()), 'checks');
+    await downloadPdf(doc, reportPages(doc, report, PAPERS[0], new Date().toLocaleDateString(undefined, { dateStyle: 'long' })), 'checks');
     setBusy(false);
   };
   return <Button small icon="download" disabled={busy} onClick={() => void make()}>{busy ? 'Making the PDF…' : 'Report as PDF'}</Button>;
