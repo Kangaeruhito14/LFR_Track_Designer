@@ -20,7 +20,7 @@ const centred = (p: Vec, rotation: number, sizeMm: number): Vec => {
   return { x: p.x - Math.sin(a) * 0.36 * sizeMm, y: p.y + Math.cos(a) * 0.36 * sizeMm };
 };
 
-export const labelSize = (marker: MarkerElement): number => clamp(marker.acrossMm * 0.35, 16, 48);
+export const labelSize = (marker: MarkerElement): number => clamp(marker.acrossMm * 0.35, 24, 48);
 
 export function markerNodes(doc: TrackDocument, marker: MarkerElement): SceneNode[] {
   const pose = poseOf(doc, marker);
