@@ -1,14 +1,13 @@
 /** Small pictures of library items, drawn by the same code as the board, so they cannot be out of date. */
-import { addElements, elementById } from '@/core/document/edit';
-import { boundsOf } from '@/core/document/bounds';
-import { createDocument } from '@/core/document/create';
-import { anchorAt, findPath } from '@/core/document/paths';
-import type { TrackDocument } from '@/core/document/types';
-import * as B from '@/core/geometry/bounds';
-import { buildScene } from '@/core/scene/build';
-import type { Scene } from '@/core/scene/nodes';
-import { makeComponent, makeMarker, makeProp, makeSpan } from '../state/elements';
-import type { Item } from '../state/store';
+import { boundsOf } from '../document/bounds';
+import { createDocument } from '../document/create';
+import { addElements, elementById } from '../document/edit';
+import { type Item, makeComponent, makeMarker, makeProp, makeSpan } from '../document/make';
+import { anchorAt, findPath } from '../document/paths';
+import type { TrackDocument } from '../document/types';
+import * as B from '../geometry/bounds';
+import { buildScene } from '../scene/build';
+import type { Scene } from '../scene/nodes';
 
 export interface Preview {
   readonly scene: Scene;
