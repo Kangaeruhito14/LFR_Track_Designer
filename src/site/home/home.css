@@ -137,29 +137,6 @@
   height: clamp(480px, 68vh, 640px);
 }
 
-.shot {
-  overflow: hidden;
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
-  background: var(--panel);
-  box-shadow: 0 24px 60px rgb(11 18 32 / 0.16);
-}
-
-.shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.shot-dark,
-:root[data-theme='dark'] .shot-light {
-  display: none;
-}
-
-:root[data-theme='dark'] .shot-dark {
-  display: block;
-}
-
 .caption {
   margin-top: 14px;
   color: var(--muted);
