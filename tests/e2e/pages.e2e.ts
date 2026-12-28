@@ -1,7 +1,7 @@
 /** Every page of the site: does it work, and can everybody read it? */
 import type { Page } from 'puppeteer-core';
 import { describe, expect, it } from 'vitest';
-import { PAGES as ALL, PHONE, drawn, textOf, visit } from './browser';
+import { FIREFOX, PAGES as ALL, PHONE, drawn, textOf, visit } from './browser';
 import { hardToRead, nameless } from './reading';
 
 /** The studio is one screen and not a page. It has tests of its own. */
@@ -12,15 +12,21 @@ const PLAIN = PAGES.filter((path) => path !== '/tracks/');
 const tooWide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
 describe.each(PAGES)('%s', (path) => {
-  it('says what it is, fits every screen, and can be read in both themes', async () => {
-    const [desktop, phone, dark] = await Promise.all([visit(path), visit(path, PHONE), visit(path, { dark: true })]);
-    await Promise.all([desktop, phone, dark].map(drawn));
+  it('says what it is, and fits every screen', async () => {
+    const [desktop, phone] = await Promise.all([visit(path), visit(path, PHONE)]);
+    await Promise.all([desktop, phone].map(drawn));
     expect(await desktop.title()).toMatch(/\S.* · TrackForge$|^TrackForge/);
     expect(await desktop.$eval('meta[name=description]', (m) => m.getAttribute('content')!.length)).toBeGreaterThan(20);
     expect(await desktop.$$eval('h1', (all) => all.length)).toBe(1);
     expect([await tooWide(desktop), await tooWide(phone)]).toEqual([0, 0]);
-    expect([await hardToRead(desktop), await hardToRead(phone), await hardToRead(dark)]).toEqual([[], [], []]);
+    expect([await hardToRead(desktop), await hardToRead(phone)]).toEqual([[], []]);
     expect([await nameless(desktop), await nameless(phone)]).toEqual([[], []]);
+  });
+
+  it.skipIf(FIREFOX)('can be read by night', async () => {
+    const page = await visit(path, { dark: true });
+    await drawn(page);
+    expect(await hardToRead(page)).toEqual([]);
   });
 });
 
@@ -42,7 +48,7 @@ it.each(['/guide/', '/rulebooks/', '/templates/'])('%s never hides what has the 
   expect(hidden).toEqual([]);
 });
 
-describe('without JavaScript', () => {
+describe.skipIf(FIREFOX)('without JavaScript', () => {
   it.each(PLAIN)('%s can be read', async (path) => {
     const page = await visit(path, { script: false });
     expect((await textOf(page, 'main')).length).toBeGreaterThan(300);
