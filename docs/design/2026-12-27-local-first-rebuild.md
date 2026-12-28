@@ -1,7 +1,7 @@
 # Design: the account-free, local-first rebuild
 
 - **Date:** 27 December 2026
-- **Status:** accepted, being built on `rebuild/local-first`
+- **Status:** accepted and built
 - **Replaces:** the Supabase, Fabric and Stripe version of TrackForge
 - **Inputs:** `LFR_Track.md` (the 192-requirement specification), the external deep audit
   (`LFR-001` to `LFR-028`), and two real competition mats supplied as references
@@ -169,7 +169,7 @@ Both are labelled as models, not predictions.
 
 One planner turns a board and a paper size into pages, for preview and output alike. Tiled output has
 overlap, crop and registration marks, page labels, an assembly map and a 100 mm calibration ruler.
-Single-sheet output is true size for flex and vinyl printers. Files: `.trackforge.json` (native),
+Single-sheet output is true size for flex and vinyl printers. Files: `.trackforge` (native, JSON inside),
 SVG, PDF, PNG, DXF, CSV and a printable check report.
 
 The PDF writer is our own, about 300 lines. It replaces a dependency that pulled in an HTML
@@ -185,7 +185,7 @@ rasteriser and a sanitiser, and it gives us exact page boxes, clipping and pure 
 | A hostile project file, SVG or link | Everything imported is parsed as data into a new object that contains only known fields, with limits on size, count and range. Imported SVG is never inserted into the page. |
 | An image carrying metadata or something worse | Images are decoded and re-encoded in the browser, which drops metadata, and only PNG, JPEG and WebP are accepted. |
 | A decompression bomb in a share link | Inflation stops at a fixed size. |
-| Losing work | Autosave with a revision check, version snapshots, a warning when another tab edits the same track, and one-click backup of everything. |
+| Losing work | Autosave with a revision check, a last copy when a page is closed in the middle of a change, version snapshots, a question when two tabs changed the same track, and one-click backup of everything. |
 | Someone else using the same computer | "Delete everything" removes all tracks, versions and preferences. The privacy page says plainly that browser storage is not encrypted. |
 
 Supply chain: the runtime dependencies are Astro, React, Zustand and two self-hosted fonts.
@@ -193,8 +193,8 @@ Supply chain: the runtime dependencies are Astro, React, Zustand and two self-ho
 ## 13. The studio
 
 Menu bar on top, tools on the left, library and layers beside them, the board in the middle with
-rulers, properties and checks on the right, and a status bar with position, zoom, unit, rule profile
-and save state. Every action is defined once, in a command table that feeds the menus, the shortcuts,
+rulers, properties, checks and the test drive on the right, and a status bar with a hint, the length of
+the route, the grid and the zoom. Every action is defined once, in a command table that feeds the menus, the shortcuts,
 the command palette and the right-click menu, so none of them can drift apart.
 
 On a phone the board fills the screen and the panels become sheets.
@@ -203,8 +203,8 @@ On a phone the board fills the screen and the panels become sheets.
 
 The site is black line on a white mat, because that is what the subject looks like. Every track shown
 is generated from a real document by the same renderer as the studio, never drawn as decoration.
-Pages: home, templates, guide, rulebooks, privacy, changelog. Pages that existed only to sell a plan
-or manage an account are gone.
+Pages: home, templates (and one for each of them), guide, rulebooks, my tracks, privacy, terms, what is
+new. Pages that existed only to sell a plan or manage an account are gone.
 
 ## 15. Testing
 
