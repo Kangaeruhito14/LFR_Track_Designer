@@ -17,7 +17,7 @@ import { countOf, formatDistance, formatLength } from '@/core/units';
 import { Button } from '@/ui/Button';
 import { placeAlong } from '../commands/lines';
 import { runCommand } from '../commands/table';
-import { currentDoc, edit, set, useDoc, useStudio } from '../state/store';
+import { currentDoc, edit, set, useDoc, useStudio, useUnit } from '../state/store';
 import { startCalibration } from '../tools/calibrate';
 import { ColorField, NumberField, Segmented, Select, TextField, Toggle } from '../ui/controls';
 import { CommandButton, Section, change } from './parts';
@@ -285,7 +285,7 @@ function Picture({ element }: { element: ImageElement }) {
 }
 
 function Dimension({ element }: { element: DimensionElement }) {
-  const unit = useDoc().displayUnit;
+  const unit = useUnit();
   return (
     <Section title="Measurement">
       <p className="note"><b>{formatLength(dist(element.a, element.b), unit)}</b> from point to point. {formatLength(Math.abs(element.b.x - element.a.x), unit)} across, {formatLength(Math.abs(element.b.y - element.a.y), unit)} down.</p>
