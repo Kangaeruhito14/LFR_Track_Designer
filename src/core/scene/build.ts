@@ -21,6 +21,9 @@ export interface SceneOptions {
   readonly placementMarks?: boolean;
 }
 
+/** Whether anything stands on the track that leaves a placement mark on the print. */
+export const hasObjects = (doc: TrackDocument): boolean => doc.elements.some((e) => e.type === 'prop' && isVisible(doc, e));
+
 export function buildScene(doc: TrackDocument, options: SceneOptions = {}): Scene {
   const prints = new Map(doc.layers.map((l, i) => [l.id, { prints: l.prints, order: i }]));
   const shown = doc.elements
