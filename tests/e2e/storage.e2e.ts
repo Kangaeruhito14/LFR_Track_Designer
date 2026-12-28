@@ -2,10 +2,10 @@
 import type { Page } from 'puppeteer-core';
 import { describe, expect, it } from 'vitest';
 import type { TrackDocument } from '@/core/document/types';
-import { choose, click, download, fill, keys, pause, press, saved, says, site, textOf, visit } from './browser';
+import { choose, click, download, fill, keys, opened, pause, press, saved, says, site, textOf, visit } from './browser';
 
 const nudge = async (page: Page): Promise<void> => {
-  await page.waitForSelector('.board-edge');
+  await opened(page);
   await keys(page, 'Control+a');
   await keys(page, 'ArrowRight');
 };
@@ -29,14 +29,14 @@ const drawnTrack = async (): Promise<Page> => {
 describe('saving', () => {
   it('begins with the first change, and the track is there after a reload', async () => {
     const page = await visit('/studio/?template=desk-track');
-    await page.waitForSelector('.board-edge');
+    await opened(page);
     expect(await textOf(page, '.save-state')).toBe('Not saved yet');
     expect(await stored(page)).toEqual([]);
     await page.bringToFront();
     await nudge(page);
     const before = await saved(page);
     await page.reload();
-    await page.waitForSelector('.board-edge');
+    await opened(page);
     expect(await saved(page)).toEqual(before);
     expect(await page.title()).toMatch(/^Desk track/);
     expect(await stored(page)).toEqual(['Desk track']);
@@ -50,7 +50,7 @@ describe('saving', () => {
     await page.keyboard.press('ArrowRight');
     await page.goto(`${site.address}/terms/`);
     await page.goto(address);
-    await page.waitForSelector('.board-edge');
+    await opened(page);
     expect(placeOf(await saved(page)) - before).toBeCloseTo(1, 6);
     expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('last-change')))).toEqual([]);
   });
@@ -106,7 +106,7 @@ describe('the same track in two tabs', () => {
   const twice = async (): Promise<[Page, Page]> => {
     const first = await drawnTrack();
     const second = await visit(first.url().slice(site.address.length), { beside: first });
-    await second.waitForSelector('.board-edge');
+    await opened(second);
     return [first, second];
   };
 
@@ -119,15 +119,30 @@ describe('the same track in two tabs', () => {
     expect((await saved(first)).title).toBe('Final 2027');
   });
 
-  /** Both tabs change the track at the same moment. */
+  /** Both tabs change the track before either of them can save it. */
   const atOnce = async (first: Page, second: Page): Promise<{ lost: Page; kept: Page }> => {
     await second.bringToFront();
+    // As long as this goes on, nobody can write. So it does not matter how fast the two are.
+    await second.evaluate(() => new Promise<void>((held) => {
+      const opening = indexedDB.open('trackforge');
+      opening.onsuccess = () => {
+        const store = opening.result.transaction('documents', 'readwrite').objectStore('documents');
+        const hold = (): void => {
+          held();
+          if ('free' in window) opening.result.close();
+          else store.count().onsuccess = hold;
+        };
+        store.count().onsuccess = hold;
+      };
+    }));
     await second.keyboard.down('Control');
     await second.keyboard.press('a');
     await second.keyboard.up('Control');
     // Different changes, because two times the same one would be no conflict.
     await Promise.all([first.keyboard.press('ArrowRight'), second.keyboard.press('ArrowDown')]);
     const both = [first, second];
+    await Promise.all(both.map((p) => p.waitForFunction(() => /^Saving/.test(document.querySelector('.save-state')!.textContent!), { polling: 'mutation', timeout: 8000 })));
+    await second.evaluate(() => { Object.assign(window, { free: true }); });
     const lost = await Promise.any(both.map(async (p) => { await p.waitForSelector('.notice', { timeout: 8000 }); return p; }));
     return { lost, kept: both.find((p) => p !== lost)! };
   };
