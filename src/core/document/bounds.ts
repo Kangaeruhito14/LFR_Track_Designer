@@ -61,3 +61,5 @@ export function boundsOf(doc: TrackDocument, ids: ReadonlySet<string>): B.Bounds
     return B.isEmpty(own) ? b : B.union(b, own);
   }, B.EMPTY);
 }
+
+export const boundsOfAll = (doc: TrackDocument): B.Bounds => boundsOf(doc, new Set(doc.elements.map((e) => e.id)));
