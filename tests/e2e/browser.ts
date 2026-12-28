@@ -27,13 +27,16 @@ interface Seen { readonly page: Page; readonly problems: string[]; readonly fold
 const seen: Seen[] = [];
 const of = (page: Page): Seen => seen.find((s) => s.page === page)!;
 
+/** The first start on a fresh build machine is slow: Firefox took 13 to 19 seconds there, and once more than 30. */
+const START_MS = 90_000;
+
 beforeAll(async () => {
   site = await serve(ROOT);
   const path = process.env.BROWSER_PATH;
   // Without a sandbox only on build machines, where Chrome often may not create one.
-  browser = await puppeteer.launch(FIREFOX ? { browser: 'firefox', executablePath: path ?? '/usr/bin/firefox', timeout: 60_000 }
-    : { ...(path ? { executablePath: path } : { channel: 'chrome' as const }), args: ['--hide-scrollbars', ...(process.env.CI ? ['--no-sandbox'] : [])] });
-});
+  browser = await puppeteer.launch(FIREFOX ? { browser: 'firefox', executablePath: path ?? '/usr/bin/firefox', timeout: START_MS }
+    : { ...(path ? { executablePath: path } : { channel: 'chrome' as const }), timeout: START_MS, args: ['--hide-scrollbars', ...(process.env.CI ? ['--no-sandbox'] : [])] });
+}, START_MS + 10_000);
 
 afterAll(async () => {
   await browser?.close();
