@@ -53,7 +53,9 @@ export interface PrintOptions {
   readonly overlapMm: number;
   /** For 'sheet': extra board colour around the track, to be cut off. */
   readonly bleedMm: number;
-  /** Page names, cutting ticks and alignment crosses. */
+  /** For 'sheet': short lines outside the corners that show where to cut. The page grows by the room they need. */
+  readonly cuttingMarks: boolean;
+  /** For 'tiles' and 'strips': page names and alignment crosses. */
   readonly marks: boolean;
   /** For 'tiles' and 'strips': a first page that shows how the pages fit together. */
   readonly map: boolean;
@@ -64,7 +66,7 @@ export interface PrintOptions {
 
 export const DEFAULT_PRINT: PrintOptions = {
   layout: 'sheet', paperId: 'a4', orientation: 'auto', rollMm: 1524, marginMm: 8, overlapMm: 10, bleedMm: 0,
-  marks: true, map: true, skipBlank: true, placementMarks: true,
+  cuttingMarks: false, marks: true, map: true, skipBlank: true, placementMarks: true,
 };
 
 /** Smallest and largest value of each number. */
