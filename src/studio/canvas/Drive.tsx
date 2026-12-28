@@ -1,13 +1,14 @@
 /** The route the checks and the robot follow, how fast it can be driven, and the robot itself. */
 import { useMemo } from 'react';
 import { findPath } from '@/core/document/paths';
+import type { TrackDocument } from '@/core/document/types';
 import { pointAtS } from '@/core/geometry/path';
 import { angleOf, scale as times, toDeg } from '@/core/geometry/vec';
 import { frameAt } from '@/core/robot/drive';
 import { robotShape } from '@/core/robot/shape';
 import type { Choice } from '../analysis.worker';
 import { useAnalysis } from '../state/analysis';
-import { nextTurn } from '../state/route';
+import { TURN_NAME, namesOf, nextTurn } from '../state/route';
 import { useDrive } from '../state/drive';
 import { useStudio } from '../state/store';
 import { type View, toScreen } from './view';
@@ -25,17 +26,30 @@ const MOST_ARROWS = 400;
 
 const TURN_PATH = { left: 'M4 5V1a3 3 0 0 0-3-3h-4M-1-5l-3 3 3 3', right: 'M-4 5V1a3 3 0 0 1 3-3h4M1-5l3 3-3 3', straight: 'M0 5V-4M-3.5-1L0-4.5 3.5-1' } as const;
 
-function Junction({ choice, view }: { choice: Choice; view: View }) {
-  const p = toScreen(view, choice.point);
+/**
+ * Like a road sign, the mark stands before the junction, on the line the robot comes by, and its arrow
+ * points where the robot goes. So every time it comes to the same junction has a mark of its own.
+ */
+const SIGN_BEFORE_PX = 20;
+
+function Junction({ doc, choice, name, view }: { doc: TrackDocument; choice: Choice; name: string; view: View }) {
+  const line = findPath(doc, choice.arrive.pathId)?.path;
+  if (!line) return null;
+  const way = choice.arrive.forward ? 1 : -1;
+  const before = (mm: number) => pointAtS(line, choice.arrive.s - way * Math.min(mm, choice.legMm / 2));
+  const p = toScreen(view, before(SIGN_BEFORE_PX / view.scale).point);
+  const heading = toDeg(angleOf(times(before(1).tangent, way)));
   const open = choice.options.length > 1;
+  const taken = choice.taken ?? 'straight';
   return (
     <g
       className={`junction${choice.why === 'guess' ? ' is-guess' : ''}${open ? ' is-open' : ''}`} transform={`translate(${p.x} ${p.y})`}
       onPointerDown={open ? (e) => { e.stopPropagation(); nextTurn(choice); } : undefined}
     >
-      <title>{open ? 'Click to send the robot another way here' : 'The robot has only one way to go here'}</title>
+      <title>{`${name}: ${TURN_NAME[taken].toLowerCase()}. ${open ? 'Click to send the robot another way.' : 'There is no other way.'}`}</title>
+      <circle className="junction-reach" r={14} />
       <circle r={11} />
-      <path d={TURN_PATH[choice.taken ?? 'straight']} />
+      <path d={TURN_PATH[taken]} transform={`rotate(${heading + 90})`} />
     </g>
   );
 }
@@ -64,6 +78,8 @@ export function Route({ view }: { view: View }) {
     return list;
   }, [wanted, current?.doc, current?.result, step]);
   if (!wanted || !current) return null;
+  const { choices } = current.result.route;
+  const names = namesOf(choices);
   return (
     <g className="route">
       {arrows.map((a, i) => {
@@ -71,7 +87,7 @@ export function Route({ view }: { view: View }) {
         if (p.x < -20 || p.y < -20 || p.x > size.w + 20 || p.y > size.h + 20) return null;
         return <path key={i} className="route-arrow" d="M-4-5l5 5-5 5" transform={`translate(${p.x} ${p.y}) rotate(${a.angle})`} />;
       })}
-      {current.result.route.choices.map((c, i) => <Junction key={i} choice={c} view={view} />)}
+      {choices.map((c, i) => <Junction key={i} doc={current.doc} choice={c} name={[names[i].junction, names[i].again].filter(Boolean).join(', ')} view={view} />)}
     </g>
   );
 }
