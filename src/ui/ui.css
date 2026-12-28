@@ -25,6 +25,11 @@
     text-underline-offset: 2px;
   }
 
+  :where(.app) * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
   .icon,
   .mark {
     flex: none;
@@ -161,72 +166,35 @@
     gap: 6px;
   }
 
-  /* Names of buttons that only show an icon. */
-  [data-tip] {
-    position: relative;
-  }
-
-  [data-tip]::after {
-    content: attr(data-tip);
-    position: absolute;
-    z-index: 60;
-    top: calc(100% + 7px);
-    left: 50%;
-    translate: -50% 0;
+  /* The name of an icon, or a short explanation. tips.ts writes it and finds the place for it. */
+  .tip {
+    inset: 0 auto auto 0;
     width: max-content;
     max-width: 260px;
+    margin: 0;
     padding: 5px 8px;
+    border: 0;
     border-radius: 3px;
     background: var(--text);
     color: var(--panel);
     font: 500 12px/1.35 var(--sans);
-    white-space: pre-wrap;
-    text-align: left;
-    opacity: 0;
-    visibility: hidden;
+    overflow-wrap: anywhere;
+    /* A click goes to what is behind it. */
     pointer-events: none;
+    transition: opacity 80ms;
   }
 
-  [data-tip-side='above']::after {
-    top: auto;
-    bottom: calc(100% + 7px);
-  }
-
-  [data-tip-side='right']::after {
-    top: 50%;
-    left: calc(100% + 8px);
-    translate: 0 -50%;
-  }
-
-  [data-tip-side='left']::after {
-    top: 50%;
-    right: calc(100% + 8px);
-    left: auto;
-    translate: 0 -50%;
-  }
-
-  @media (hover: hover) {
-    [data-tip]:hover::after {
-      opacity: 1;
-      visibility: visible;
-      transition: opacity 80ms 450ms, visibility 0s 450ms;
+  @starting-style {
+    .tip:popover-open {
+      opacity: 0;
     }
   }
 
-  [data-tip]:focus-visible::after {
-    opacity: 1;
-    visibility: visible;
-  }
-
-  [aria-expanded='true'][data-tip]::after {
-    display: none;
-  }
-
-  /* Hidden names still make room to scroll into. */
-  @media (hover: none) {
-    [data-tip]:not(:focus-visible)::after {
-      display: none;
-    }
+  .tip > kbd:not(:empty) {
+    margin-left: 10px;
+    font: inherit;
+    color: inherit;
+    opacity: 0.7;
   }
 
   /* ── Fields ──────────────────────────────────────────────────────────────── */
@@ -510,20 +478,16 @@
     height: calc(100dvh - 48px);
   }
 
-  .dialog[open] {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
+  /* Only the part between heading and buttons scrolls. */
+  .dialog[open],
   .dialog-box {
     display: flex;
     flex-direction: column;
-    min-height: 0;
-    max-height: inherit;
   }
 
-  .dialog-full > .dialog-box {
-    height: 100%;
+  .dialog-box {
+    flex: 1;
+    min-height: 0;
   }
 
   .dialog-head {
