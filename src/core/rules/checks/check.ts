@@ -56,6 +56,8 @@ export interface Check {
   readonly uses: readonly LimitField[];
   /** What a problem is called. */
   readonly problem: string;
+  /** What a value below zero means, said after the number: a line can lie "12 mm beyond the edge". */
+  readonly below?: string;
   /** The largest minimum this check can measure. Above it, a person has to look. */
   readonly most?: number;
   /** How far a drawn value can be off, same unit. */
@@ -71,6 +73,12 @@ export function show(value: number, unit: Check['unit']): string {
   if (unit === 'deg') return formatAngle(value);
   if (unit === 'm²') return `${trimNumber(value, 2)} m²`;
   return trimNumber(value, 2);
+}
+
+/** A measured value in words. */
+export function say(value: number, check: Pick<Check, 'unit' | 'below'>): string {
+  const text = show(value, check.unit);
+  return check.below && text.startsWith('-') ? `${text.slice(1)} ${check.below}` : text;
 }
 
 /** The limit a value breaks, or null when it is fine. */
@@ -93,10 +101,10 @@ export function describeLimit(limit: Limit | undefined, unit: Check['unit']): st
 }
 
 /** "120 mm" or "80 mm to 240 mm". */
-export function rangeOf(measures: readonly Measure[], unit: Check['unit']): string {
+export function rangeOf(measures: readonly Measure[], check: Pick<Check, 'unit' | 'below'>): string {
   const values = measures.map((m) => m.value).filter(Number.isFinite);
   if (values.length === 0) return '';
-  const lo = show(Math.min(...values), unit);
-  const hi = show(Math.max(...values), unit);
+  const lo = say(Math.min(...values), check);
+  const hi = say(Math.max(...values), check);
   return lo === hi ? lo : `${lo} to ${hi}`;
 }
