@@ -22,6 +22,7 @@ export function keyGroups(): KeyGroup[] {
 /** What the mouse does, as [how, what]. */
 export const POINTER: readonly (readonly [string, string])[] = [
   ['Wheel', 'Move the view up and down. With Shift: sideways'], ['Ctrl + wheel, or pinch', 'Zoom at the pointer'], ['Space and drag, or middle button', 'Move the view with any tool'],
+  ['Shift and click', 'Select one more thing, or one less'], ['Drag from an empty place', 'Select with a frame'],
   ['Shift and drag', 'Move straight across or straight down'], ['Alt and drag', 'Leave a copy behind'], ['Ctrl while dragging', 'Switch snapping off'], ['Click again', 'Select what lies underneath'],
   ['Double-click a line', 'Edit its points'], ['Drag out of a ruler', 'Make a guide'], ['Arrow keys', 'Move by 1 mm. With Shift: by one grid step'],
 ];
