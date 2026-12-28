@@ -21,15 +21,27 @@ export function download(data: Blob | string | Uint8Array<ArrayBuffer>, name: st
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+let field: HTMLInputElement | null = null;
+
 /** Opens the system's file dialog. Empty when the person closes it. */
 export function pickFiles(accept: string, multiple = true): Promise<File[]> {
   return new Promise((resolve) => {
+    // Not every browser says when the dialog was closed without a choice, so the last field may still be there.
+    field?.remove();
     const input = document.createElement('input');
+    field = input;
     input.type = 'file';
     input.accept = accept;
     input.multiple = multiple;
-    input.addEventListener('change', () => resolve([...(input.files ?? [])]), { once: true });
-    input.addEventListener('cancel', () => resolve([]), { once: true });
+    input.hidden = true;
+    const answer = (files: File[]) => {
+      input.remove();
+      resolve(files);
+    };
+    input.addEventListener('change', () => answer([...(input.files ?? [])]), { once: true });
+    input.addEventListener('cancel', () => answer([]), { once: true });
+    // Browsers may clear away a field that is not in the page while its dialog is open, and the choice with it.
+    document.body.append(input);
     input.click();
   });
 }
