@@ -23,7 +23,7 @@ export function ContextMenu() {
     ? ['pasteHere', 'selectAll', '-', 'zoomFit', 'showGrid', 'showRulers', '-', 'board', 'showAll']
     : [
       'cut', 'copy', 'pasteHere', 'duplicate', 'delete', '-', ...(line.length > 0 ? [...line, '-' as const] : []), 'turnRight', 'flipX', 'flipY', '-', 'front', 'back',
-      ...(elements.length > 1 ? (['group'] as const) : []), ...(elements.some((e) => e.groupId) ? (['ungroup'] as const) : []), '-', 'lock', 'hide', 'zoomSelection',
+      ...(elements.length > 1 ? (['group'] as const) : []), ...(elements.some((e) => e.groupId) ? (['ungroup'] as const) : []), '-', 'lock', 'hide', 'zoomSelection', '-', 'keepPart',
     ];
   return <FloatingMenu x={menu.x + (box?.left ?? 0)} y={menu.y + (box?.top ?? 0)} entries={entries} label="Actions" onClose={close} />;
 }
