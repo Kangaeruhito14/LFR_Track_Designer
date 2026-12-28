@@ -10,7 +10,7 @@ export function Field({ label, hint, wide, children, htmlFor, onScrub }: {
 }) {
   return (
     <div className={`field${wide ? ' field-wide' : ''}`}>
-      <label htmlFor={htmlFor} title={hint} className={onScrub ? 'scrub' : undefined} onPointerDown={onScrub}>{label}</label>
+      <label htmlFor={htmlFor} data-tip={hint} className={onScrub ? 'scrub' : undefined} onPointerDown={onScrub}>{label}</label>
       {children}
     </div>
   );
