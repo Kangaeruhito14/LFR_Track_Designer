@@ -7,7 +7,7 @@ import { formatLength } from '@/core/units';
 import { Button } from '@/ui/Button';
 import { runCommand } from '../commands/table';
 import { type PointKind, placePoint, removePoints, setEdge, setEdgeBulge, setEdgeLength, setPointKind, setPointRadius } from '../commands/lines';
-import { useDoc, useStudio } from '../state/store';
+import { useStudio, useUnit } from '../state/store';
 import { type Shaped, bulgeRadius, shapeOf } from '../tools/points';
 import { NumberField, Segmented } from '../ui/controls';
 import { Section } from './parts';
@@ -23,7 +23,7 @@ function chosenEdge(shape: PathShape, picked: readonly number[]): number | null 
 }
 
 function Edge({ shape, edge }: { shape: PathShape; edge: number }) {
-  const unit = useDoc().displayUnit;
+  const unit = useUnit();
   const a = shape.nodes[edge];
   const b = shape.nodes[(edge + 1) % shape.nodes.length];
   const kind = edgeKind(shape, edge);
@@ -51,7 +51,7 @@ function Edge({ shape, edge }: { shape: PathShape; edge: number }) {
 
 export function PointFields({ element }: { element: Shaped }) {
   const nodes = useStudio((s) => s.nodes);
-  const unit = useDoc().displayUnit;
+  const unit = useUnit();
   const shape = shapeOf(element);
   const picked = [...nodes].map((id) => nodeIndex(shape, id)).filter((i) => i >= 0);
   if (picked.length === 0) {
