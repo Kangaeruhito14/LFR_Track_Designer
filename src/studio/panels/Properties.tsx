@@ -56,7 +56,7 @@ function Whole() {
         <NumberField label="Width" value={board.widthMm} min={50} max={50000} step={10} onChange={(v) => edit('Change board', (d) => ({ ...d, board: { ...d.board, widthMm: v } }), { merge: 'board width' })} />
         <NumberField label="Height" value={board.heightMm} min={50} max={50000} step={10} onChange={(v) => edit('Change board', (d) => ({ ...d, board: { ...d.board, heightMm: v } }), { merge: 'board height' })} />
         <Segmented
-          label="Style" value={isLight ? 'light' : isDark ? 'dark' : null} options={[{ value: 'light', label: 'Black on white' }, { value: 'dark', label: 'White on black' }]}
+          label="Style" none="Your own colours" value={isLight ? 'light' : isDark ? 'dark' : null} options={[{ value: 'light', label: 'Black on white' }, { value: 'dark', label: 'White on black' }]}
           onChange={(v) => (v === 'light' ? colours('#ffffff', '#000000') : colours('#000000', '#ffffff'))}
         />
         <ColorField label="Board colour" value={board.color} choices={BOARD_COLORS} onChange={(color) => edit('Change colour', (d) => ({ ...d, board: { ...d.board, color } }), { merge: 'board colour' })} />
@@ -113,7 +113,7 @@ function Name({ element }: { element: TrackElement }) {
   return (
     <TextField
       bare label="Name" value={element.name ?? ''} placeholder={nameOf({ ...element, name: undefined } as TrackElement)} maxLength={120}
-      onChange={(v) => change(element, 'Rename', (e) => { const { name: _, ...rest } = e; return (v.trim() ? { ...rest, name: v.trim() } : rest) as TrackElement; })}
+      onChange={(v) => change([element], 'Rename', (e) => { const { name: _, ...rest } = e; return (v.trim() ? { ...rest, name: v.trim() } : rest) as TrackElement; })}
     />
   );
 }
@@ -133,10 +133,10 @@ export function Properties() {
         <IconButton icon={element.locked ? 'lock' : 'unlock'} label={element.locked ? 'Unlock' : 'Lock'} pressed={element.locked ?? false} tip="left" onClick={() => runCommand('lock')} />
         <IconButton icon="trash" label="Delete" tip="left" onClick={() => runCommand('delete')} />
       </div>
-      {element.locked ? <p className="note">This is locked, so it cannot be changed.</p> : (
+      {element.locked ? <p className="note">This is locked. Unlock it to change its look or its place.</p> : (
         <>
           {inPoints && (element.type === 'path' || element.type === 'zone') && <PointFields element={element} />}
-          <ElementFields element={element} />
+          <ElementFields all={chosen} />
         </>
       )}
       <Common elements={chosen} />
