@@ -13,7 +13,7 @@ without an account, and nothing you draw leaves your computer.
 
 - **Draws tracks, not pictures.** Lines have a width and exact radii. Gaps, dashes, dark blocks, start and finish
   sit on the line and move with it. 25 ready-made parts, from zigzags to split diamonds, snap together at their ends,
-  and so do the parts you make yourself.
+  and so do the parts you make yourself. All things of one kind can be changed in one go.
 - **Checks them.** Eight rule profiles, seven of them written from published rulebooks and linked to them, say what
   does not fit, show where, and repair much of it. What a rulebook leaves open is shown as open.
 - **Drives them.** A simulated robot follows the drawn line with its sensors, and shows where it is slow and where it
