@@ -2,6 +2,8 @@
 import { ROBOT_FIELDS, ROBOT_PRESETS, type RobotProfile } from '@/core/robot/profile';
 import { type DriveResult, STRAIN_STEP_MM, sensorOffsets } from '@/core/robot/drive';
 import type { Turn } from '@/core/document/types';
+import { routeProblem } from '@/core/rules/drawing';
+import type { Finding } from '@/core/rules/types';
 import { formatDistance } from '@/core/units';
 import { Button, IconButton } from '@/ui/Button';
 import { Icon, type IconName } from '@/ui/Icon';
@@ -12,13 +14,17 @@ import { pause, play, runDrive, seek, useDrive } from '../state/drive';
 import { TURN_NAME, chooseTurn, namesOf } from '../state/route';
 import { currentDoc, edit, useDoc, useStudio, zoomTo } from '../state/store';
 import { NumberField, Segmented, Select } from '../ui/controls';
-import { Section } from './parts';
+import { Repair, Section } from './parts';
 
 const seconds = (s: number): string => `${s.toFixed(1)} s`;
 
 // ── What happened ─────────────────────────────────────────────────────────
 
-function outcome(run: DriveResult): { icon: IconName; tone: string; title: string; text: string } {
+/** A drive that took place. */
+type Run = DriveResult & { readonly status: Exclude<DriveResult['status'], 'no-route'> };
+const tookPlace = (result: DriveResult): result is Run => result.status !== 'no-route';
+
+function outcome(run: Run): { icon: IconName; tone: string; title: string; text: string } {
   const at = run.lostS === undefined ? '' : ` after ${formatDistance(run.lostS)}`;
   switch (run.status) {
     case 'finished':
@@ -27,16 +33,28 @@ function outcome(run: DriveResult): { icon: IconName; tone: string; title: strin
       return { icon: 'warning', tone: 'problems', title: `Lost the line${at}`, text: 'Drive slower, choose another robot, or make this part of the track easier.' };
     case 'stuck':
       return { icon: 'warning', tone: 'problems', title: `Got stuck${at}`, text: 'The robot did not come further for a while.' };
-    case 'no-route':
-      return { icon: 'info', tone: 'needs-review', title: 'There is no route to drive yet', text: 'Draw a closed lap, or put a start on a line.' };
   }
+}
+
+/** What the robot needs before it can set off, in the words of the checks and with the same repair. */
+function NoRoute({ why }: { why: Finding | undefined }) {
+  return (
+    <div className="verdict verdict-problems" role="status">
+      <Icon name="warning" />
+      <span>
+        {why?.title ?? 'There is no route to drive yet'}
+        <small>{why?.detail ?? 'The robot needs a line with a start on it, and a finish unless the line comes back to the start.'}</small>
+      </span>
+      {why?.fix && <Repair fixes={[why.fix]} />}
+    </div>
+  );
 }
 
 const WIDE = 260;
 const HIGH = 56;
 
 /** How far the sensors were from the middle of the line, along the course. Click to go there. */
-function Strain({ run, robot }: { run: DriveResult; robot: RobotProfile }) {
+function Strain({ run, robot }: { run: Run; robot: RobotProfile }) {
   const t = useDrive((s) => s.t);
   const reach = Math.max(...sensorOffsets(robot));
   const n = run.strain.length;
@@ -68,11 +86,10 @@ function Strain({ run, robot }: { run: DriveResult; robot: RobotProfile }) {
   );
 }
 
-function Player({ run }: { run: DriveResult }) {
+function Player({ run }: { run: Run }) {
   const { t, playing, rate } = useDrive();
   const robot = useDoc().robot;
   const { icon, tone, title, text } = outcome(run);
-  if (run.status === 'no-route') return <p className={`verdict verdict-${tone}`}><Icon name={icon} /><span>{title}<small>{text}</small></span></p>;
   return (
     <>
       <div className="player">
@@ -156,18 +173,22 @@ export function Drive() {
   const doc = useStudio((s) => s.history.present);
   const { drive, driving, result, of } = useAnalysis();
   const pace = useDrive((s) => s.pace);
-  const run = drive && drive.of === doc ? drive.result : null;
-  const empty = doc.elements.length === 0;
+  const last = drive && drive.of === doc ? drive.result : null;
+  const run = last && tookPlace(last) ? last : null;
+  // The checks know the reason without a drive. Their older answer stays until the newer one is there.
+  const why = result ? routeProblem(result.report.drawing) : undefined;
+  const noRoute = last ? !run : doc.elements.length === 0 || result?.route.status === 'no-lines' || why !== undefined;
   return (
     <div className="drive">
       <div className="drive-go">
-        <Button tone="go" icon="play" disabled={empty || driving === 'running'} onClick={() => void runDrive()}>{driving === 'running' ? 'Driving…' : run ? 'Drive again' : 'Start the test drive'}</Button>
+        <Button tone="go" icon="play" disabled={noRoute || driving === 'running'} onClick={() => void runDrive()}>{driving === 'running' ? 'Driving…' : run ? 'Drive again' : 'Start the test drive'}</Button>
         <NumberField label="How hard it is driven" kind="percent" value={Math.round(pace * 100)} min={20} max={100} step={5} onChange={(v) => useDrive.setState({ pace: v / 100 })} />
       </div>
       {driving === 'too-slow' && <p className="note note-warn">The drive took too long to work out. Try a shorter track or a faster robot.</p>}
       {driving === 'failed' && <p className="note note-warn">The drive stopped unexpectedly.</p>}
       {run && <Player run={run} />}
-      {!run && drive && driving === 'idle' && <p className="note">The track has changed since the last drive.</p>}
+      {noRoute && <NoRoute why={why} />}
+      {!last && !noRoute && drive && tookPlace(drive.result) && driving === 'idle' && <p className="note">The track has changed since the last drive.</p>}
       <Legend />
       {result && of === doc && <Junctions choices={result.route.choices} />}
       <Robot />
