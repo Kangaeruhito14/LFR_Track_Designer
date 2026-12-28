@@ -2,7 +2,7 @@
 import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { DEFAULT_PRINT } from '@/core/print/options';
 import { planPrint } from '@/core/print/plan';
-import { buildScene } from '@/core/scene/build';
+import { buildScene, hasObjects } from '@/core/scene/build';
 import { formatLength } from '@/core/units';
 import { MOST_PIXELS, pngSize } from '@/platform/png';
 import { Button } from '@/ui/Button';
@@ -15,7 +15,7 @@ import { Dialog, closeDialog } from '../ui/Dialog';
 type Format = 'pdf' | 'svg' | 'png' | 'dxf' | 'csv' | 'track';
 
 const FORMATS: readonly { readonly id: Format; readonly name: string; readonly for: string }[] = [
-  { id: 'pdf', name: 'PDF', for: 'For a print shop. One page, exactly as large as the board.' },
+  { id: 'pdf', name: 'PDF', for: 'For a print shop. One page at true size.' },
   { id: 'svg', name: 'SVG', for: 'For Illustrator, Inkscape and Figma. Opens at true size.' },
   { id: 'png', name: 'PNG', for: 'A picture for posters, chats and simulators.' },
   { id: 'dxf', name: 'DXF', for: 'For vinyl cutters, laser cutters and CAD.' },
@@ -27,7 +27,7 @@ export function Export() {
   const doc = useDoc();
   const [format, setFormat] = useState<Format>('pdf');
   const [bleedMm, setBleed] = useState(0);
-  const [marks, setMarks] = useState(false);
+  const [cuttingMarks, setCuttingMarks] = useState(false);
   const [transparent, setTransparent] = useState(false);
   const [placementMarks, setPlacementMarks] = useState(false);
   const [dpi, setDpi] = useState(150);
@@ -40,8 +40,10 @@ export function Export() {
 
   const scene = useMemo(() => buildScene(doc, { print: true }), [doc]);
   const px = pngSize(scene, dpi);
+  const objects = hasObjects(doc);
   const tooLarge = format === 'png' && px.width * px.height > MOST_PIXELS;
-  const size = `${formatLength(doc.board.widthMm, doc.displayUnit)} × ${formatLength(doc.board.heightMm, doc.displayUnit)}`;
+  const size = ({ widthMm, heightMm }: { widthMm: number; heightMm: number }) => `${formatLength(widthMm, doc.displayUnit)} × ${formatLength(heightMm, doc.displayUnit)}`;
+  const { pages: sheet } = planPrint(doc, scene, { ...DEFAULT_PRINT, layout: 'sheet', bleedMm, cuttingMarks });
 
   const make = async (): Promise<void> => {
     stop.current = false;
@@ -54,8 +56,8 @@ export function Export() {
     else {
       setShare(0);
       const printed = buildScene(doc, { print: true, placementMarks });
-      ok = format === 'png' ? await downloadPng(doc, { dpi, transparent }, job)
-        : await downloadPdf(doc, planPrint(doc, printed, { ...DEFAULT_PRINT, layout: 'sheet', bleedMm, marks, placementMarks }).pages, undefined, printed, job);
+      ok = format === 'png' ? await downloadPng(doc, printed, { dpi, transparent }, job)
+        : await downloadPdf(doc, sheet, undefined, printed, job);
       setShare(null);
     }
     if (ok) closeDialog();
@@ -64,20 +66,20 @@ export function Export() {
   const OPTIONS: Readonly<Record<Format, ReactNode>> = {
     pdf: (
       <>
-        <p className="note">Page size {size}. Ask the shop to print it at 100 %, without scaling.</p>
+        <p className="note">Page size {size(sheet[0])}. Ask the shop to print it at 100 %, without scaling.</p>
         <NumberField label="Bleed on every side" value={bleedMm} min={0} max={200} step={5} onChange={setBleed} />
-        <Toggle label="Cutting marks" hint="Show where the finished mat ends" checked={marks} onChange={setMarks} />
-        <Toggle label="Marks where objects go" hint="Thin grey corners for obstacles, bridges and ramps" checked={placementMarks} onChange={setPlacementMarks} />
+        <Toggle label="Cutting marks" hint="Outside the corners, so the page gets larger" checked={cuttingMarks} onChange={setCuttingMarks} />
+        {objects && <Toggle label="Marks where objects go" hint="Thin grey corners for obstacles, bridges and ramps" checked={placementMarks} onChange={setPlacementMarks} />}
       </>
     ),
     svg: (
       <>
         <p className="note">
-          Drawn at {size}. {filled ? 'Every colour is one filled shape, so the width stays right in every program. Text stays text.' : 'Lines stay lines, with their true width, and can still be changed.'}
+          Drawn at {size(doc.board)}. {filled ? 'Every colour is one filled shape, so the width stays right in every program. Text stays text.' : 'Lines stay lines, with their true width, and can still be changed.'}
         </p>
         <Toggle label="Lines as filled shapes" hint="For cutters, and for programs that lose the width of a line" checked={filled} onChange={setFilled} />
         <Toggle label="Leave the board colour out" checked={transparent} onChange={setTransparent} />
-        <Toggle label="Marks where objects go" checked={placementMarks} onChange={setPlacementMarks} />
+        {objects && <Toggle label="Marks where objects go" checked={placementMarks} onChange={setPlacementMarks} />}
       </>
     ),
     png: (
@@ -85,6 +87,7 @@ export function Export() {
         <Select label="Resolution" wide value={String(dpi)} options={[{ value: '25.4', label: '1 pixel per mm' }, { value: '72', label: '72 dpi' }, { value: '150', label: '150 dpi, for printing' }, { value: '300', label: '300 dpi, very fine' }]} onChange={(v) => setDpi(Number(v))} />
         <p className={tooLarge ? 'note note-warn' : 'note'}>{px.width.toLocaleString()} × {px.height.toLocaleString()} pixels{tooLarge ? '. That is too large for a picture. Choose a lower resolution, or PDF.' : ''}</p>
         <Toggle label="Transparent instead of the board colour" checked={transparent} onChange={setTransparent} />
+        {objects && <Toggle label="Marks where objects go" checked={placementMarks} onChange={setPlacementMarks} />}
       </>
     ),
     dxf: (
