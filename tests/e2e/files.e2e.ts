@@ -13,7 +13,7 @@ import { DEFAULT_PRINT } from '@/core/print/options';
 import { planPrint } from '@/core/print/plan';
 import { buildScene } from '@/core/scene/build';
 import { findTemplate } from '@/templates';
-import { FIREFOX, by, choose, chooseFile, click, download, emptyBoard, expectProblems, keys, opened, press, saved, says, site, visit } from './browser';
+import { FIREFOX, by, choose, chooseFile, click, download, emptyBoard, expectProblems, fill, keys, opened, press, saved, says, site, textOf, visit } from './browser';
 
 const valley = findTemplate('valley-run')!.build();
 /** A loop of 600 × 200 units, as drawing programs write it. */
@@ -30,6 +30,9 @@ const drawing = (doc: TrackDocument) => ({ board: doc.board, line: doc.line, ele
 /** The size of every page of a PDF, in millimetres. */
 const pageSizes = (pdf: Buffer): number[][] =>
   [...pdf.toString('latin1').matchAll(/\/Type \/Page\b.*?\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/gs)].map((m) => [m[1], m[2]].map((v) => Math.round((Number(v) * 25.4) / 72)));
+
+const CUTTING = '.toggle ::-p-text(Cutting marks)';
+const OBJECTS = '.toggle ::-p-text(Marks where objects go)';
 
 describe('exports', () => {
   it('every kind of file, at true size', async () => {
@@ -50,6 +53,73 @@ describe('exports', () => {
     expect(file.name).toBe('Valley run.trackforge');
     const parsed = parseDocument(JSON.parse(file.data.toString()));
     expect(parsed.ok && drawing(parsed.doc)).toEqual(drawing(valley));
+  });
+
+  it('for a print shop get cutting marks with and without a bleed, and both windows say the true size of the page', async () => {
+    const page = await open();
+    const pdf = async () => pageSizes((await download(page, () => press(page, 'Download PDF'))).data);
+    // The mat is 2400 × 2300 mm, and the marks need 12 mm on every side.
+    for (const [window, bleed, size] of [['Control+e', 'Bleed on every side', '.export-options .note'], ['Control+p', 'Bleed', '.print-sum']]) {
+      await keys(page, window);
+      await says(page, size, /2400 mm × 2300 mm/);
+      await click(page, CUTTING);
+      await says(page, size, /2424 mm × 2324 mm/);
+      expect(await pdf()).toEqual([[2424, 2324]]);
+      await keys(page, window);
+      await fill(page, bleed, '10');
+      // The print window remembers what was chosen, the export window begins anew.
+      if (window === 'Control+e') await click(page, CUTTING);
+      await says(page, size, /2444 mm × 2344 mm/);
+      expect(await pdf()).toEqual([[2444, 2344]]);
+    }
+  });
+
+  it('of the route need a start, and say so', async () => {
+    const page = await visit('/studio/');
+    const board = await emptyBoard(page);
+    const table = async () => {
+      await keys(page, 'Control+e');
+      await click(page, 'input[name=format][value=csv]');
+      await press(page, 'Download Route table');
+    };
+    await table();
+    await says(page, '.toast', /^The table needs a route\. Draw a line first/);
+    await press(page, 'Cancel');
+    await page.keyboard.press('p');
+    for (const x of [400, 2000]) await board.click(x, 600);
+    await page.keyboard.press('Enter');
+    await table();
+    await says(page, '.toast', /^The table needs a route\. There is no start yet\./);
+  });
+
+  it('ask about marks for objects only when there are objects', async () => {
+    for (const [template, objects] of [['valley-run', false], ['rescue-line', true]] as const) {
+      expect(findTemplate(template)!.build().elements.some((e) => e.type === 'prop')).toBe(objects);
+      const page = await open(`/studio/?template=${template}`);
+      const asked = async (where: string) => expect(await page.$(OBJECTS) !== null, `${template}, ${where}`).toBe(objects);
+      await keys(page, 'Control+p');
+      await page.waitForSelector(CUTTING);
+      await asked('printing');
+      await press(page, 'Cancel');
+      await keys(page, 'Control+e');
+      for (const format of ['pdf', 'svg', 'png']) {
+        await click(page, `input[name=format][value=${format}]`);
+        await asked(format);
+      }
+      if (!objects) continue;
+      // The same choice gives the same picture, so a difference can only come from the marks.
+      const picture = async (marks: boolean) => {
+        await click(page, 'input[name=format][value=png]');
+        await (await page.waitForSelector(by('combobox', 'Resolution')))!.select('25.4');
+        if (marks) await click(page, OBJECTS);
+        const { data } = await download(page, () => press(page, 'Download PNG'));
+        await keys(page, 'Control+e');
+        return data;
+      };
+      const plain = await picture(false);
+      expect((await picture(false)).equals(plain)).toBe(true);
+      expect((await picture(true)).equals(plain)).toBe(false);
+    }
   });
 
   it('of a very large picture show how far they are, and can be stopped, even on a slow computer', async () => {
@@ -78,6 +148,22 @@ describe('exports', () => {
     const sizes = pageSizes(pdf.data);
     expect(sizes).toHaveLength(plan.pages.length);
     for (const size of sizes) expect([...size].sort((a, b) => a - b)).toEqual([210, 297]);
+  });
+
+  it('speaks of the bar to measure only when there is a page with it', async () => {
+    const page = await visit('/studio/');
+    const board = await emptyBoard(page, 400, 250);
+    await page.keyboard.press('p');
+    for (const x of [100, 300]) await board.click(x, 125);
+    await page.keyboard.press('Enter');
+    await keys(page, 'Control+p');
+    await click(page, 'input[name=layout][value=tiles]');
+    await says(page, '.print-sum', /^\d+ pages of/);
+    await says(page, '.foot-note', /measure the 100 mm bar on the first page/);
+    await (await page.waitForSelector(by('combobox', 'Paper')))!.select('a2');
+    await says(page, '.print-sum', /^1 page of/);
+    await says(page, '.foot-note', /^Print at 100 %/);
+    expect(await textOf(page, '.foot-note')).not.toContain('bar');
   });
 });
 
