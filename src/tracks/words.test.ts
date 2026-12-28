@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bytes, timeLeft, when } from './words';
+import { amount, bytes, timeLeft, when } from './words';
 
 const now = new Date(2026, 11, 28, 0, 30);
 
@@ -20,6 +20,10 @@ describe('timeLeft', () => {
     expect(timeLeft(ago(29.5), now)).toBe('deleted for good in 1 day');
     expect(timeLeft(ago(31), now)).toBe('deleted for good today');
   });
+});
+
+describe('amount', () => {
+  it.each([[3, 0, '3 tracks'], [1, 1, '1 track and 1 part'], [0, 2, '2 parts'], [0, 0, '0 tracks']])('%d and %d are %s', (tracks, parts, text) => expect(amount({ tracks, parts })).toBe(text));
 });
 
 describe('bytes', () => {
