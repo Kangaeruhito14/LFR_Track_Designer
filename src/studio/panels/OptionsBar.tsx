@@ -8,12 +8,12 @@ import { Button, IconButton } from '@/ui/Button';
 import type { IconName } from '@/ui/Icon';
 import { type PointKind, removePoints, setPointKind } from '../commands/lines';
 import { type CommandId, runCommand, useCommand } from '../commands/table';
-import { changeSettings, useDoc, useStudio } from '../state/store';
+import { changeSettings, useStudio, useUnit } from '../state/store';
 import { TOOLS, switchTool } from '../tools';
 import { applyCalibration, useCalibration } from '../tools/calibrate';
 import { nextChoice, refreshConnection, useConnect } from '../tools/connect';
 import { addPoint, dropPoint, finishLine, setPenMode, usePen } from '../tools/pen';
-import { mirrorGhost, turnGhost } from '../tools/place';
+import { canMirror, mirrorGhost, turnGhost } from '../tools/place';
 import { NumberField, Segmented } from '../ui/controls';
 
 function Radius({ after }: { after?: () => void }) {
@@ -28,7 +28,7 @@ function Radius({ after }: { after?: () => void }) {
 
 /** Length and turn of the next piece, for drawings that are given in numbers. */
 function ExactPiece() {
-  const unit = useDoc().displayUnit;
+  const unit = useUnit();
   const [length, setLength] = useState('');
   const [turn, setTurn] = useState('');
   const [wrong, setWrong] = useState(false);
@@ -121,12 +121,11 @@ function Connect() {
 function Place() {
   const item = useStudio((s) => s.item);
   if (!item) return null;
-  const turns = item.type === 'component' || item.type === 'marker' || item.type === 'prop';
   return (
     <>
       <span className="option-hint"><b>{itemName(item)}</b> {item.type === 'span' ? 'goes on a line' : isTouch() ? 'goes where you touch the board' : 'follows the pointer'}</span>
-      {turns && <IconButton icon="rotate" label="Turn 90°" keys="R" onClick={() => turnGhost(90)} />}
-      {item.type === 'component' && <IconButton icon="flipY" label="Mirror" keys="F" onClick={mirrorGhost} />}
+      {item.type !== 'span' && <IconButton icon="rotate" label="Turn 90°" keys="R" onClick={() => turnGhost(90)} />}
+      {canMirror(item) && <IconButton icon="flipY" label="Mirror" keys="F" onClick={mirrorGhost} />}
       <Button small onClick={() => switchTool('select')}>Cancel</Button>
     </>
   );
@@ -134,7 +133,7 @@ function Place() {
 
 function Calibrate() {
   const { a, b } = useCalibration();
-  const unit = useDoc().displayUnit;
+  const unit = useUnit();
   if (!a || !b || dist(a, b) < 1) {
     return <><span className="option-hint">Drag along something in the photo whose real length you know</span><Button small onClick={() => switchTool('select')}>Cancel</Button></>;
   }
