@@ -32,11 +32,14 @@ export interface DrawnMarker {
   readonly acrossMm: number;
 }
 
+/** What one unit of a drawing without a size can stand for, in millimetres. */
+export const UNIT_MM = { px: 25.4 / 96, pt: 25.4 / 72, mm: 1 } as const;
+
 export interface Drawing {
   readonly widthMm: number;
   readonly heightMm: number;
-  /** False when the file does not say how large it is, and a size was assumed. */
-  readonly sized: boolean;
+  /** What one unit was taken for, because the file does not say how large it is. Null when it does. */
+  readonly unitMm: number | null;
   readonly shapes: readonly DrawnShape[];
   readonly markers: readonly DrawnMarker[];
   /** What was left out or guessed, in words. */
