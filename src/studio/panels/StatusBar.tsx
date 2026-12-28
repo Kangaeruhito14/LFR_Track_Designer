@@ -1,6 +1,7 @@
 /** The line at the bottom: where the pointer is, what snaps, how far in the view is, and how long the track is. */
 import { formatDistance, formatLength, toUnit, trimNumber } from '@/core/units';
 import { IconButton } from '@/ui/Button';
+import { explain } from '@/ui/tips';
 import { runCommand, useCommand } from '../commands/table';
 import { useAnalysis } from '../state/analysis';
 import { changeSettings, useStudio, useUnit, zoomBy } from '../state/store';
@@ -30,7 +31,7 @@ export function StatusBar() {
       <span className="status-hint status-wide">{TOOLS[tool].hint}</span>
       <span className="status-gap" />
       {facts && facts.inkMm > 0 && (
-        <span className="status-facts" title={facts.routeMm ? 'From start to finish, or once round' : 'All lines together'}>
+        <span className="status-facts" {...explain(facts.routeMm ? 'From start to finish, or once round' : 'All lines together', 'above')}>
           {facts.routeMm ? (facts.lap ? 'Lap ' : 'Route ') : 'Line '}<b>{formatDistance(facts.routeMm ?? facts.inkMm)}</b>
         </span>
       )}
@@ -39,12 +40,12 @@ export function StatusBar() {
         <NumberField bare label="Grid size" value={gridMm} min={0.5} max={1000} step={unit === 'in' ? 25.4 / 4 : 5} onChange={(v) => changeSettings({ gridMm: v })} />
       </span>
       <span className="status-group">
-        <button type="button" className="status-toggle" aria-pressed={grid.checked} data-tip="Snap to the grid. Hold Ctrl to switch snapping off" data-tip-side="above" onClick={() => runCommand('snapToGrid')}>Grid snap</button>
-        <button type="button" className="status-toggle" aria-pressed={things.checked} data-tip="Snap to line ends, points and guides" data-tip-side="above" onClick={() => runCommand('snapToThings')}>Smart snap</button>
+        <button type="button" className="status-toggle" aria-pressed={grid.checked} {...explain('Snap to the grid. Hold Ctrl to switch snapping off', 'above')} onClick={() => runCommand('snapToGrid')}>Grid snap</button>
+        <button type="button" className="status-toggle" aria-pressed={things.checked} {...explain('Snap to line ends, points and guides', 'above')} onClick={() => runCommand('snapToThings')}>Smart snap</button>
       </span>
       <span className="status-group">
         <IconButton icon="minus" size={16} label="Zoom out" keys="−" tip="above" onClick={() => zoomBy(0.8)} />
-        <button type="button" className="status-zoom" data-tip={`Show the whole board. 1 px is ${formatLength(1 / scale, 'mm')}`} data-tip-side="above" onClick={() => runCommand('zoomFit')}>{Math.round((scale / TRUE_SIZE) * 100)}%</button>
+        <button type="button" className="status-zoom" {...explain(`Show the whole board. 1 px is ${formatLength(1 / scale, 'mm')}`, 'above')} onClick={() => runCommand('zoomFit')}>{Math.round((scale / TRUE_SIZE) * 100)}%</button>
         <IconButton icon="plus" size={16} label="Zoom in" keys="+" tip="above" onClick={() => zoomBy(1.25)} />
       </span>
     </footer>
