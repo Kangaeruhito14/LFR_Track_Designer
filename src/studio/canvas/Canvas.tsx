@@ -279,7 +279,7 @@ export function Canvas() {
         const file = e.dataTransfer.files[0];
         if (!file) return;
         e.preventDefault();
-        void takeFile(file, atOf(e).p);
+        void takeFile(file, true, atOf(e).p);
       }}
     >
       <svg className="canvas-svg" width={size.w} height={size.h} aria-hidden="true">
