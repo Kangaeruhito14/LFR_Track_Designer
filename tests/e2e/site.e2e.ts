@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from 'puppeteer-core';
 import { describe, expect, it } from 'vitest';
-import { FIREFOX, PAGES, ROOT, expectProblems, follow, pause, site, textOf, visit } from './browser';
+import { FIREFOX, PAGES, ROOT, expectProblems, follow, opened, pause, site, textOf, visit } from './browser';
 import { serve } from './serve';
 
 const STUDIO = '/studio/?template=valley-run';
@@ -61,7 +61,7 @@ describe('the home page', () => {
     const page = await visit('/');
     await page.waitForSelector('.home-line .robot');
     await follow(page, 'a[href*="#track="]');
-    await page.waitForSelector('.board-edge');
+    await opened(page);
     await page.waitForFunction(() => /\d/.test(document.querySelector('.status-facts')?.textContent ?? ''));
     expect(await textOf(page, '.status-facts')).toMatch(/^(Route|Lap) \d/);
   });
@@ -70,7 +70,7 @@ describe('the home page', () => {
 it('nothing can leave a page, and nothing foreign can run on it', async () => {
   const elsewhere = await serve(ROOT);
   const page = await visit(STUDIO);
-  await page.waitForSelector('.board-edge');
+  await opened(page);
   const stopped = await page.evaluate(async (other) => {
     const rules = new Set<string>();
     addEventListener('securitypolicyviolation', (e) => rules.add(e.effectiveDirective));
