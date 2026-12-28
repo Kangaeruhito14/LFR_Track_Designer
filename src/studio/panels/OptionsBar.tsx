@@ -6,6 +6,7 @@ import { dist } from '@/core/geometry/vec';
 import { isTouch } from '@/platform/screen';
 import { Button, IconButton } from '@/ui/Button';
 import type { IconName } from '@/ui/Icon';
+import { explain } from '@/ui/tips';
 import { type PointKind, removePoints, setPointKind } from '../commands/lines';
 import { type CommandId, runCommand, useCommand } from '../commands/table';
 import { changeSettings, useStudio, useUnit } from '../state/store';
@@ -62,7 +63,7 @@ function ExactPiece() {
     <span className="option exact">
       <input {...shared} data-field="pen-length" aria-label={`Length of the next piece in ${unit}`} placeholder={`Length, ${unit}`} aria-invalid={wrong || undefined} value={length} onChange={(e) => { setLength(e.target.value); setWrong(false); }} />
       <input
-        {...shared} aria-label="Turn to the right in degrees" data-tip="Turn from the current direction. Right is positive, empty follows the pointer" placeholder="Turn, °" aria-invalid={wrong || undefined} value={turn}
+        {...shared} aria-label="Turn to the right in degrees" {...explain('Turn from the current direction. Right is positive, empty follows the pointer')} placeholder="Turn, °" aria-invalid={wrong || undefined} value={turn}
         onChange={(e) => { setTurn(e.target.value); setWrong(false); }}
       />
       <Button small onClick={add} disabled={length.trim() === ''}>Add</Button>
@@ -113,7 +114,7 @@ function Connect() {
     <>
       <span className="option-hint">{picked ? 'Now pick the other end' : 'Pick an open end'}</span>
       <Radius after={refreshConnection} />
-      {picked && <Button small onClick={nextChoice} data-tip="Tab">Another way round</Button>}
+      {picked && <Button small onClick={nextChoice} {...explain('Or press Tab')}>Another way round</Button>}
     </>
   );
 }
