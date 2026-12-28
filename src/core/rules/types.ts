@@ -2,7 +2,7 @@
  * Rulebooks as data.
  *
  * A profile lists what one published rulebook asks for. The code that measures a track lives in
- * `checks.ts`. Keeping the two apart means a new competition is a new data file, and a rule that a
+ * `checks/`. Keeping the two apart means a new competition is a new data file, and a rule that a
  * rulebook leaves open stays visibly open instead of being filled with a guess.
  */
 import type { RouteTurn } from '../document/types';
@@ -20,7 +20,7 @@ export interface Limit {
 }
 
 export interface RuleItem {
-  /** A key of CHECKS in `checks.ts`. For a manual item, any unique word. */
+  /** A key of CHECKS in `checks/index.ts`. For a manual item, any unique word. */
   readonly check: string;
   /**
    * 'limit' is measured. 'unspecified' means the rulebook says nothing about it.
