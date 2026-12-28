@@ -2,7 +2,7 @@
 import type { Page } from 'puppeteer-core';
 import { expect, it } from 'vitest';
 import type { ComponentElement } from '@/core/document/types';
-import { drawn, emptyBoard, keys, saved, says, visit } from './browser';
+import { drawn, emptyBoard, keys, opened, saved, says, visit } from './browser';
 
 /** Presses Tab until the focus is on something that fits, as somebody without a mouse has to. */
 async function tabTo(page: Page, selector: string, text = '', key: 'Tab' | 'ArrowDown' = 'Tab'): Promise<void> {
@@ -20,7 +20,7 @@ it('starts a track, puts a part on the board, and moves it', async () => {
   await page.waitForSelector('.board-choice');
   await tabTo(page, '.board-choice');
   await page.keyboard.press('Enter');
-  await page.waitForSelector('.board-edge');
+  await opened(page);
   await tabTo(page, '.tile', 'U-turn');
   await page.keyboard.press('Enter');
   const part = await onlyPart(page);
@@ -33,7 +33,7 @@ it('starts a track, puts a part on the board, and moves it', async () => {
 
 it('menus open, change and close with the arrow keys and Escape', async () => {
   const page = await visit('/studio/?template=desk-track');
-  await page.waitForSelector('.board-edge');
+  await opened(page);
   await tabTo(page, '[data-menu]', 'File');
   await page.keyboard.press('ArrowDown');
   await page.waitForSelector('[role=menu]');
@@ -60,7 +60,7 @@ it('menus open, change and close with the arrow keys and Escape', async () => {
 
 it('the arrow keys go from one tab of a panel to the next', async () => {
   const page = await visit('/studio/?template=desk-track');
-  await page.waitForSelector('.board-edge');
+  await opened(page);
   await tabTo(page, '[role=tab]', 'Properties');
   await page.keyboard.press('ArrowRight');
   await drawn(page);
@@ -83,7 +83,7 @@ it('the search finds commands and parts', async () => {
 
 it('a window keeps the focus while it is open, and gives it back', async () => {
   const page = await visit('/studio/?template=desk-track');
-  await page.waitForSelector('.board-edge');
+  await opened(page);
   await tabTo(page, '.top .btn', 'Share');
   await page.keyboard.press('Enter');
   await page.waitForSelector('dialog[open] .share-link');
