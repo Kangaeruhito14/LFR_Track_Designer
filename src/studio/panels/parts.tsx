@@ -1,14 +1,23 @@
 /** Pieces that several panels are made of. */
 import type { ReactNode } from 'react';
-import { changeElement } from '@/core/document/edit';
+import { changeElements } from '@/core/document/edit';
 import type { TrackElement } from '@/core/document/types';
 import { Button } from '@/ui/Button';
 import { runCommand, useCommand, type CommandId } from '../commands/table';
 import { edit } from '../state/store';
 
-/** Changes one element as one step. Repeated changes of the same field are undone together. */
-export function change<T extends TrackElement>(e: T, label: string, next: Partial<T> | ((e: T) => TrackElement), merge?: string): void {
-  edit(label, (doc) => changeElement(doc, e.id, (x) => (typeof next === 'function' ? next(x as T) : ({ ...x, ...next } as TrackElement))), merge ? { merge: `${e.id} ${merge}` } : {});
+/** Changes one element, or several in the same way, as one step. Repeated changes of the same field are undone together. */
+export function change<T extends TrackElement>(all: readonly T[], label: string, next: Partial<T> | ((e: T) => TrackElement), merge?: string): void {
+  const ids = new Set(all.map((e) => e.id));
+  const by = (e: TrackElement) => (typeof next === 'function' ? next(e as T) : ({ ...e, ...next } as TrackElement));
+  edit(label, (doc) => changeElements(doc, ids, by), merge ? { merge: `${[...ids].join(' ')} ${merge}` } : {});
+}
+
+/** What all of them have, or null when they differ. */
+export function same<T, V extends string | number | boolean>(all: readonly T[], read: (one: T) => V): V | null {
+  const first = read(all[0]);
+  const equal = (v: V) => v === first || (typeof v === 'number' && Math.abs(v - Number(first)) < 1e-6);
+  return all.every((one) => equal(read(one))) ? first : null;
 }
 
 export function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
