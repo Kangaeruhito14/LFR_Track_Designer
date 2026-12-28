@@ -6,14 +6,13 @@ import { INK, block, rule } from './marks';
 import type { PrintOptions } from './options';
 import type { Page } from './page';
 
-/** Room for cutting ticks outside the bleed. */
-const TICK_ROOM = 12;
+/** Room for cutting marks outside the bleed. */
+const MARK_ROOM = 12;
 
 export function sheetPage(doc: TrackDocument, options: PrintOptions): Page {
   const { widthMm: W, heightMm: H, color } = doc.board;
   const b = options.bleedMm;
-  const ticks = options.marks && b > 0;
-  const edge = b + (ticks ? TICK_ROOM : 0);
+  const edge = b + (options.cuttingMarks ? MARK_ROOM : 0);
   const marks: SceneNode[] = [];
   if (b > 0 && color !== '#ffffff') {
     // The board colour runs past the edge, so a slightly crooked cut leaves no white rim.
@@ -23,7 +22,7 @@ export function sheetPage(doc: TrackDocument, options: PrintOptions): Page {
       block(o, edge, b, H, color), block(edge + W, edge, b, H, color),
     );
   }
-  if (ticks) {
+  if (options.cuttingMarks) {
     for (const x of [edge, edge + W]) {
       for (const y of [edge, edge + H]) {
         const [sx, sy] = [x === edge ? -1 : 1, y === edge ? -1 : 1];
