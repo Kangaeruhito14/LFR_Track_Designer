@@ -4,6 +4,7 @@ import { board, component, line, withElements } from '../../tests/support/build'
 import type { TrackDocument } from '@/core/document/types';
 import { isBackup, makeBackup, restoreBackup } from './backup';
 import { closeDatabase, deleteDatabase, transaction, done } from './db';
+import { bringLastChanges, dropLastChange, keepLastChange } from './last-change';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from './settings';
 import { hasSharedTrack, readSharedTrack, shareLink } from './share';
 import { deleteEverything, deleteForGood, duplicateTrack, emptyOldBin, listTracks, loadTrack, moveToBin, saveTrack, takeFromBin } from './tracks';
@@ -45,6 +46,14 @@ describe('saving tracks', () => {
     expect((await loadTrack(doc.id))!.doc.title).toBe('Tab A');
   });
 
+  it('is no conflict when both tabs have the same', async () => {
+    const doc = track('One');
+    await saveTrack(doc, null, '');
+    await saveTrack({ ...doc, title: 'Same' }, 1, '');
+    const { title: _, ...rest } = doc;
+    expect(await saveTrack({ title: 'Same', ...rest, updatedAt: '2030-01-01T00:00:00.000Z' }, 1, '')).toEqual({ ok: true, revision: 2 });
+  });
+
   it('stores all of a change or none of it', async () => {
     const doc = track('One');
     await expect(transaction(['tracks', 'documents'], 'readwrite', async (s) => {
@@ -61,6 +70,76 @@ describe('saving tracks', () => {
     const loaded = (await loadTrack(doc.id))!;
     expect(loaded.doc).toEqual(doc);
     expect(loaded.warnings).toHaveLength(1);
+  });
+});
+
+describe('the last change before a page closes', () => {
+  const picture = () => '<svg/>';
+
+  /** As if the page had been closed, and another one had been opened. */
+  const nextPage = (name: string) => {
+    const [own] = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!).filter((k) => !k.startsWith('trackforge-last-change-old'));
+    localStorage.setItem(`trackforge-last-change-old-${name}`, localStorage.getItem(own)!);
+    localStorage.removeItem(own);
+  };
+
+  it('is in the track at the next visit, also when it was never stored before', async () => {
+    const [stored, fresh] = [track('Stored'), track('Never stored')];
+    await saveTrack(stored, null, '');
+    expect(keepLastChange({ ...stored, title: 'Changed' }, 1)).toBe(true);
+    nextPage('a');
+    expect(keepLastChange(fresh, null)).toBe(true);
+    expect(await bringLastChanges(picture)).toEqual([]);
+    expect((await listTracks()).map((t) => [t.title, t.revision, t.picture]).sort()).toEqual([['Changed', 2, '<svg/>'], ['Never stored', 1, '<svg/>']]);
+    expect(localStorage).toHaveLength(0);
+  });
+
+  it('is not needed any more once it was saved', async () => {
+    keepLastChange(track('One'), null);
+    nextPage('a');
+    keepLastChange(track('Two'), null);
+    dropLastChange();
+    await bringLastChanges(picture);
+    expect((await listTracks()).map((t) => t.title)).toEqual(['One']);
+  });
+
+  it('is kept twice when the same track was open in two tabs', async () => {
+    const doc = track('One');
+    await saveTrack(doc, null, '');
+    keepLastChange({ ...doc, title: 'Left' }, 1);
+    nextPage('a');
+    keepLastChange({ ...doc, title: 'Right' }, 1);
+    expect(await bringLastChanges(picture)).toHaveLength(1);
+    expect((await listTracks()).map((t) => t.title).sort()).toEqual(['Left', 'Right (copy)']);
+  });
+
+  it('is not doubled when the page managed to save it after all', async () => {
+    const doc = track('One');
+    await saveTrack(doc, null, '');
+    keepLastChange({ ...doc, title: 'Two' }, 1);
+    await saveTrack({ ...doc, title: 'Two', updatedAt: '2030-01-01T00:00:00.000Z' }, 1, '');
+    expect(await bringLastChanges(picture)).toEqual([]);
+    expect((await listTracks()).map((t) => t.title)).toEqual(['Two']);
+  });
+
+  it('never writes over what another tab has saved since', async () => {
+    const doc = track('One');
+    await saveTrack(doc, null, '');
+    keepLastChange({ ...doc, title: 'Mine' }, 1);
+    await saveTrack({ ...doc, title: 'Theirs' }, 1, '');
+    expect(await bringLastChanges(picture)).toEqual([expect.stringContaining('“Mine (copy)”')]);
+    expect((await listTracks()).map((t) => t.title).sort()).toEqual(['Mine (copy)', 'Theirs']);
+    expect(await bringLastChanges(picture)).toEqual([]);
+  });
+
+  it('is left out when it is damaged, and refused when there is no room', async () => {
+    localStorage.setItem('trackforge-last-change-x', '{"doc":{"id"');
+    localStorage.setItem('trackforge-last-change-y', JSON.stringify({ doc: { format: 'other' } }));
+    expect(await bringLastChanges(picture)).toEqual([]);
+    expect(localStorage).toHaveLength(0);
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    expect(keepLastChange(track('One'), null)).toBe(false);
+    full.mockRestore();
   });
 });
 
