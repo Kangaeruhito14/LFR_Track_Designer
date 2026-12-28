@@ -1,9 +1,8 @@
 /** The result of the checks as pages that can be printed, filed and argued about. */
 import type { TrackDocument } from '../document/types';
 import * as B from '../geometry/bounds';
-import type { Vec } from '../geometry/vec';
-import { show } from '../rules/checks/check';
-import { type Problem, STATUS_TEXT, problemsOf } from '../rules/report';
+import { type Vec, clamp } from '../geometry/vec';
+import { OUTCOME_TEXT, type Problem, STATUS_TEXT, problemsOf } from '../rules/report';
 import type { RuleReport, RuleResult } from '../rules/types';
 import { type SceneNode, circle } from '../scene/nodes';
 import { shorten, wrapText } from '../text';
@@ -13,10 +12,7 @@ import type { PaperSize } from './options';
 import { factRows } from './overview';
 import type { Page, View } from './page';
 
-const OUTCOME: Readonly<Record<RuleResult['outcome'], string>> = {
-  pass: 'OK', problem: 'Problem', manual: 'Check by hand', unspecified: 'Not in the rulebook', 'not-applicable': 'Does not apply',
-};
-const SEVERITY = { error: 'Error', warning: 'Warning', info: 'Note' } as const;
+const SEVERITY = { error: 'Problem', warning: 'Warning', info: 'Note' } as const;
 
 const M = 16;
 /** Room for the last line on every page. */
@@ -55,8 +51,9 @@ class Flow {
     }
     this.y += options.after ?? 0;
   }
+  /** With room for the first entry, so that no heading stands alone at the foot of a page. */
   heading(text: string): void {
-    this.need(20);
+    this.need(36);
     this.y += 5;
     this.text(text, 5, { bold: true, after: 1.5 });
   }
@@ -79,7 +76,7 @@ export function reportPages(doc: TrackDocument, report: RuleReport, paper: Paper
   if (doc.rules.custom) flow.text('The rules were edited for this track.', 3.6);
   flow.y += 4;
 
-  // The track, with the number of the problem at every place.
+  // The track, with the number of the problem at every place. What lies beside the board has it at the edge.
   const { widthMm: W, heightMm: H } = doc.board;
   const scale = Math.min(flow.inner / W, 92 / H);
   const at = { x: M + (flow.inner - W * scale) / 2, y: flow.y };
@@ -88,8 +85,8 @@ export function reportPages(doc: TrackDocument, report: RuleReport, paper: Paper
   const taken: Vec[] = [];
   problems.forEach((problem, i) => {
     for (const { at: [p] } of problem.places) {
-      if (!p || p.x < 0 || p.y < 0 || p.x > W || p.y > H) continue;
-      const c = { x: at.x + p.x * scale, y: at.y + p.y * scale };
+      if (!p) continue;
+      const c = { x: at.x + clamp(p.x, 0, W) * scale, y: at.y + clamp(p.y, 0, H) * scale };
       // Numbers on top of each other cannot be read. The list still counts every place.
       if (taken.some((t) => Math.hypot(t.x - c.x, t.y - c.y) < 3.6)) continue;
       taken.push(c);
@@ -145,18 +142,18 @@ function problemRow(flow: Flow, problem: Problem, number: number): void {
   if (detail) flow.text(detail, 3.2, { x, after: count > 1 ? 0.4 : 1.6 });
   if (count === 1) return;
   const spots = places.slice(0, LISTED).map((f) =>
-    [f.measured !== undefined && f.unit !== undefined ? show(f.measured, f.unit) : '', f.at[0] ? `at ${trimNumber(f.at[0].x, 0)}, ${trimNumber(f.at[0].y, 0)}` : ''].filter(Boolean).join(' '));
+    [f.value ?? '', f.at[0] ? `at ${trimNumber(f.at[0].x, 0)}, ${trimNumber(f.at[0].y, 0)}` : ''].filter(Boolean).join(' '));
   const rest = count - Math.min(places.length, LISTED);
   flow.text(`${spots.filter(Boolean).join('  ·  ')}${rest > 0 ? `  ·  and ${rest} more` : ''}`, 2.8, { x, color: MUTED, after: 1.6 });
 }
 
 function ruleRow(flow: Flow, r: RuleResult): void {
-  const cols = { text: flow.inner * 0.47, measured: flow.inner * 0.26, outcome: flow.inner * 0.17 };
+  const cols = { text: flow.inner * 0.45, measured: flow.inner * 0.25, outcome: flow.inner * 0.21 };
   const cells = [
     { x: 0, lines: wrapText(r.item.text, 3.2, cols.text - 3), bold: false },
     { x: cols.text, lines: wrapText(r.measured ?? '', 3.2, cols.measured - 3), bold: false },
-    { x: cols.text + cols.measured, lines: wrapText(OUTCOME[r.outcome], 3.2, cols.outcome - 3, r.outcome === 'problem'), bold: r.outcome === 'problem' },
-    { x: cols.text + cols.measured + cols.outcome, lines: wrapText(r.item.clause ? `Rule ${r.item.clause}` : '', 2.8, flow.inner * 0.1), bold: false },
+    { x: cols.text + cols.measured, lines: wrapText(OUTCOME_TEXT[r.outcome], 3.2, cols.outcome - 3, r.outcome === 'problem'), bold: r.outcome === 'problem' },
+    { x: cols.text + cols.measured + cols.outcome, lines: wrapText(r.item.clause ? `Rule ${r.item.clause}` : '', 2.8, flow.inner * 0.09), bold: false },
   ];
   const height = Math.max(...cells.map((c) => c.lines.length)) * 4.4 + 2.4;
   flow.need(height);
