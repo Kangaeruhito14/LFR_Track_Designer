@@ -78,7 +78,6 @@ Report what a person can do now, and what you did not test. Never count lines or
 ## 5. Open points
 
 - Safari and real phones have never been tested. Phones were tested with Chrome's emulation.
-- On the map that is printed with many pages, the white boxes behind the names of the pages cover parts of the track.
 - The checks find two library parts whose ends almost meet, but only the end of a drawn line can be repaired with one
   click.
 - `npm audit` lists findings in `svgo`, which Astro uses. It only runs during the build, on our own pictures.
