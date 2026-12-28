@@ -2,7 +2,7 @@
 import type { Page } from 'puppeteer-core';
 import { describe, expect, it } from 'vitest';
 import type { ComponentElement } from '@/core/document/types';
-import { PHONE, boardOf, by, drawn, pause, saved, says, visit } from './browser';
+import { PHONE, boardOf, by, drawn, opened, pause, saved, says, visit } from './browser';
 
 const tap = async (page: Page, selector: string): Promise<void> => {
   const target = await page.waitForSelector(selector, { visible: true, timeout: 8000 });
@@ -28,7 +28,7 @@ describe('on a phone', () => {
 
   it('two fingers zoom and move the view', async () => {
     const page = await visit('/studio/?template=desk-track', PHONE);
-    await page.waitForSelector('.board-edge');
+    await opened(page);
     await drawn(page);
     const size = () => page.$eval('.board-edge', (e) => { const b = e.getBoundingClientRect(); return { w: b.width, x: b.x + b.width / 2 }; });
     const before = await size();
@@ -63,7 +63,7 @@ describe('on a phone', () => {
 
   it('checks, drive and print can be reached', async () => {
     const page = await visit('/studio/?template=valley-run', PHONE);
-    await page.waitForSelector('.board-edge');
+    await opened(page);
     await tap(page, '.chip');
     await says(page, '.panel', /No problems found/);
     await tap(page, '::-p-xpath(//button[@role="tab"][contains(., "Drive")])');
