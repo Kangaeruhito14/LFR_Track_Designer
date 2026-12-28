@@ -5,15 +5,15 @@ import { join } from 'node:path';
 import type { Page, Permission } from 'puppeteer-core';
 import { describe, expect, it } from 'vitest';
 import { factsOf } from '@/core/analysis/facts';
-import { parseDocument } from '@/core/document/parse';
-import type { TrackDocument } from '@/core/document/types';
+import { parseDocument, writeDocument } from '@/core/document/parse';
+import type { ImageElement, TrackDocument } from '@/core/document/types';
 import { exportDxfOutlines } from '@/core/export/dxf';
 import { exportSvg } from '@/core/export/svg';
 import { DEFAULT_PRINT } from '@/core/print/options';
 import { planPrint } from '@/core/print/plan';
 import { buildScene } from '@/core/scene/build';
 import { findTemplate } from '@/templates';
-import { FIREFOX, by, choose, chooseFile, click, download, expectProblems, keys, press, saved, says, site, visit } from './browser';
+import { FIREFOX, by, choose, chooseFile, click, download, emptyBoard, expectProblems, keys, opened, press, saved, says, site, visit } from './browser';
 
 const valley = findTemplate('valley-run')!.build();
 /** A loop of 600 × 200 units, as drawing programs write it. */
@@ -21,7 +21,7 @@ const loop = (attributes = '') =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"${attributes}><script>alert(1)</script><path d="M100 100H700V300H100Z" fill="none" stroke="#000" stroke-width="20"/></svg>`;
 const open = async (path = '/studio/?template=valley-run'): Promise<Page> => {
   const page = await visit(path);
-  await page.waitForSelector('.board-edge');
+  await opened(page);
   return page;
 };
 /** What is drawn, without the names and dates that every new track gets for itself. */
@@ -50,6 +50,21 @@ describe('exports', () => {
     expect(file.name).toBe('Valley run.trackforge');
     const parsed = parseDocument(JSON.parse(file.data.toString()));
     expect(parsed.ok && drawing(parsed.doc)).toEqual(drawing(valley));
+  });
+
+  it('of a very large picture show how far they are, and can be stopped, even on a slow computer', async () => {
+    const page = await open();
+    if (!FIREFOX) await page.emulateCPUThrottling(6);
+    await keys(page, 'Control+e');
+    await (await page.waitForSelector('input[name=format][value=png]'))!.click();
+    await press(page, 'Download PNG');
+    await page.waitForFunction(() => document.querySelector<HTMLProgressElement>('dialog progress')!.value > 0);
+    // A plain click, as a person would do it. The helper asks the busy page many questions first.
+    const stop = await (await page.$(by('button', 'Stop')))!.boundingBox();
+    await page.mouse.click(stop!.x + stop!.width / 2, stop!.y + stop!.height / 2);
+    // A picture that is finished closes the window.
+    await page.waitForSelector(by('button', 'Download PNG'));
+    expect(await page.$('dialog progress')).toBeNull();
   });
 
   it('prints as many pages as the plan has, each as large as the paper', async () => {
@@ -85,6 +100,23 @@ describe('track files', () => {
     await chooseFile(page, () => keys(page, 'Control+o'), broken);
     await says(page, '.toast', /not|cannot|damaged/i);
     expect(await page.title()).toMatch(/Desk track/);
+  });
+
+  it.skipIf(FIREFOX)('arrive even when the browser tidies its memory while the window for choosing is open', async () => {
+    const page = await open('/studio/?template=desk-track');
+    const path = join(mkdtempSync(join(tmpdir(), 'trackforge-')), 'other.trackforge');
+    writeFileSync(path, writeDocument(valley));
+    const browser = await page.createCDPSession();
+    await browser.send('Page.enable');
+    await browser.send('DOM.enable');
+    await browser.send('Page.setInterceptFileChooserDialog', { enabled: true });
+    const window = new Promise<number>((done) => browser.once('Page.fileChooserOpened', (e) => done(e.backendNodeId!)));
+    await keys(page, 'Control+o');
+    const field = await window;
+    await browser.send('HeapProfiler.collectGarbage');
+    await browser.send('DOM.setFileInputFiles', { files: [path], backendNodeId: field });
+    await says(page, '.toast', /^Opened “Valley run”\.$/);
+    expect(await page.$$('input[type=file]')).toEqual([]);
   });
 
   it('drawings from other programs come in at the size that was chosen', async () => {
@@ -123,6 +155,50 @@ describe('track files', () => {
   });
 });
 
+it('a photo gets its true size, is locked and drawn over, and never prints', async () => {
+  const page = await visit('/studio/');
+  const board = await emptyBoard(page);
+  // A line of 800 pixels, 100 pixels away from the edge.
+  const photo = await page.evaluate(() => {
+    const [canvas, ctx] = ((c) => [c, c.getContext('2d')!] as const)(Object.assign(document.createElement('canvas'), { width: 1000, height: 500 }));
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 1000, 500);
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(100, 245, 800, 10);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  const path = join(mkdtempSync(join(tmpdir(), 'trackforge-')), 'mat.png');
+  writeFileSync(path, Buffer.from(photo, 'base64'));
+  await press(page, 'File', 'menuitem');
+  await chooseFile(page, () => choose(page, 'Add photo to trace…'), path);
+  const picture = async () => (await saved(page)).elements.find((e): e is ImageElement => e.type === 'image')!;
+  // It fills the board first, so the line is 1920 mm long.
+  expect(await picture()).toMatchObject({ widthMm: 2400, heightMm: 1200, layerId: 'notes' });
+
+  await press(page, 'Set scale from a known length');
+  await board.drag([240, 600], [2160, 600]);
+  await page.keyboard.type('1600');
+  await page.keyboard.press('Enter');
+  const sized = await picture();
+  expect(sized.widthMm / 2000).toBeCloseTo(1, 2);
+  expect(sized.heightMm / 1000).toBeCloseTo(1, 2);
+
+  await press(page, 'Lock while tracing');
+  await board.drag([1200, 300], [1500, 500]);
+  await keys(page, 'p');
+  await board.click(240, 600);
+  await board.click(1840, 600);
+  await keys(page, 'Enter');
+  expect(await picture()).toEqual({ ...sized, locked: true });
+  expect(factsOf(await saved(page)).inkMm).toBeCloseTo(1600, 0);
+
+  await keys(page, 'Control+e');
+  await (await page.waitForSelector('input[name=format][value=svg]'))!.click();
+  const svg = (await download(page, () => press(page, 'Download SVG'))).data.toString();
+  expect(svg).toContain('<path');
+  expect(svg).not.toContain('<image');
+});
+
 describe('links', () => {
   it('carry the whole track, and no server ever sees it', async () => {
     const page = await open();
@@ -133,7 +209,7 @@ describe('links', () => {
     expect(secret.length).toBeGreaterThan(500);
     site.asked.length = 0;
     const other = await visit(link.slice(site.address.length));
-    await other.waitForSelector('.board-edge');
+    await opened(other);
     await other.waitForFunction(() => /Valley run/.test(document.title));
     expect(site.asked.length).toBeGreaterThan(3);
     expect(site.asked.filter((a) => a.includes('track=') || a.includes(secret.slice(0, 40)))).toEqual([]);
