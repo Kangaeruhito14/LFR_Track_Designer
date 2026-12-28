@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveAnchor } from '@/core/document/paths';
 import type { PathElement, TrackDocument, TrackElement } from '@/core/document/types';
 import { freeEnds } from '@/core/editing/ends';
-import { boardOf, by, choose, emptyBoard, fill, keys, pick, press, saved, says, textOf, visit } from './browser';
+import { FIREFOX, boardOf, by, choose, emptyBoard, fill, keys, pick, press, saved, says, site, textOf, visit } from './browser';
 
 const all = <T extends TrackElement['type']>(doc: TrackDocument, type: T) => doc.elements.filter((e): e is Extract<TrackElement, { type: T }> => e.type === type);
 const points = (e: PathElement) => e.shape.nodes.map((n) => [n.x, n.y]);
@@ -129,6 +129,39 @@ it('copies with the menu, the keys and the mouse', async () => {
   const doc = await saved(page);
   expect(doc.elements).toHaveLength(3);
   expect(all(doc, 'zone').at(-1)!.outline.nodes[0]).toMatchObject({ y: 800 });
+});
+
+it.skipIf(FIREFOX)('pastes also when a clipboard manager has kept only the words', async () => {
+  const { page, board } = await start();
+  await page.browserContext().overridePermissions(site.address, ['clipboard-read', 'clipboard-sanitized-write']);
+  await page.keyboard.press('b');
+  await board.drag([300, 300], [500, 400]);
+  await keys(page, 'Control+a');
+  await keys(page, 'Control+c');
+  // This is what such a program does: it reads the words, and puts them back without anything else.
+  await page.evaluate(async () => navigator.clipboard.writeText(await navigator.clipboard.readText()));
+  await keys(page, 'Control+v');
+  expect(all(await saved(page), 'zone')).toHaveLength(2);
+  await page.evaluate(() => navigator.clipboard.writeText('something else'));
+  await keys(page, 'Control+v');
+  expect(all(await saved(page), 'zone')).toHaveLength(2);
+});
+
+it('stops a track from growing beyond what can be opened again', async () => {
+  const page = await visit('/studio/?template=desk-track');
+  await page.waitForSelector('.board-edge');
+  // A lap of 2.07 m, doubled again and again: 1,060 m are fine, and twice as much is not.
+  for (let i = 0; i < 10; i++) {
+    await keys(page, 'Control+a');
+    await keys(page, 'Control+d');
+  }
+  await says(page, '.toast', /more than a track can hold.*at most 2,000 m long/);
+  const count = (await saved(page)).elements.length;
+  expect(count).toBe(1024);
+  await page.reload();
+  await page.waitForSelector('.board-edge');
+  expect((await saved(page)).elements).toHaveLength(count);
+  expect(await page.$('.toast')).toBeNull();
 });
 
 it('a number changes by dragging its label, as one step', async () => {
