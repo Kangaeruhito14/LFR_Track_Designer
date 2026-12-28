@@ -6,6 +6,7 @@ import { IconButton } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { NameField } from '@/ui/NameField';
 import { say } from '@/ui/messages';
+import { explain } from '@/ui/tips';
 import { runCommand, useCommand } from '../commands/table';
 import { dropPart, keepPart, sizeOf, useParts } from '../state/parts';
 import { get, set, useUnit } from '../state/store';
@@ -74,7 +75,7 @@ export function OwnParts({ shown, armed, searching }: { shown: readonly TrackDoc
       <div className="tiles">
         {shown.map((p) => <OwnTile key={p.id} part={p} on={armed === p.id} />)}
         {!searching && (
-          <button type="button" className="tile tile-tool" disabled={!enabled} title={enabled ? 'Keep what is selected as a part' : 'Select something on the board first'} onClick={() => runCommand('keepPart')}>
+          <button type="button" className="tile tile-tool" disabled={!enabled} {...explain(enabled ? 'Keep what is selected as a part' : 'Select something on the board first')} onClick={() => runCommand('keepPart')}>
             <Icon name="plus" size={26} /><span>Save selection</span>
           </button>
         )}
