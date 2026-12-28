@@ -19,7 +19,7 @@ export function tilePages(doc: TrackDocument, grid: Grid, used: readonly (readon
       widthMm: grid.paperW, heightMm: grid.paperH, label: cellName(grid, row, col),
       view: { area, x: options.marginMm, y: options.marginMm, scale: 1 },
       marks: options.marks ? [
-        ...cutTicks(options.marginMm, area), ...crosses(grid, used, row, col, options.marginMm),
+        ...(hasTicks(options) ? cutTicks(options.marginMm, area) : []), ...(hasCrosses(options) ? crosses(grid, used, row, col, options.marginMm) : []),
         ...names(doc, grid, used, row, col, options.marginMm, `page ${pages.length + 1} of ${total}`),
       ] : [],
     });
@@ -28,9 +28,12 @@ export function tilePages(doc: TrackDocument, grid: Grid, used: readonly (readon
   return pages;
 }
 
+/** A narrow margin has no room for ticks, and a narrow overlap none for crosses. */
+const hasTicks = (o: PrintOptions): boolean => o.marks && o.marginMm >= 3;
+const hasCrosses = (o: PrintOptions): boolean => o.marks && o.overlapMm >= 4;
+
 /** Ticks in the margin at the four corners of the picture. Pages are cut from tick to tick. */
 function cutTicks(m: number, area: B.Bounds): SceneNode[] {
-  if (m < 3) return [];
   const [w, h] = [B.width(area), B.height(area)];
   const t = Math.min(m - 1, 6);
   return [rules([[0, 0], [w, 0], [0, h], [w, h]].flatMap(([x, y]) => {
@@ -47,7 +50,6 @@ const isUsed = (used: readonly (readonly boolean[])[], row: number, col: number)
 /** Crosses in the overlap. Both pages show them at the same place of the board, so they meet when the pages fit. */
 function crosses(grid: Grid, used: readonly (readonly boolean[])[], row: number, col: number, m: number): SceneNode[] {
   const { overlapMm: lap } = grid;
-  if (lap < 4) return [];
   const area = cellArea(grid, row, col);
   const r = Math.min(3, lap / 2 - 0.5);
   const out: Contour[] = [];
@@ -114,8 +116,8 @@ function mapPage(doc: TrackDocument, grid: Grid, used: readonly (readonly boolea
   const foot = y + H * scale + 11;
   const steps = [
     '1.  Print at 100 %. In the print window choose "Actual size", not "Fit". The bar below must measure exactly 100 mm.',
-    '2.  Cut each page along its right and bottom edge, from tick to tick.',
-    `3.  Lay the cut edge over the next page${options.overlapMm >= 4 && options.marks ? ' so that the grey crosses meet.' : ' so that the lines meet.'}`,
+    `2.  Cut each page along the right and bottom edge of its picture${hasTicks(options) ? ', from tick to tick' : ''}.`,
+    `3.  Lay the cut edge over the next page so that the ${hasCrosses(options) ? 'grey crosses' : 'lines'} meet.`,
     '4.  Tape the joints from below. Tape on top can catch a wheel or a sensor.',
   ];
   const blank = grid.rows * grid.cols - total;
