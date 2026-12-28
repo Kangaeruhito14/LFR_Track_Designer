@@ -8,6 +8,7 @@ import '../site/pages.css';
 
 const CONTENTS = [
   ['start', 'Start a track'], ['draw', 'Draw the line'], ['parts', 'Use ready-made parts'], ['on-the-line', 'Gaps, blocks and markers'], ['exact', 'Exact sizes'],
+  ['several', 'Several things at once'],
   ['checks', 'Check against a rulebook'], ['drive', 'Test drive'], ['print', 'Print and put together'], ['export', 'Files for other programs'], ['trace', 'Photos and old drawings'],
   ['keep', 'Keep, move and share'], ['offline', 'Without the internet'], ['keys', 'Keyboard and mouse'],
 ] as const;
@@ -75,6 +76,13 @@ const CONTENTS = [
           <li>Measure with <kbd>M</kbd>. The measurement stays on the notes layer, which does not print.</li>
           <li><b>View → About true size</b> shows the track roughly as large as it will be.</li>
         </ul>
+      </section>
+
+      <section id="several">
+        <h2>Several things at once</h2>
+        <p>Click things while you hold <kbd>Shift</kbd>, or draw a frame around them. When all of them are of one kind, the fields on the right change them together. Where they differ, a field says <b>Mixed</b>, and what you enter there goes to all of them. One undo takes it back.</p>
+        <p>Are all gaps of a track too short? Select one and choose <b>Edit → Select all of this kind</b>, or right-click it. And when you have selected many different things, the buttons under <b>Select only</b> pick one kind out of them.</p>
+        <p>Press <kbd>Ctrl</kbd> + <kbd>L</kbd> to lock what is finished. It then stays out of all this, and a click on the board goes past it. In the list under <b>Layers</b> you can still select and unlock it.</p>
       </section>
 
       <section id="checks">
