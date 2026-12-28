@@ -2,7 +2,7 @@
 import { memo, type PointerEvent } from 'react';
 import { newId } from '@/core/document/ids';
 import type { LengthUnit } from '@/core/document/types';
-import { currentDoc, edit, set, showDraft, useDoc, useStudio } from '../state/store';
+import { currentDoc, edit, set, showDraft, useStudio, useUnit } from '../state/store';
 import { type View, roundStep, toWorld } from './view';
 
 export const RULER = 22;
@@ -58,7 +58,7 @@ export const Rulers = memo(function Rulers() {
   const view = useStudio((s) => s.view);
   const size = useStudio((s) => s.size);
   const pointer = useStudio((s) => s.pointer);
-  const unit = useDoc().displayUnit;
+  const unit = useUnit();
   const across = ticks(view.x, view.scale, size.w, unit);
   const down = ticks(view.y, view.scale, size.h, unit);
   return (
