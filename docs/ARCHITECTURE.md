@@ -205,6 +205,11 @@ in `tools/index.ts`, and a line with `toolCommand` to the command table.
 or several of one type. Read with `same`, which gives null when they differ, and write with `change`, which makes
 one undoable step of it. What only makes sense for a single thing is shown when there is `one`.
 
+**a button.** An icon alone needs a name: `IconButton` takes it as `label`. It is read out, and shown to whoever
+rests on the button with the pointer or gets there with the keyboard. Words that need an explanation get
+`explain()` from `ui/tips.ts`. The attribute `title` does less: it looks different in every browser, and never
+appears for the keyboard.
+
 **a template.** Build it with `Draft` in `src/templates/` and list it in `index.ts`. Its page, its pictures and its
 files are made by the build.
 
@@ -228,6 +233,8 @@ browser tests find it by themselves.
   any other server for anything. They need Chrome, or Firefox with `BROWSER=firefox`. `BROWSER_PATH` names another
   executable, `SITE_DIR` another folder with a built site. What Firefox cannot be told, such as a dark theme or a
   finger instead of a mouse, is skipped there.
+- **The test browser has a mouse and scroll bars,** as most people at a desk do. Chrome without a window believes
+  that it has neither, and then nobody sees what these two do to a page. `tests/e2e/browser.ts` tells it otherwise.
 - **A test may not depend on speed.** GitHub's computers can be much slower than yours. With `SLOW=6` Chrome runs
   six times slower, and a test that does not wait for what it needs fails.
 
