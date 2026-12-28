@@ -68,12 +68,12 @@ export interface Finding {
   readonly title: string;
   readonly detail: string;
   readonly clause?: string;
-  /** Measured value and limit, already in the unit named here. */
+  /** Measured value and limit, both in the unit of the check. */
   readonly measured?: number;
   readonly limit?: number;
-  /** What the rule wants, in words, for example "at least 100 mm". */
+  /** What was measured and what the rule wants, in words, for example "62 mm" and "at least 100 mm". */
+  readonly value?: string;
   readonly asks?: string;
-  readonly unit?: 'mm' | 'deg' | 'm²' | '';
   /** How far off the measurement can be, same unit. Absent when it is exact. */
   readonly uncertainty?: number;
   /** Where to look on the board. */
