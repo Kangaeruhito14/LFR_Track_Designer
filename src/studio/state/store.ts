@@ -10,12 +10,14 @@ import { createDocument } from '@/core/document/create';
 import { type IdSet, withGroups } from '@/core/document/edit';
 import { type History, commit, redo, startHistory, undo } from '@/core/document/history';
 import type { Item } from '@/core/document/make';
+import { tooMuch } from '@/core/document/size';
 import type { Id, TrackDocument } from '@/core/document/types';
 import type { AlignGuide, SnapKind } from '@/core/editing/snap';
 import type * as B from '@/core/geometry/bounds';
 import type { Vec } from '@/core/geometry/vec';
 import { isNarrow, isPhone } from '@/platform/screen';
 import { type Settings, DEFAULT_SETTINGS, saveSettings } from '@/storage/settings';
+import { say } from '@/ui/messages';
 import { type Size, type View, fit, zoomAt } from '../canvas/view';
 
 export type ToolId = 'select' | 'points' | 'pen' | 'place' | 'connect' | 'area' | 'text' | 'measure' | 'calibrate' | 'hand';
@@ -132,6 +134,12 @@ export interface EditOptions {
 export function edit(label: string, change: TrackDocument | ((doc: TrackDocument) => TrackDocument), options: EditOptions = {}): boolean {
   const before = currentDoc();
   const next = typeof change === 'function' ? change(before) : change;
+  const problem = next === before ? null : tooMuch(next);
+  if (problem) {
+    set({ draft: null });
+    say(`That is more than a track can hold, so nothing was changed. ${problem}`, 'bad');
+    return false;
+  }
   set((s) => ({
     history: commit(s.history, next, label, options.merge),
     draft: null,
