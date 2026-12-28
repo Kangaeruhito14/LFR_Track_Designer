@@ -29,6 +29,10 @@ interface StoredDocument {
 /** Tracks stay in the bin this long. */
 export const BIN_DAYS = 30;
 
+/** The content of a track as text, whatever order its fields are in and whenever it was saved. */
+const contentOf = (doc: unknown): string => JSON.stringify({ ...(doc as TrackDocument), updatedAt: '' }, (_, value: unknown) =>
+  (typeof value === 'object' && value !== null && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value));
+
 export type SaveResult =
   | { readonly ok: true; readonly revision: number }
   /** Another tab saved this track in the meantime. Nothing was written. */
@@ -54,12 +58,15 @@ export async function loadTrack(id: string): Promise<{ doc: TrackDocument; revis
 
 /**
  * Saves a track. `revision` is the one it was loaded with, or null for a new track. When the stored
- * track is newer than that, nothing is written and the answer says so.
+ * track is newer than that, nothing is written and the answer says so, unless both are the same.
  */
 export async function saveTrack(doc: TrackDocument, revision: number | null, picture: string): Promise<SaveResult> {
   const result = await transaction(['tracks', 'documents'], 'readwrite', async (s): Promise<SaveResult> => {
     const known = await done(s('tracks').get(doc.id) as IDBRequest<TrackInfo | undefined>);
-    if (known && known.revision !== revision) return { ok: false, revision: known.revision };
+    if (known && known.revision !== revision) {
+      const stored = await done(s('documents').get(doc.id) as IDBRequest<StoredDocument | undefined>);
+      return { ok: contentOf(stored?.doc) === contentOf(doc), revision: known.revision };
+    }
     const next = (known?.revision ?? 0) + 1;
     const info: TrackInfo = {
       id: doc.id, title: doc.title, createdAt: doc.createdAt, updatedAt: doc.updatedAt, revision: next,
