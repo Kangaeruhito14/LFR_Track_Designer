@@ -102,8 +102,12 @@ function Title() {
 
 function CheckChip() {
   const { tone, text } = useCheckState();
+  // A narrow window has only room for the sign, so the words are also the name of the button.
   return (
-    <button type="button" className={`chip chip-${tone}`} onClick={() => set((s) => ({ panel: s.panel === 'checks' ? 'properties' : 'checks' }))} data-tip="Show the checks">
+    <button
+      type="button" className={`chip chip-${tone}`} aria-label={text} data-tip="Show the checks"
+      onClick={() => set((s) => ({ panel: s.panel === 'checks' ? 'properties' : 'checks' }))}
+    >
       <Icon name={tone === 'good' ? 'check' : tone === 'bad' ? 'error' : tone === 'warn' ? 'warning' : 'clock'} size={16} /><span>{text}</span>
     </button>
   );
