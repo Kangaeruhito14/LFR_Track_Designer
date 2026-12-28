@@ -214,10 +214,13 @@ browser tests find it by themselves.
 - **Example tracks.** `tests/corpus/tracks.ts` has 28 small tracks with known lengths, radii and problems. Every
   part of the engine is tested against them.
 - **Outputs are compared, not only made.** The tests draw what an exporter wrote and compare it with the scene.
+  Poppler (`pdftoppm`) draws the PDF files. Where it is not installed, these two tests are skipped.
 - **Hostile input.** `tests/hostile.test.ts` feeds the program files that try to break or freeze it.
 - **Browser tests** use real mouse, keyboard and touch input. A test fails when a page writes an error, or asks
   any other server for anything. They need Chrome, or Firefox with `BROWSER=firefox`. `BROWSER_PATH` names another
   executable, `SITE_DIR` another folder with a built site. What Firefox cannot be told, such as a dark theme or a
   finger instead of a mouse, is skipped there.
+- **A test may not depend on speed.** GitHub's computers can be much slower than yours. With `SLOW=6` Chrome runs
+  six times slower, and a test that does not wait for what it needs fails.
 
 GitHub runs all of them for every push (`.github/workflows/check.yml`).
