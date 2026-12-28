@@ -1,5 +1,5 @@
 /** Small pictures of library items, drawn by the same code as the board, so they cannot be out of date. */
-import { boundsOf } from '../document/bounds';
+import { boundsOf, boundsOfAll } from '../document/bounds';
 import { createDocument } from '../document/create';
 import { addElements, elementById } from '../document/edit';
 import { type Item, makeComponent, makeMarker, makeProp, makeSpan } from '../document/make';
@@ -26,7 +26,15 @@ function frame(doc: TrackDocument, box: B.Bounds, least: number): Preview {
   return { scene: buildScene(doc), viewBox: [c.x - w / 2, c.y - h / 2, w, h].map((v) => v.toFixed(1)).join(' ') };
 }
 
+/** Drawn as it is, but never with a line so thin that it could not be seen. */
+function buildOwn(part: TrackDocument): Preview {
+  const box = boundsOfAll(part);
+  const widthMm = Math.max(part.line.widthMm, Math.max(B.height(box), B.width(box) / RATIO) / 34);
+  return frame({ ...part, line: { ...part.line, widthMm } }, box, 150);
+}
+
 function build(item: Item): Preview {
+  if (item.type === 'own') return buildOwn(item.part);
   const blank = createDocument();
   if (item.type === 'component') {
     // Large shapes get a wider line, or it would vanish at this size.
