@@ -39,7 +39,7 @@ const Node = memo(function Node({ node, assets, clipId }: { node: SceneNode; ass
     return (
       <image
         href={dataUrl(asset)} x={-node.widthMm / 2} y={-node.heightMm / 2} width={node.widthMm} height={node.heightMm} opacity={node.opacity}
-        preserveAspectRatio="none" transform={`translate(${node.x} ${node.y}) rotate(${node.rotation})`}
+        preserveAspectRatio="none" transform={`translate(${node.x} ${node.y}) rotate(${node.rotation})${node.mirrored ? ' scale(-1 1)' : ''}`}
       />
     );
   }
