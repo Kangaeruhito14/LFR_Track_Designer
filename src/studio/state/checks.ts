@@ -1,6 +1,5 @@
-/** The state of the checks in a few words, for the top bar and the checks panel. */
-import { problemsOf } from '@/core/rules/report';
-import { countOf } from '@/core/units';
+/** The state of the checks in a few words, for the top bar and the tab of the checks. */
+import { countsOf, problemsOf } from '@/core/rules/report';
 import { useAnalysis } from './analysis';
 import { useStudio } from './store';
 
@@ -15,10 +14,9 @@ export function useCheckState(): CheckState {
   if (doc.elements.length === 0) return { tone: 'idle', text: 'Nothing to check yet' };
   if (state === 'too-slow' || state === 'failed') return { tone: 'warn', text: 'Not checked' };
   if (!result || (state === 'waiting' && of !== doc && !of)) return { tone: 'idle', text: 'Checking…' };
-  const found = problemsOf(result.report);
-  const errors = found.filter((f) => f.severity === 'error').length;
-  const warnings = found.filter((f) => f.severity === 'warning').length;
-  if (errors > 0) return { tone: 'bad', text: countOf(errors, 'problem') };
-  if (warnings > 0) return { tone: 'warn', text: countOf(warnings, 'warning') };
-  return { tone: 'good', text: 'No problems found' };
+  const problems = problemsOf(result.report);
+  // The button has room for what matters most. The panel names the rest.
+  const [most] = countsOf(problems);
+  if (!most) return { tone: 'good', text: 'No problems found' };
+  return { tone: problems[0].severity === 'error' ? 'bad' : 'warn', text: most };
 }
