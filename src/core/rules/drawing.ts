@@ -40,6 +40,10 @@ export function checkDrawing(doc: TrackDocument): Finding[] {
   return findings;
 }
 
+/** Why the route is not complete. Nothing when it is, or when there are no lines. */
+export const routeProblem = (drawing: readonly Finding[]): Finding | undefined =>
+  drawing.find((f) => f.check === 'start' || f.check === 'finish' || f.check === 'route');
+
 function compute(doc: TrackDocument): Finding[] {
   const found: Draft[] = [];
   const note = (check: string, severity: Severity, title: string, detail: string, extra: Partial<Draft> = {}): void => {
@@ -110,7 +114,7 @@ function compute(doc: TrackDocument): Finding[] {
     const drawn = (m: NearMiss): boolean => movable.has(elementIdOf(m.end.pathId));
     for (const m of oncePerGap(graph.contacts.nearMisses, drawn)) {
       note('near-miss', 'warning', 'This line stops just short', `There is ${formatDistance(m.gapMm)} of white between the end and the next line. On the printed mat that is a gap.`, {
-        at: [m.point], elementIds: [elementIdOf(m.end.pathId)], measured: m.gapMm, limit: 0, unit: 'mm',
+        at: [m.point], elementIds: [elementIdOf(m.end.pathId)], measured: m.gapMm, limit: 0, value: formatDistance(m.gapMm),
         ...(drawn(m) ? { fix: { kind: 'snap-end', pathId: m.end.pathId, side: m.end.side, to: m.targetPoint } } : {}),
       });
     }
@@ -142,14 +146,14 @@ function compute(doc: TrackDocument): Finding[] {
 
   function boardNotes(): void {
     for (const g of edgeGaps(doc)) {
-      if (g.spaceMm < -0.01) note('board', 'error', 'The line runs off the board', `It sticks out by ${formatDistance(-g.spaceMm)} and would be cut off in print.`, { at: [g.point], elementIds: [g.elementId], measured: g.spaceMm, limit: 0, unit: 'mm' });
+      if (g.spaceMm < -0.01) note('board', 'error', 'The line runs off the board', `It sticks out by ${formatDistance(-g.spaceMm)} and would be cut off in print.`, { at: [g.point], elementIds: [g.elementId], measured: g.spaceMm, limit: 0, value: formatDistance(-g.spaceMm) });
     }
     for (const p of paths) {
       for (const c of p.path.corners) {
         if (c.requested > 0 && c.radius < c.requested - 0.5) {
           const own = doc.elements.find((e) => e.id === p.elementId);
           note('corner', 'warning', 'This corner has no room for its radius', `It asks for ${formatDistance(c.requested)} and gets ${formatDistance(c.radius)}, because the lines next to it are too short.`, {
-            at: [c.point], elementIds: [p.elementId], measured: c.radius, limit: c.requested, unit: 'mm',
+            at: [c.point], elementIds: [p.elementId], measured: c.radius, limit: c.requested, value: formatDistance(c.radius),
             ...(own?.type === 'path' ? { fix: { kind: 'fit-corner', pathId: p.id, nodeId: p.shape.nodes[c.node].id, radius: Math.floor(c.radius * 10) / 10 } } : {}),
           });
         }
@@ -157,7 +161,7 @@ function compute(doc: TrackDocument): Finding[] {
     }
     const ratio = contrast(doc.line.color, doc.board.color);
     if (ratio < 4.5) {
-      note('contrast', 'warning', 'Line and board look too similar', 'Sensors need a strong difference between the two. Black on white is the safest choice.', { measured: ratio, limit: 4.5, unit: '' });
+      note('contrast', 'warning', 'Line and board look too similar', 'Sensors need a strong difference between the two. Black on white is the safest choice.', { measured: ratio, limit: 4.5 });
     }
   }
 
@@ -166,7 +170,7 @@ function compute(doc: TrackDocument): Finding[] {
     const bar = (sensorCount - 1) * sensorPitchMm;
     const reach = bar / 2 + Math.max(...paths.map((p) => p.widthMm)) / 2;
     for (const a of closeApproaches(doc, reach).slice(0, 20)) {
-      note('sensors', 'info', 'A robot can see two lines here', `The sensor bar of "${name}" is ${formatDistance(bar)} wide, and the next line is only ${formatDistance(a.centreMm)} away.`, { at: [a.a.point, a.b.point], elementIds: [a.a.elementId, a.b.elementId], measured: a.centreMm, limit: reach, unit: 'mm' });
+      note('sensors', 'info', 'A robot can see two lines here', `The sensor bar of "${name}" is ${formatDistance(bar)} wide, and the next line is only ${formatDistance(a.centreMm)} away.`, { at: [a.a.point, a.b.point], elementIds: [a.a.elementId, a.b.elementId], measured: a.centreMm, limit: reach, value: formatDistance(a.centreMm) });
     }
   }
 
