@@ -120,7 +120,7 @@ function Window() {
   useEffect(() => {
     const stops = [
       startLayout(), startAutosave(), startAnalysis(), startDriveWatch(), startShortcuts(),
-      startClipboard({ isBusy: (e) => isTyping(e.target) || document.querySelector('dialog[open]') !== null, onFiles: (files) => { if (files[0]) void takeFile(files[0]); } }),
+      startClipboard({ isBusy: (e) => isTyping(e.target) || document.querySelector('dialog[open]') !== null, onFiles: (files) => { if (files[0]) void takeFile(files[0], true); } }),
     ];
     void start();
     return () => stops.forEach((stop) => stop());
