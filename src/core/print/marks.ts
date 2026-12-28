@@ -16,8 +16,8 @@ export const rules = (contours: readonly Contour[], widthMm = 0.2, color = INK):
 export const rectangle = (x: number, y: number, w: number, h: number): Contour =>
   polygon([{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }]);
 
-export const block = (x: number, y: number, w: number, h: number, fill: string): SceneNode =>
-  ({ kind: 'shape', id: '', contours: [rectangle(x, y, w, h)], fill });
+export const block = (x: number, y: number, w: number, h: number, fill: string, opacity = 1): SceneNode =>
+  ({ kind: 'shape', id: '', contours: [rectangle(x, y, w, h)], fill, opacity });
 
 export interface WordOptions {
   readonly bold?: boolean;
