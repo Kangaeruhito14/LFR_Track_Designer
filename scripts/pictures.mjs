@@ -31,8 +31,16 @@ async function studio(look) {
   await page.waitForFunction(() => /No problems found|problem/.test(document.querySelector('.panel')?.textContent ?? ''));
   await page.mouse.move(700, 845);
   await new Promise((done) => setTimeout(done, 600));
-  await page.screenshot({ path: file(`src/assets/studio-${look}.png`) });
+  const picture = await page.screenshot();
   await page.close();
+  return picture;
+}
+
+/** Saved together at the end, because the dev server loads every open page again when one of its pictures changes. */
+async function studios() {
+  const looks = ['light', 'dark'];
+  const pictures = await Promise.all(looks.map(studio));
+  await Promise.all(looks.map((look, i) => writeFile(file(`src/assets/studio-${look}.png`), pictures[i])));
 }
 
 async function preview() {
@@ -92,7 +100,7 @@ async function icon() {
 }
 
 try {
-  if (make('studio')) await Promise.all([studio('light'), studio('dark')]);
+  if (make('studio')) await studios();
   if (make('preview')) await preview();
   if (make('icon')) await icon();
 } finally {
