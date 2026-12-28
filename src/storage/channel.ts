@@ -2,6 +2,7 @@
 export type TabMessage =
   | { readonly type: 'saved'; readonly trackId: string; readonly revision: number }
   | { readonly type: 'removed'; readonly trackId: string }
+  | { readonly type: 'parts' }
   | { readonly type: 'cleared' };
 
 const NAME = 'trackforge';
