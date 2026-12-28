@@ -77,19 +77,21 @@ export function downloadTrack(): void {
 }
 
 /** Ctrl+S: everything is saved already, so the key makes a version to come back to. */
-export async function saveVersion(name?: string): Promise<void> {
+export async function saveVersion(name?: string): Promise<boolean> {
   await saveNow();
   const { state } = get().save;
   if (state === 'off' || state === 'failed') {
     say('This track cannot be saved in this browser. Download it as a file instead.', 'bad', { label: 'Download', run: downloadTrack });
-    return;
+    return false;
   }
   try {
     const doc = currentDoc();
     await addVersion(doc, thumbnail(doc), name ?? `Saved at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
     say('Version saved. Find it under File, Versions.', 'good');
+    return true;
   } catch (error) {
     say(textOf(error), 'bad');
+    return false;
   }
 }
 
