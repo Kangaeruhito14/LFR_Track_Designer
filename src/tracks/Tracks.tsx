@@ -63,7 +63,7 @@ function Empty({ bin, searching }: { bin: boolean; searching: boolean }) {
 }
 
 export function Tracks() {
-  const { all, error } = useList();
+  const { all, parts, error } = useList();
   const [bin, setBin] = useState(false);
   const [search, setSearch] = useState('');
   const [order, setOrder] = useState<Order>('changed');
@@ -101,7 +101,7 @@ export function Tracks() {
       {error && <p className="trouble" role="alert"><b>Your tracks cannot be read.</b> {error} You can still draw in the studio and download your track as a file.</p>}
       {all && !error && shown.length === 0 && <Empty bin={bin} searching={words !== ''} />}
       {shown.length > 0 && <ul className="track-list">{shown.map((t) => <Card key={t.id} track={t} />)}</ul>}
-      {all && !error && <Safety count={tracks.length} />}
+      {all && !error && <Safety holds={{ tracks: tracks.length, parts }} />}
       {over && <div className="drop-here" aria-hidden="true"><p>Drop track files here</p></div>}
 
       {/* Windows and messages belong to no page, so they are kept away from the styles of the text around the list. */}
