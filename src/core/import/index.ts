@@ -1,12 +1,13 @@
 /** Opens any file this program understands, and says what it could not read. */
 import { createDocument } from '../document/create';
-import type { TrackDocument } from '../document/types';
+import { pasteFragment } from '../document/edit';
+import type { Id, TrackDocument, TrackElement } from '../document/types';
 import { parseDocument, writeDocument } from '../document/parse';
 import { type Drawing, type Imported, toElements } from './drawing';
 import { readLegacy } from './legacy';
 import { readSvg } from './svg';
 
-export type { Drawing } from './drawing';
+export { type Drawing, UNIT_MM } from './drawing';
 
 /** Files larger than this are not tracks. */
 export const MOST_BYTES = 45_000_000;
@@ -42,19 +43,30 @@ export function openText(text: string, fileName = ''): Opened {
   return parsed.ok ? { kind: 'track', doc: parsed.doc, notes: parsed.warnings } : error(parsed.error);
 }
 
+/** Lines of this width follow the track's own line, so that changing it once changes them all. */
+const following = (elements: readonly TrackElement[], widthMm: number): TrackElement[] => elements.map((e) => {
+  if (e.type !== 'path' || e.widthMm !== widthMm) return e;
+  const { widthMm: _, ...rest } = e;
+  return rest;
+});
+
 /** Makes a new track from a drawing, `scale` times its size. */
 export function trackFromDrawing(drawing: Drawing, name: string, scale = 1): { doc: TrackDocument; notes: readonly string[] } {
   const made: Imported = toElements(drawing, [scale, 0, 0, scale, 0, 0]);
   const round = (v: number) => Math.round(v * scale * 100) / 100;
   const blank = createDocument({ title: name, widthMm: round(drawing.widthMm), heightMm: round(drawing.heightMm) });
   const widthMm = made.lineWidthMm ?? blank.line.widthMm;
-  // Lines of the usual width follow the document, so that changing it once changes them all.
-  const elements = made.elements.map((e) => {
-    if (e.type !== 'path' || e.widthMm !== widthMm) return e;
-    const { widthMm: _, ...rest } = e;
-    return rest;
-  });
   // The same gate as every other file, so nothing gets in that could not be saved and opened again.
-  const parsed = parseDocument(JSON.parse(writeDocument({ ...blank, line: { ...blank.line, widthMm }, elements })));
+  const parsed = parseDocument(JSON.parse(writeDocument({ ...blank, line: { ...blank.line, widthMm }, elements: following(made.elements, widthMm) })));
   return parsed.ok ? { doc: parsed.doc, notes: [...made.notes, ...parsed.warnings] } : { doc: blank, notes: [parsed.error] };
+}
+
+/** Puts a drawing into the middle of a track that is already there. `ids` are the new things on it. */
+export function addDrawing(doc: TrackDocument, drawing: Drawing, scale = 1): { doc: TrackDocument; ids: ReadonlySet<Id>; notes: readonly string[] } {
+  const middle = (board: number, size: number) => Math.round((board - size * scale) / 2);
+  const made = toElements(drawing, [scale, 0, 0, scale, middle(doc.board.widthMm, drawing.widthMm), middle(doc.board.heightMm, drawing.heightMm)], doc.board.color);
+  const alone = { ...createDocument(), layers: doc.layers, elements: following(made.elements, doc.line.widthMm) };
+  const parsed = parseDocument(JSON.parse(writeDocument(alone)));
+  if (!parsed.ok) return { doc, ids: new Set(), notes: [parsed.error] };
+  return { ...pasteFragment(doc, { elements: parsed.doc.elements, assets: {} }), notes: [...made.notes, ...parsed.warnings] };
 }
