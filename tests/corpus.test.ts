@@ -19,7 +19,7 @@ import { DEFAULT_PRINT } from '@/core/print/options';
 import { planPrint } from '@/core/print/plan';
 import { brightnessOf } from '@/core/raster';
 import { ROBOT_PRESETS } from '@/core/robot/profile';
-import { findProfile } from '@/core/rules/profiles';
+import { PROFILES, findProfile } from '@/core/rules/profiles';
 import { checkTrack, problemsOf } from '@/core/rules/report';
 import type { RuleItem } from '@/core/rules/types';
 import { buildScene } from '@/core/scene/build';
@@ -213,6 +213,15 @@ describe('moving, reading and writing', () => {
     expect(printed(secret)(700, 200)).toBe(false);
     expect(exportSvg(secret)).not.toContain('Rahim');
     expect(exportDxf(secret)).toBe(exportDxf(doc));
+  });
+
+  it.each(PROFILES.map((p) => [p.id, p] as const))('no distance is said to be below zero, whatever sticks out: %s', (_, profile) => {
+    for (const { id } of EXAMPLES) {
+      const doc = example(id);
+      const report = checkTrack({ ...doc, board: { ...doc.board, widthMm: doc.board.widthMm / 2, heightMm: doc.board.heightMm / 3 } }, profile);
+      const said = [...problemsOf(report).flatMap((p) => [p.detail, ...p.places.flatMap((f) => [f.detail, f.value])]), ...report.rules.map((r) => r.measured)];
+      expect(said.filter((text) => /(^|\s)-\d/.test(text ?? '')), id).toEqual([]);
+    }
   });
 
   it('damaged and absurd files are refused or repaired, never opened as they are', () => {
