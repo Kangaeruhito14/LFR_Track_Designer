@@ -251,7 +251,9 @@ export async function download(page: Page, act: () => Promise<unknown>): Promise
   const files = () => new Map(readdirSync(folder).filter((f) => !/\.(crdownload|part)$/.test(f)).map((f) => [f, statSync(join(folder, f), { throwIfNoEntry: false })?.mtimeMs ?? 0]));
   const before = files();
   await act();
-  for (let i = 0; i < 600; i++) {
+  // The largest picture needs a few seconds, and more in a slower browser.
+  const end = Date.now() + 36_000 * SLOW;
+  while (Date.now() < end) {
     const found = [...files()].find(([name, time]) => before.get(name) !== time);
     if (found) {
       const path = join(folder, found[0]);
