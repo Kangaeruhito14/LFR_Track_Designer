@@ -206,6 +206,14 @@ describe('editing elements', () => {
     expect(poseOf(pasted.doc, copy)!.on!.s).toBeCloseTo(260, 6);
   });
 
+  it('from a layer that the other track does not have goes where such things belong', () => {
+    const note = { id: 'n', type: 'dimension' as const, layerId: 'mine', a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, offsetMm: 40 };
+    const from = { ...addElements(createDocument(), [note]), layers: [...createDocument().layers, { id: 'mine', name: 'Mine', visible: true, locked: false, prints: false }] };
+    const { doc } = pasteFragment(createDocument(), copyElements(from, new Set(['n'])));
+    // A measurement must not start to print because it was copied.
+    expect(doc.elements.map((e) => e.layerId)).toEqual([LAYER.notes]);
+  });
+
   it('groups, selects as one, and ungroups', () => {
     const doc = addElements(createDocument(), [component('a', 'circle'), component('b', 'circle')]);
     const grouped = groupElements(doc, new Set(['a', 'b']));
