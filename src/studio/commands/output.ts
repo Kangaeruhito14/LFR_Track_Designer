@@ -59,9 +59,10 @@ export const downloadPng = (doc: TrackDocument, options: { dpi: number; transpar
   attempt(async () => {
     const png = await scenePng(buildScene(doc, { print: true }), {
       ...options, assets: doc.assets,
-      onProgress(share) {
+      async onProgress(share) {
         if (job.stopped?.()) throw new Stopped();
         job.onProgress?.(share);
+        await breathe();
       },
     });
     download(png, fileName(doc.title, 'png'), 'image/png');
