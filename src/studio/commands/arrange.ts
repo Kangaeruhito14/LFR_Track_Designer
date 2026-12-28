@@ -1,8 +1,9 @@
 /** Commands that work on whole things: move, turn, order, group, lock, delete. */
 import { boundsOf } from '@/core/document/bounds';
 import {
-  type IdSet, anchorOf, attachedTo, changeElements, elementById, removeElements, transformElements, withAnchor,
+  type IdSet, anchorOf, attachedTo, changeElements, elementById, isLoose, looseCount, removeElements, transformElements, withAnchor,
 } from '@/core/document/edit';
+import { kindName } from '@/core/document/make';
 import { anchorAt, resolveAnchor } from '@/core/document/paths';
 import type { Id, TrackDocument, TrackElement } from '@/core/document/types';
 import { isPickable } from '@/core/editing/hit';
@@ -16,9 +17,25 @@ import { movePoints, removePoints } from './lines';
 
 export const chosen = (s: StudioState = get()): TrackElement[] => s.history.present.elements.filter((e) => s.selection.has(e.id));
 
+/** How many of the selected things can be moved and turned. */
+export const looseChosen = (s: StudioState): number => looseCount(s.history.present, s.selection);
+
+/** Letters are never mirrored, so there is nothing to mirror about a single text. */
+export function canFlip(s: StudioState): boolean {
+  const loose = chosen(s).filter(isLoose);
+  return loose.length > 1 || (loose.length === 1 && loose[0].type !== 'text');
+}
+
 export function selectAll(): void {
   const doc = currentDoc();
   select(doc.elements.filter((e) => isPickable(doc, e)).map((e) => e.id));
+}
+
+/** The selection, and everything else on the board that is of the same kind: all gaps, all zigzags. */
+export function sameKind(s: StudioState = get()): Id[] {
+  const doc = s.history.present;
+  const kinds = new Set(chosen(s).map(kindName));
+  return doc.elements.filter((e) => s.selection.has(e.id) || (kinds.has(kindName(e)) && isPickable(doc, e))).map((e) => e.id);
 }
 
 export function removeSelection(): void {
