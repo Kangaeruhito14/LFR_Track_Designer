@@ -48,7 +48,7 @@ export function paint(nodes: readonly SceneNode[], prepared: Prepared, opacities
     out.push('q', `/O${value} gs`, ...commands, 'Q');
   };
 
-  /** Puts a picture with its top left corner `left`, `top` away from a point, turned about that point. */
+  /** Puts a picture with its top left corner `left`, `top` away from a point, turned about that point. A negative width mirrors it. */
   const picture = (name: string, at: Vec, rotation: number, left: number, top: number, w: number, h: number): string[] => {
     const [cos, sin] = [Math.cos(toRad(rotation)), Math.sin(toRad(rotation))];
     // A PDF picture is one unit wide and high, with its origin at the bottom left and y up.
@@ -79,7 +79,8 @@ export function paint(nodes: readonly SceneNode[], prepared: Prepared, opacities
         return;
       case 'image': {
         const name = prepared.images.get(node.assetId);
-        if (name) faded(node.opacity, picture(name, node, node.rotation, -node.widthMm / 2, -node.heightMm / 2, node.widthMm, node.heightMm));
+        const w = node.mirrored ? -node.widthMm : node.widthMm;
+        if (name) faded(node.opacity, picture(name, node, node.rotation, -w / 2, -node.heightMm / 2, w, node.heightMm));
         return;
       }
       case 'text': {
