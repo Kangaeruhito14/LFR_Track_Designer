@@ -1,5 +1,5 @@
 /** Exact numbers for the chosen points of a line, and for the piece of line between two of them. */
-import { type PathShape, edgeCount, rawEdge, resolvePath } from '@/core/geometry/path';
+import { type PathNode, type PathShape, edgeCount, rawEdge, resolvePath } from '@/core/geometry/path';
 import { type EdgeKind, edgeKind, nodeIndex } from '@/core/geometry/shape';
 import { segLength } from '@/core/geometry/segment';
 import { dist, toDeg, toRad } from '@/core/geometry/vec';
@@ -10,9 +10,9 @@ import { type PointKind, placePoint, removePoints, setEdge, setEdgeBulge, setEdg
 import { useStudio, useUnit } from '../state/store';
 import { type Shaped, bulgeRadius, shapeOf } from '../tools/points';
 import { NumberField, Segmented } from '../ui/controls';
-import { Section } from './parts';
+import { Section, same } from './parts';
 
-const same = <T,>(values: readonly T[]): T | null => (values.every((v) => v === values[0]) ? values[0] : null);
+const kindOf = (n: PathNode): PointKind => (n.in || n.out ? 'smooth' : n.radius ? 'rounded' : 'corner');
 
 /** The piece between two neighbouring points, by the index of its first point. */
 function chosenEdge(shape: PathShape, picked: readonly number[]): number | null {
@@ -60,8 +60,7 @@ export function PointFields({ element }: { element: Shaped }) {
   const chosen = picked.map((i) => shape.nodes[i]);
   const only = chosen.length === 1 ? chosen[0] : null;
   const isEnd = (i: number): boolean => !shape.closed && (i === 0 || i === shape.nodes.length - 1);
-  const inner = picked.filter((i) => !isEnd(i));
-  const kinds = inner.map((i): PointKind => { const n = shape.nodes[i]; return n.in || n.out ? 'smooth' : n.radius ? 'rounded' : 'corner'; });
+  const inner = picked.filter((i) => !isEnd(i)).map((i) => shape.nodes[i]);
   const corners = resolvePath(shape).corners;
   const got = only ? corners.find((c) => shape.nodes[c.node].id === only.id) : undefined;
   const short = got && got.requested > 0 && got.radius < got.requested - 0.5;
@@ -77,11 +76,11 @@ export function PointFields({ element }: { element: Shaped }) {
         )}
         {inner.length > 0 && (
           <Segmented<PointKind>
-            label="Corner" value={same(kinds)} options={[{ value: 'corner', label: 'Sharp' }, { value: 'rounded', label: 'Rounded' }, { value: 'smooth', label: 'Free curve' }]} onChange={setPointKind}
+            label="Corner" value={same(inner, kindOf)} options={[{ value: 'corner', label: 'Sharp' }, { value: 'rounded', label: 'Rounded' }, { value: 'smooth', label: 'Free curve' }]} onChange={setPointKind}
           />
         )}
-        {inner.length > 0 && kinds.every((k) => k !== 'smooth') && (
-          <NumberField label="Radius" value={same(inner.map((i) => shape.nodes[i].radius ?? 0))} min={0} max={20000} step={5} onChange={setPointRadius} />
+        {inner.length > 0 && inner.every((n) => kindOf(n) !== 'smooth') && (
+          <NumberField label="Radius" value={same(inner, (n) => n.radius ?? 0)} min={0} max={20000} step={5} onChange={setPointRadius} />
         )}
         {short && <p className="note note-warn">Only {formatLength(got.radius, unit)} fits here, because the straights are too short.</p>}
         <div className="buttons">
