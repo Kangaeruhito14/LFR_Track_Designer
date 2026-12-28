@@ -1,6 +1,7 @@
 /** Buttons with words, and buttons that only show an icon. */
 import { type ButtonHTMLAttributes, forwardRef } from 'react';
 import { Icon, type IconName } from './Icon';
+import type { Side } from './tips';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   tone?: 'plain' | 'primary' | 'go' | 'quiet' | 'danger';
@@ -23,16 +24,16 @@ interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   label: string;
   keys?: string;
   pressed?: boolean;
-  tip?: 'below' | 'above' | 'right' | 'left';
+  tip?: Side;
   size?: number;
 }
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { icon, label, keys, pressed, tip = 'below', size, className = '', ...rest }, ref,
+  { icon, label, keys, pressed, tip, size, className = '', ...rest }, ref,
 ) {
   return (
     <button
-      ref={ref} type="button" className={`icon-btn ${className}`} aria-label={label} aria-pressed={pressed} data-tip={keys ? `${label}  ${keys}` : label} data-tip-side={tip} {...rest}
+      ref={ref} type="button" className={`icon-btn ${className}`} aria-label={label} aria-pressed={pressed} data-tip={label} data-tip-keys={keys} data-tip-side={tip} {...rest}
     >
       <Icon name={icon} size={size} />
     </button>
