@@ -40,7 +40,8 @@ export function buildScene(doc: TrackDocument, options: SceneOptions = {}): Scen
     if (e.type === 'zone') {
       if (!e.flipsLine) nodes.push({ kind: 'shape', id: e.id, contours: [outlineOf(e.outline)], fill: inkColor(doc, e.fill) });
     } else if (Object.hasOwn(doc.assets, e.assetId)) {
-      nodes.push({ kind: 'image', id: e.id, assetId: e.assetId, x: e.x, y: e.y, widthMm: e.widthMm, heightMm: e.heightMm, rotation: e.rotation, opacity: e.opacity });
+      const { id, assetId, x, y, widthMm, heightMm, rotation, mirrored, opacity } = e;
+      nodes.push({ kind: 'image', id, assetId, x, y, widthMm, heightMm, rotation, mirrored, opacity });
     }
   }
 
