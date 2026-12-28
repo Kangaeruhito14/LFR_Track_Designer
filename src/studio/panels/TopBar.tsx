@@ -4,6 +4,7 @@ import { SITE } from '@/config/site';
 import { Button, IconButton } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Mark } from '@/ui/Mark';
+import { explain } from '@/ui/tips';
 import { downloadTrack } from '../commands/files';
 import { runCommand, useCommand } from '../commands/table';
 import { showKeys } from '../commands/keys';
@@ -95,7 +96,7 @@ function Title() {
         bare label="Name of the track" name="title" value={title} maxLength={120}
         onChange={(v) => { if (v.trim()) edit('Rename track', (doc) => ({ ...doc, title: v.trim() }), { merge: 'title' }); }}
       />
-      <span className={`save-state${bad ? ' is-bad' : ''}`} role="status" title={state === 'new' ? 'Your first change saves it in this browser' : undefined}>{SAVE_TEXT[state]}</span>
+      <span className={`save-state${bad ? ' is-bad' : ''}`} role="status" {...explain(state === 'new' ? 'Your first change saves it in this browser' : undefined)}>{SAVE_TEXT[state]}</span>
     </div>
   );
 }
@@ -105,7 +106,7 @@ function CheckChip() {
   // A narrow window has only room for the sign, so the words are also the name of the button.
   return (
     <button
-      type="button" className={`chip chip-${tone}`} aria-label={text} data-tip="Show the checks"
+      type="button" className={`chip chip-${tone}`} aria-label={text} {...explain('Show the checks')}
       onClick={() => set((s) => ({ panel: s.panel === 'checks' ? 'properties' : 'checks' }))}
     >
       <Icon name={tone === 'good' ? 'check' : tone === 'bad' ? 'error' : tone === 'warn' ? 'warning' : 'clock'} size={16} /><span>{text}</span>
@@ -132,7 +133,7 @@ export function TopBar() {
       <Title />
       <History />
       <CheckChip />
-      <Button className="top-drive" icon="play" tone="go" onClick={() => runCommand('drive')} data-tip="Send a robot round the track  D">Test drive</Button>
+      <Button className="top-drive" icon="play" tone="go" onClick={() => runCommand('drive')} {...explain('Send a robot round the track', 'below', 'D')}>Test drive</Button>
       <span className="top-group top-output">
         <Button onClick={() => runCommand('share')}>Share</Button>
         <Button onClick={() => runCommand('export')}>Export</Button>
