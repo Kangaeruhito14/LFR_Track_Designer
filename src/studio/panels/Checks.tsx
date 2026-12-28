@@ -2,14 +2,13 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { nameOf } from '@/core/document/make';
 import * as B from '@/core/geometry/bounds';
+import { type Vec, clamp } from '@/core/geometry/vec';
 import { PAPERS } from '@/core/print/options';
 import { reportPages } from '@/core/print/report';
-import { show } from '@/core/rules/checks/check';
-import { FIX_LABEL, applyAll, canFix } from '@/core/rules/fix';
 import { PROFILES } from '@/core/rules/profiles';
-import { type Problem, STATUS_TEXT, problemsOf, profileOf } from '@/core/rules/report';
-import type { Finding, Fix, RuleProfile, RuleResult, Severity } from '@/core/rules/types';
-import { countOf, toUnit, trimNumber } from '@/core/units';
+import { OUTCOME_TEXT, type Problem, STATUS_TEXT, countsOf, problemsOf, profileOf } from '@/core/rules/report';
+import type { Finding, RuleProfile, RuleResult, Severity } from '@/core/rules/types';
+import { toUnit, trimNumber } from '@/core/units';
 import { Button } from '@/ui/Button';
 import { Icon, type IconName } from '@/ui/Icon';
 import { downloadPdf } from '../commands/output';
@@ -17,6 +16,7 @@ import { runCommand } from '../commands/table';
 import { useAnalysis } from '../state/analysis';
 import { currentDoc, edit, select, set, useStudio, zoomTo } from '../state/store';
 import { Select } from '../ui/controls';
+import { Repair } from './parts';
 
 const ICON: Readonly<Record<Severity, IconName>> = { error: 'error', warning: 'warning', info: 'info' };
 const NAME: Readonly<Record<Severity, string>> = { error: 'Problem', warning: 'Warning', info: 'Note' };
@@ -24,21 +24,16 @@ const NAME: Readonly<Record<Severity, string>> = { error: 'Problem', warning: 'W
 /** Points places out on the board, and comes closer when they could be overlooked. */
 function lookAt(places: readonly Finding[]): void {
   set({ finding: places.length === 1 ? places[0].id : null });
-  const known = new Set(currentDoc().elements.map((e) => e.id));
+  const { board, elements } = currentDoc();
+  const known = new Set(elements.map((e) => e.id));
   const ids = [...new Set(places.flatMap((f) => f.elementIds))].filter((id) => known.has(id));
   if (ids.length > 0) select(ids);
   const points = places.flatMap((f) => f.at);
   if (points.length === 0) return;
-  const box = B.ofPoints(points);
+  // What lies beside the board is shown together with the nearest edge. Otherwise nobody sees which way is back.
+  const nearest = (p: Vec): Vec => ({ x: clamp(p.x, 0, board.widthMm), y: clamp(p.y, 0, board.heightMm) });
+  const box = B.ofPoints(points.flatMap((p) => [p, nearest(p)]));
   zoomTo(B.expand(box, Math.max(180, B.width(box) * 0.25)));
-}
-
-function Repair({ fixes }: { fixes: readonly Fix[] }) {
-  const doc = useStudio((s) => s.history.present);
-  const possible = fixes.filter((fix) => canFix(doc, fix));
-  if (possible.length === 0) return null;
-  const label = FIX_LABEL[possible[0].kind];
-  return <Button small icon="fix" onClick={() => edit(label, (now) => applyAll(now, possible))}>{label}{possible.length > 1 ? ` (${possible.length})` : ''}</Button>;
 }
 
 /** One of several places with the same problem. */
@@ -54,7 +49,7 @@ function Place({ finding }: { finding: Finding }) {
     <li ref={row} className={on ? 'is-on' : undefined}>
       <button type="button" aria-pressed={on} onClick={() => lookAt([finding])}>
         <span>{element ? nameOf(element) : 'Track'}</span>
-        {finding.measured !== undefined && finding.unit !== undefined && <b>{show(finding.measured, finding.unit)}</b>}
+        {finding.value && <b>{finding.value}</b>}
         {at && <small>x {where(at.x)} y {where(at.y)}</small>}
       </button>
       {on && <p>{finding.detail}</p>}
@@ -100,20 +95,18 @@ function Entry({ problem }: { problem: Problem }) {
   );
 }
 
-const OUTCOME: Readonly<Record<RuleResult['outcome'], { icon: IconName; name: string }>> = {
-  pass: { icon: 'check', name: 'Fine' }, problem: { icon: 'error', name: 'Not met' }, manual: { icon: 'person', name: 'Look yourself' }, unspecified: { icon: 'minus', name: 'Not in the rulebook' },
-  'not-applicable': { icon: 'minus', name: 'Nothing on this track' },
+const OUTCOME_ICON: Readonly<Record<RuleResult['outcome'], IconName>> = {
+  pass: 'check', problem: 'error', manual: 'person', unspecified: 'minus', 'not-applicable': 'minus',
 };
 
 function Rule({ result }: { result: RuleResult }) {
-  const { icon, name } = OUTCOME[result.outcome];
   const soft = result.outcome === 'problem' && result.item.severity !== 'error';
   return (
     <li className={`rule rule-${soft ? 'soft' : result.outcome}`}>
-      <Icon name={soft ? 'warning' : icon} size={16} />
+      <Icon name={soft ? 'warning' : OUTCOME_ICON[result.outcome]} size={16} />
       <span>
         <span>{result.item.text}</span>
-        <small>{name}{result.measured ? `. Measured: ${result.measured}` : ''}{result.item.clause ? `. Rule ${result.item.clause}` : ''}</small>
+        <small>{OUTCOME_TEXT[result.outcome]}{result.measured ? `. Measured: ${result.measured}` : ''}{result.item.clause ? `. Rule ${result.item.clause}` : ''}</small>
       </span>
     </li>
   );
@@ -177,6 +170,8 @@ export function Checks() {
   const { result, state, of } = useAnalysis();
   const profile = profileOf(doc);
   const problems = result ? problemsOf(result.report) : [];
+  const status = result?.report.status;
+  const bad = problems[0]?.severity === 'error';
   const old = of !== doc;
   return (
     <div className="checks">
@@ -185,10 +180,10 @@ export function Checks() {
       {state === 'failed' && <p className="note note-warn">The check stopped unexpectedly, so nothing here was checked.</p>}
       {result && (
         <div className={old ? 'is-old' : undefined} aria-busy={old}>
-          <p className={`verdict verdict-${result.report.status}`} role="status">
-            <Icon name={result.report.status === 'problems' ? 'warning' : result.report.status === 'not-checked' ? 'info' : 'check'} />
+          <p className={`verdict verdict-${status}${bad ? ' is-bad' : ''}`} role="status">
+            <Icon name={bad ? 'error' : status === 'problems' ? 'warning' : status === 'not-checked' ? 'info' : 'check'} />
             <span>
-              {result.report.status === 'problems' ? <>{countOf(problems.filter((p) => p.severity !== 'info').length, 'thing')} to look at</> : STATUS_TEXT[result.report.status]}
+              {status === 'problems' ? countsOf(problems).join(', ') : STATUS_TEXT[result.report.status]}
               <small>We measure the drawing. The organiser decides whether a track is allowed.</small>
             </span>
           </p>
