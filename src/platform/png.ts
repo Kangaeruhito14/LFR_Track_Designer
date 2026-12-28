@@ -11,6 +11,8 @@ import { sceneToSvg } from '@/core/export/svg';
 
 const TILE_WIDTH = 2048;
 const TILE_HEIGHT = 1024;
+/** Chrome packs the file on the thread that also draws the page, so it only gets this many bytes at a time. */
+const PORTION = 8_000_000;
 /** More pixels than this would take minutes and hundreds of megabytes. */
 export const MOST_PIXELS = 400_000_000;
 
@@ -18,7 +20,8 @@ export interface PngOptions {
   readonly dpi: number;
   readonly assets?: Readonly<Record<string, ImageAsset>>;
   readonly transparent?: boolean;
-  readonly onProgress?: (share: number) => void;
+  /** The work goes on when this is done, so the page can draw itself and answer clicks meanwhile. */
+  readonly onProgress?: (share: number) => void | Promise<void>;
 }
 
 export const pngSize = (scene: Scene, dpi: number): { width: number; height: number } => ({
@@ -86,6 +89,7 @@ export async function scenePng(scene: Scene, options: PngOptions): Promise<Blob>
 
   for (let top = 0; top < height; top += TILE_HEIGHT) {
     const rows = Math.min(TILE_HEIGHT, height - top);
+    const done = (share: number) => options.onProgress?.((top + rows * share) / height);
     const stride = width * channels + 1;
     // The first byte of every row says how it is encoded. 0 is "as it is".
     const band = new Uint8Array(stride * rows);
@@ -95,6 +99,8 @@ export async function scenePng(scene: Scene, options: PngOptions): Promise<Blob>
         assets: options.assets, transparent: options.transparent, area: B.rect(left * mmPerPx, top * mmPerPx, cols * mmPerPx, rows * mmPerPx),
       }).replace(/ width="[^"]*" height="[^"]*"/, ` width="${cols}" height="${rows}" preserveAspectRatio="none"`);
       const { data } = await drawTile(svg, cols, rows, ctx);
+      // Drawing the rows is about half of the work, and packing them is the other half.
+      await done((0.5 * left) / width);
       for (let y = 0; y < rows; y++) {
         let to = y * stride + 1 + left * channels;
         for (let from = y * cols * 4, end = from + cols * 4; from < end; from += 4) {
@@ -105,8 +111,10 @@ export async function scenePng(scene: Scene, options: PngOptions): Promise<Blob>
         }
       }
     }
-    await writer.write(band);
-    options.onProgress?.((top + rows) / height);
+    for (let from = 0; from < band.length; from += PORTION) {
+      await writer.write(band.subarray(from, from + PORTION));
+      await done(0.5 + 0.5 * Math.min(1, (from + PORTION) / band.length));
+    }
   }
   await writer.close();
   await reading;
