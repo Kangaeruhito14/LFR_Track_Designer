@@ -6,7 +6,7 @@
  */
 import type { IdSet } from '../document/edit';
 import { isVisible, pathsOf, poseOf, type TrackPath } from '../document/paths';
-import type { Id, TrackDocument } from '../document/types';
+import type { Id, TrackDocument, TrackElement } from '../document/types';
 import * as B from '../geometry/bounds';
 import { nearestOnPath } from '../geometry/path';
 import { type Vec, addScaled, dist, dot, fromAngle, sub, toRad } from '../geometry/vec';
@@ -140,6 +140,14 @@ export interface MovingThing {
   readonly ends: readonly FreeEnd[];
   /** The point that is kept on the grid. */
   readonly anchor: Vec;
+}
+
+/** The point of a thing that a person expects on the grid. */
+export function anchorPoint(e: TrackElement | undefined, box: B.Bounds): Vec {
+  if (e?.type === 'component' || e?.type === 'text') return { x: e.x, y: e.y };
+  if (e?.type === 'path') return e.shape.nodes[0];
+  if (e?.type === 'zone') return e.outline.nodes[0];
+  return { x: box.minX, y: box.minY };
 }
 
 /** Corrects the movement of a dragged selection. */
