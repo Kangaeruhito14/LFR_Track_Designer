@@ -1213,6 +1213,10 @@
   color: var(--warn);
 }
 
+.verdict.is-bad > .icon {
+  color: var(--stop);
+}
+
 .verdict-passed > .icon,
 .verdict-needs-review > .icon {
   color: var(--go);
