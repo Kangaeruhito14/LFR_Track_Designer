@@ -58,6 +58,16 @@ describe.each([['light', false], ...(FIREFOX ? [] : [['dark', true] as const])] 
       await keys(page, 'Escape');
       await page.waitForFunction(() => !document.querySelector('dialog[open]'));
     }
+    await keys(page, 'Control+a');
+    await press(page, 'Edit', 'menuitem');
+    await choose(page, 'Save to My parts…');
+    await page.waitForSelector('.part-new');
+    await found.look(page, 'Save to My parts…');
+    await page.keyboard.press('Enter');
+    await press(page, 'More for Part 1');
+    await found.look(page, 'the library with a part of my own');
+    await choose(page, 'Rename');
+    await found.look(page, 'a part that gets another name');
     expect(found.list).toEqual([]);
   });
 });
