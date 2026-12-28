@@ -18,8 +18,8 @@ import { say } from '@/ui/messages';
 import { beginTrack, saveNow, textOf } from '../state/autosave';
 import { currentDoc, edit, get, openDialog } from '../state/store';
 
-/** A drawing from another program that waits for its size. */
-export const useImport = create<{ drawing: Drawing | null; name: string }>(() => ({ drawing: null, name: '' }));
+/** A drawing from another program that waits for its size. `onto`: it came onto the board, so it probably belongs there. */
+export const useImport = create<{ drawing: Drawing | null; name: string; onto: boolean }>(() => ({ drawing: null, name: '', onto: false }));
 
 const TRACK_FILES = '.trackforge,.json,.svg,.txt,image/svg+xml,application/json';
 
@@ -43,8 +43,8 @@ export const asNew = (doc: TrackDocument): TrackDocument => ({ ...doc, id: newId
 
 const isImage = (file: File): boolean => IMAGE_TYPES.split(',').includes(file.type);
 
-/** Opens whatever was picked or dropped: a track, a drawing or a picture. */
-export async function takeFile(file: File, at?: Vec): Promise<void> {
+/** Opens a track, a drawing or a picture. `onto` when it was dropped or pasted onto the board, and not picked. */
+export async function takeFile(file: File, onto = false, at?: Vec): Promise<void> {
   if (isImage(file)) {
     await addPicture(file, 'print', at);
     return;
@@ -57,7 +57,7 @@ export async function takeFile(file: File, at?: Vec): Promise<void> {
   if (opened.kind === 'error') {
     say(opened.message, 'bad');
   } else if (opened.kind === 'drawing') {
-    useImport.setState({ drawing: opened.drawing, name: opened.name });
+    useImport.setState({ drawing: opened.drawing, name: opened.name, onto });
     openDialog('import');
   } else if (await switchTo(asNew(opened.doc), null, true)) {
     say(opened.notes.length > 0 ? `Opened. ${opened.notes.join(' ')}` : `Opened “${opened.doc.title}”.`, opened.notes.length > 0 ? 'bad' : 'good');
