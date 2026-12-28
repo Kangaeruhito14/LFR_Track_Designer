@@ -2,7 +2,7 @@
 import type { Page } from 'puppeteer-core';
 import { describe, expect, it } from 'vitest';
 import { FIREFOX, PHONE, boardOf, choose, click, drawn, keys, opened, press, visit } from './browser';
-import { hardToRead, nameless, tooSmall } from './reading';
+import { badScrolling, hardToRead, nameless, tooSmall } from './reading';
 
 const WINDOWS: readonly (readonly [menu: string, entry: string])[] = [
   ['File', 'New track…'], ['File', 'Versions…'], ['File', 'Share as a link…'], ['File', 'Export…'], ['File', 'Print…'],
@@ -14,7 +14,9 @@ class Findings {
   private readonly found = new Map<string, string>();
   async look(page: Page, where: string): Promise<void> {
     await drawn(page);
-    for (const w of [...await hardToRead(page), ...await nameless(page), ...await tooSmall(page)]) if (!this.found.has(w)) this.found.set(w, where);
+    for (const check of [hardToRead, nameless, tooSmall, badScrolling]) {
+      for (const wrong of await check(page)) if (!this.found.has(wrong)) this.found.set(wrong, where);
+    }
   }
   get list(): string[] {
     return [...this.found].map(([what, where]) => `${where}: ${what}`);
@@ -50,7 +52,8 @@ describe.each([['light', false], ...(FIREFOX ? [] : [['dark', true] as const])] 
   });
 
   it('windows', async () => {
-    const page = await visit('/studio/?template=desk-track', { dark });
+    // By night on a small screen, where most of them have to scroll.
+    const page = await visit('/studio/?template=desk-track', { dark, height: dark ? 560 : 850 });
     await opened(page);
     const found = new Findings();
     for (const [menu, entry] of WINDOWS) {
