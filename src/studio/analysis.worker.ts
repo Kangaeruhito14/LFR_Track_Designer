@@ -8,10 +8,12 @@ import { checkTrack } from '@/core/rules/report';
 import type { RuleReport } from '@/core/rules/types';
 import { type RouteLeg, type RouteStatus, findRoute } from '@/core/topology/route';
 
-/** A place where the robot has to choose. */
+/** One time that the robot comes to a junction and has to choose. `node` tells which junction it is. */
 export interface Choice {
+  readonly node: number;
   readonly point: Vec;
   readonly arrive: { readonly pathId: string; readonly s: number; readonly forward: boolean };
+  readonly legMm: number;
   readonly options: readonly { readonly turn: Turn; readonly turnDeg: number }[];
   readonly taken: Turn | null;
   readonly why: 'straight' | 'chosen' | 'guess';
@@ -45,7 +47,7 @@ function analyse(doc: TrackDocument): Analysis {
       status: route.status,
       legs: route.legs,
       choices: route.decisions.map((d) => ({
-        point: d.point, arrive: d.arrive, why: d.why, taken: d.options[d.taken]?.name ?? null,
+        node: d.node, point: d.point, arrive: d.arrive, legMm: d.legMm, why: d.why, taken: d.options[d.taken]?.name ?? null,
         options: d.options.flatMap((o) => (o.name ? [{ turn: o.name, turnDeg: o.turnDeg }] : [])),
       })),
     },
