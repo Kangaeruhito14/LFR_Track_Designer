@@ -82,6 +82,25 @@ describe('saving', () => {
   });
 });
 
+it('versions that cannot be read are not called missing, and a name that was not saved is not lost', async () => {
+  const page = await drawnTrack();
+  await page.evaluate(() => {
+    const real = IDBObjectStore.prototype.index;
+    IDBObjectStore.prototype.index = function (name) {
+      if (this.name === 'versions') throw new Error('The disk is full of holes.');
+      return real.call(this, name);
+    };
+  });
+  await press(page, 'File', 'menuitem');
+  await choose(page, 'Versions…');
+  await says(page, 'dialog', /could not be read/);
+  expect(await textOf(page, 'dialog')).not.toContain('no versions');
+  await page.type('.version-new input', 'Before the race');
+  await press(page, 'Save this version');
+  await says(page, '.toast', /The disk is full of holes/);
+  expect(await page.$eval('.version-new input', (e) => (e as HTMLInputElement).value)).toBe('Before the race');
+});
+
 it('a version brings an earlier state back, and undo brings the newer one back', async () => {
   const page = await drawnTrack();
   const before = await saved(page);
