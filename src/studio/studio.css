@@ -685,6 +685,12 @@
   stroke-width: 1.5;
 }
 
+/* Easier to hit with a finger than the mark itself. */
+.junction .junction-reach {
+  fill: transparent;
+  stroke: none;
+}
+
 .junction path {
   fill: none;
   stroke: #0b1220;
@@ -698,11 +704,11 @@
   cursor: pointer;
 }
 
-.junction.is-open:hover circle {
+.junction.is-open:hover circle:not(.junction-reach) {
   fill: #d9f2f8;
 }
 
-.junction.is-guess circle {
+.junction.is-guess circle:not(.junction-reach) {
   stroke-dasharray: 3 2.5;
 }
 
@@ -1452,6 +1458,13 @@
   grid-template-columns: 80px 1fr;
   align-items: center;
   gap: 2px 6px;
+}
+
+.junctions .again {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .junctions small {
