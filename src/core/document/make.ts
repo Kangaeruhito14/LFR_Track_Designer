@@ -14,7 +14,9 @@ export type Item =
   | { readonly type: 'component'; readonly kind: string }
   | { readonly type: 'marker'; readonly kind: MarkerKind }
   | { readonly type: 'span'; readonly kind: SpanKind }
-  | { readonly type: 'prop'; readonly kind: PropKind };
+  | { readonly type: 'prop'; readonly kind: PropKind }
+  /** A part of the person's own, see part.ts. `kind` is its id. */
+  | { readonly type: 'own'; readonly kind: Id; readonly part: TrackDocument };
 
 const HOME: Readonly<Record<ElementType, string>> = {
   path: LAYER.track, component: LAYER.track, span: LAYER.track, zone: LAYER.track,
@@ -71,6 +73,7 @@ export function itemName(item: Item): string {
   if (item.type === 'component') return componentDef(item.kind)?.label ?? item.kind;
   if (item.type === 'marker') return MARKER_PRESETS[item.kind].name;
   if (item.type === 'prop') return PROP_PRESETS[item.kind].name;
+  if (item.type === 'own') return item.part.title;
   return SPAN_NAME[item.kind];
 }
 
