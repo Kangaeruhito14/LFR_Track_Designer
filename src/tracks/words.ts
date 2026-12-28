@@ -1,5 +1,6 @@
 /** How the page writes dates and sizes. */
 import { countOf, trimNumber } from '@/core/units';
+import type { Amount } from '@/storage/backup';
 import { BIN_DAYS } from '@/storage/tracks';
 
 const DAY = 86_400_000;
@@ -20,6 +21,10 @@ export function timeLeft(deletedAt: string, now = new Date()): string {
   const days = Math.ceil((new Date(deletedAt).getTime() + BIN_DAYS * DAY - now.getTime()) / DAY);
   return days > 0 ? `deleted for good in ${countOf(days, 'day')}` : 'deleted for good today';
 }
+
+/** "3 tracks", "1 part", "3 tracks and 1 part" */
+export const amount = ({ tracks, parts }: Amount): string =>
+  [...(tracks > 0 || parts === 0 ? [countOf(tracks, 'track')] : []), ...(parts > 0 ? [countOf(parts, 'part')] : [])].join(' and ');
 
 /** "640 kB", "3.2 MB" */
 export const bytes = (n: number): string => (n < 1_000_000 ? `${Math.max(1, Math.round(n / 1000))} kB` : `${trimNumber(n / 1_000_000, 1)} MB`);
