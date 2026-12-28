@@ -6,7 +6,7 @@ import type { Page } from 'puppeteer-core';
 import { describe, expect, it } from 'vitest';
 import { writeDocument } from '@/core/document/parse';
 import { TEMPLATES, findTemplate } from '@/templates';
-import { by, chooseFile, click, download, follow, press, saved, says, textOf, visit } from './browser';
+import { by, chooseFile, click, download, follow, opened, press, saved, says, textOf, visit } from './browser';
 
 /** Track files as somebody would have downloaded them. */
 const files = (ids: readonly string[]): string[] => {
@@ -19,8 +19,9 @@ const files = (ids: readonly string[]): string[] => {
 };
 const names = (page: Page): Promise<string[]> => page.$$eval('.track h2', (all) => all.map((h) => (h as HTMLElement).innerText));
 const shows = async (page: Page, expected: readonly string[]): Promise<void> => {
-  await page.waitForFunction((n) => document.querySelectorAll('.track').length === n && !document.querySelector('.track > input'), { timeout: 8000 }, expected.length).catch(() => undefined);
-  expect((await names(page)).sort()).toEqual([...expected].sort());
+  const wanted = [...expected].sort();
+  await page.waitForFunction((all) => JSON.stringify([...document.querySelectorAll<HTMLElement>('.track h2')].map((h) => h.innerText).sort()) === all, { timeout: 8000 }, JSON.stringify(wanted)).catch(() => undefined);
+  expect((await names(page)).sort()).toEqual(wanted);
 };
 const withTracks = async (ids: readonly string[]): Promise<Page> => {
   const page = await visit('/tracks/');
@@ -33,9 +34,16 @@ const act = (page: Page, what: string, name: string): Promise<void> => press(pag
 it('renames, copies and downloads a track', async () => {
   const page = await withTracks(['valley-run', 'first-sprint']);
   await act(page, 'Rename', 'Valley run');
+  await page.evaluate(() => {
+    const seen = new Set<string>();
+    Object.assign(window, { seen });
+    new MutationObserver(() => { for (const h of document.querySelectorAll('.track h2')) seen.add(h.textContent!); }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
   await page.keyboard.type('Final 2027');
   await page.keyboard.press('Enter');
   await shows(page, ['Final 2027', 'First sprint']);
+  // The old name does not come back for a moment while the new one is stored.
+  expect(await page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen].sort())).toEqual(['Final 2027', 'First sprint']);
   await act(page, 'Rename', 'Final 2027');
   await page.keyboard.type('Changed my mind');
   await page.keyboard.press('Escape');
@@ -94,7 +102,7 @@ it('a backup brings everything to another browser, and nothing twice', async () 
   await says(other, '.toast', /3 tracks of .* were here already/);
   await shows(other, all);
   await follow(other, '::-p-xpath(//h2/a[text()="Rescue line drill"])');
-  await other.waitForSelector('.board-edge');
+  await opened(other);
   expect((await saved(other)).elements.length).toBeGreaterThan(3);
 });
 
@@ -112,7 +120,7 @@ it('says why a file cannot be added, and adds the others', async () => {
 it('an open studio follows, and deleting everything really empties the browser', async () => {
   const page = await withTracks(['desk-track']);
   const studio = await visit(await page.$eval('.track h2 a', (a) => a.getAttribute('href')!), { beside: page });
-  await studio.waitForSelector('.board-edge');
+  await opened(studio);
   await page.bringToFront();
   await act(page, 'Rename', 'Desk track');
   await page.keyboard.type('Wall track');
