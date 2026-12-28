@@ -93,7 +93,7 @@ export function NumberField({
     }
   };
   const scrub = (event: PointerEvent<HTMLLabelElement>): void => {
-    if (event.button !== 0 || value === null || disabled) return;
+    if (event.button !== 0 || value === null) return;
     const from = value;
     const x = event.clientX;
     let active = false;
@@ -122,7 +122,7 @@ export function NumberField({
       onBlur={() => { if (!commit()) { setTyped(null); setWrong(false); } }} onKeyDown={onKeyDown}
     />
   );
-  return bare ? field : <Field label={label} hint={hint} htmlFor={id} onScrub={scrub} wide={wide}>{field}</Field>;
+  return bare ? field : <Field label={label} hint={hint} htmlFor={id} onScrub={value === null || disabled ? undefined : scrub} wide={wide}>{field}</Field>;
 }
 
 /**
@@ -189,11 +189,13 @@ export function Select<T extends string>({ label, value, options, onChange, hint
   return bare ? field : <Field label={label} hint={hint} htmlFor={id} wide={wide}>{field}</Field>;
 }
 
-export function Segmented<T extends string>({ label, value, options, onChange, icons, bare }: {
-  label: string; value: T | null; options: readonly (Option<T> & { icon?: IconName })[]; onChange: (value: T) => void; icons?: boolean; bare?: boolean;
+/** `none` says what it is when no option fits. */
+export function Segmented<T extends string>({ label, value, options, onChange, icons, bare, none = 'Mixed' }: {
+  label: string; value: T | null; options: readonly (Option<T> & { icon?: IconName })[]; onChange: (value: T) => void; icons?: boolean; bare?: boolean; none?: string;
 }) {
+  const named = value !== null || bare;
   const group = (
-    <div className="segmented" role="group" aria-label={label}>
+    <div className="segmented" role="group" aria-label={named ? label : `${label}, ${none.toLowerCase()}`}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)} aria-label={icons ? o.label : undefined} data-tip={icons ? o.label : undefined}>
           {icons && o.icon ? <Icon name={o.icon} size={16} /> : o.label}
@@ -201,7 +203,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, i
       ))}
     </div>
   );
-  return bare ? group : <div className="field field-wide"><span className="field-label">{label}</span>{group}</div>;
+  return bare ? group : <div className="field field-wide"><span className="field-label">{label}{!named && <em>{none}</em>}</span>{group}</div>;
 }
 
 export function Toggle({ label, checked, onChange, hint, disabled }: {
@@ -226,7 +228,7 @@ export function ColorField({ label, value, onChange, choices, names }: {
   const shown = choices.find((c) => c.value === value)?.color ?? (value?.startsWith('#') ? value : '#000000');
   return (
     <div className="field field-wide">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{label}{value === null && <em>Mixed</em>}</label>
       <div className="swatches">
         {choices.map((c) => (
           <button
