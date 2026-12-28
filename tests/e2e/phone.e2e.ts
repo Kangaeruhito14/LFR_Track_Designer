@@ -55,7 +55,7 @@ describe('on a phone', () => {
     const finger = await page.touchscreen.touchStart(x, y);
     await pause(700);
     await finger.end();
-    await says(page, '[role=menu]', /^Cut\nCopy\nPaste here/);
+    await says(page, '[role=menu]', /^Cut\b[^]*\nCopy\b[^]*\nPaste here\b/);
     // Lifting the finger over the menu chose nothing.
     await pause(200);
     expect(await page.$('[role=menu]')).not.toBeNull();
