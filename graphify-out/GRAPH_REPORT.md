@@ -1,28 +1,28 @@
 # Graph Report - LFR Track  (2026-12-28)
 
 ## Corpus Check
-- 308 files · ~240,522 words
+- 311 files · ~243,081 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2403 nodes · 10756 edges · 100 communities (87 shown, 13 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 124 edges (avg confidence: 0.69)
+- 2424 nodes · 10839 edges · 97 communities (85 shown, 12 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 129 edges (avg confidence: 0.7)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `77da7f4c`
+- Built from commit: `69e10a4a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - First Implementation Priority List
 - browser.ts
-- site/facts.ts
-- Palette.tsx
+- Page.astro
+- Several.tsx
 - package.json
 - Server-Side Authorization
 - Versioned Semantic Design Document
-- points.ts
+- currentDoc
 - compilerOptions
 - Parametric Smart Components
 - Privacy-Friendly Defaults
@@ -34,69 +34,68 @@
 - Versioned SQL Migrations
 - support/build.ts
 - build.mjs
-- Layers.tsx
-- vec.ts
-- table.ts
+- Checks.tsx
 - path.ts
-- paths.ts
-- commands/files.ts
-- select.ts
 - Vec
+- document.test.ts
+- pointAtS
+- commands/files.ts
+- tools/index.ts
+- vec.ts
 - fields.tsx
 - import.test.ts
 - parse.ts
-- output.ts
+- say
 - pdf/index.ts
-- TrackDocument
+- paths.ts
 - list.ts
-- document.test.ts
-- hostile.test.ts
+- table.ts
+- print/report.ts
 - export/svg.ts
 - storage.test.ts
-- Print.tsx
-- panels/Drive.tsx
-- Library.tsx
-- track.ts
-- nodes.ts
-- store.ts
-- add
-- units.ts
-- buildScene
-- tools/place.ts
-- templates/index.ts
-- currentDoc
-- check.ts
-- draft.ts
+- export.test.ts
 - useStudio
+- presets.ts
+- track.ts
+- scene/build.ts
+- store.ts
+- points.ts
+- tiles.ts
+- buildScene
+- select.ts
+- templates/index.ts
+- arrange.ts
+- topology/route.ts
+- document/types.ts
+- tools/connect.ts
 - rules/types.ts
 - rules/report.ts
-- clearance.ts
+- poseOf
 - analysis.ts
 - make.ts
-- pen.ts
-- junctions.ts
-- newId
-- document/types.ts
+- OptionsBar.tsx
+- graph.ts
+- autosave.ts
+- dist
 - Design: the account-free, local-first rebuild
 - robot/drive.ts
 - Studio.tsx
 - How TrackForge is built
-- dxf.ts
-- Share.tsx
-- Checks.tsx
+- exportDxfOutlines
+- site/files.ts
+- ImageAsset
 - fix.ts
-- catalog.ts
+- toRad
 - geometry/bounds.ts
-- corpus/tracks.ts
-- tiles.tsx
-- compute
-- ink.ts
+- TrackDocument
+- text.ts
+- create.ts
+- clearance.ts
 - architecture.test.ts
-- Rules.tsx
-- Report.astro
+- layout.ts
+- StudioPicture.astro
 - TrackForge: briefing for agents
 - TrackForge
-- state/parts.ts
 - pictures.mjs
 - worker.js
 - 4. Approaches considered
@@ -106,8 +105,6 @@
 - No Fake Implementation Rule
 - Row Level Security On Every Table
 - TrackForge (product)
-- messages.ts
-- cleanParams
 
 ## God Nodes (most connected - your core abstractions)
 1. `TrackDocument` - 124 edges
@@ -122,37 +119,37 @@
 10. `buildScene()` - 55 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `open()` --calls--> `parseDocument()`  [EXTRACTED]
-  tests/hostile.test.ts → src/core/document/parse.ts
-- `everything()` --calls--> `findBends()`  [EXTRACTED]
-  tests/hostile.test.ts → src/core/analysis/bends.ts
 - `drawing()` --calls--> `factsOf()`  [EXTRACTED]
   tests/e2e/files.e2e.ts → src/core/analysis/facts.ts
 - `component()` --calls--> `cleanParams()`  [EXTRACTED]
   tests/support/build.ts → src/core/components/catalog.ts
 - `board()` --calls--> `createDocument()`  [EXTRACTED]
   tests/support/build.ts → src/core/document/create.ts
+- `saved()` --calls--> `parseDocument()`  [EXTRACTED]
+  tests/e2e/browser.ts → src/core/document/parse.ts
+- `open()` --calls--> `parseDocument()`  [EXTRACTED]
+  tests/hostile.test.ts → src/core/document/parse.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (100 total, 13 thin omitted)
+## Communities (97 total, 12 thin omitted)
 
 ### Community 0 - "First Implementation Priority List"
 Cohesion: 0.50
 Nodes (4): First Implementation Priority List, Measurement Tool, Node Editor, Pen Tool (Bezier)
 
 ### Community 1 - "browser.ts"
-Cohesion: 0.07
-Nodes (68): writeDocument(), findTemplate(), Board, boardOf(), by(), choose(), chooseFile(), click() (+60 more)
+Cohesion: 0.06
+Nodes (75): writeDocument(), findTemplate(), Board, boardOf(), by(), choose(), chooseFile(), click() (+67 more)
 
-### Community 2 - "site/facts.ts"
-Cohesion: 0.07
-Nodes (23): FOOTER, Link, NAV, SITE, facts, getStaticPaths, [met, broken, manual], others (+15 more)
+### Community 2 - "Page.astro"
+Cohesion: 0.17
+Nodes (6): FOOTER, Link, NAV, SITE, here, Mark()
 
-### Community 3 - "Palette.tsx"
-Cohesion: 0.09
-Nodes (37): CONTENTS, isMac(), isTyping(), keyOf(), NAMES, showKeys(), GROUPS, KeyGroup (+29 more)
+### Community 3 - "Several.tsx"
+Cohesion: 0.08
+Nodes (45): CONTENTS, isMac(), isTyping(), keyOf(), NAMES, showKeys(), GROUPS, KeyGroup (+37 more)
 
 ### Community 4 - "package.json"
 Cohesion: 0.04
@@ -162,9 +159,9 @@ Nodes (47): @astrojs/check, @astrojs/react, @astrojs/sitemap, fake-indexeddb, @f
 Cohesion: 0.40
 Nodes (6): Robotics Track Component Library, Domain-Intelligent Track Model, Real-World Scale System, Versioned Semantic Design Document, Editable Template System, Track Validation Engine
 
-### Community 7 - "points.ts"
-Cohesion: 0.08
-Nodes (80): portsOf(), closeLine(), connectLines(), convertToLines(), joinLines(), pathElement(), reattach(), rehome() (+72 more)
+### Community 7 - "currentDoc"
+Cohesion: 0.12
+Nodes (47): moveNodes(), nodeIndex(), patchNode(), removeNodes(), roundCorners(), sharpenNode(), removeSelection(), setFlag() (+39 more)
 
 ### Community 8 - "compilerOptions"
 Cohesion: 0.10
@@ -175,252 +172,256 @@ Cohesion: 0.67
 Nodes (3): Multi-Format Export System, Document Model / Renderer / Exporter Separation, Webots Simulation Export
 
 ### Community 13 - "Input"
-Cohesion: 0.28
-Nodes (4): Canvas(), Input, setCursor(), At
+Cohesion: 0.22
+Nodes (5): Canvas(), Input, atOf(), At, Drag
 
 ### Community 17 - "support/build.ts"
-Cohesion: 0.15
-Nodes (37): lineDoc(), course(), findPath(), ZoneElement, settings, zone, dark(), area() (+29 more)
+Cohesion: 0.14
+Nodes (41): lineDoc(), addElements(), course(), anchorAt(), findPath(), ZoneElement, hitAt(), settings (+33 more)
 
 ### Community 18 - "build.mjs"
 Cohesion: 0.48
 Nodes (4): address(), filesToStore(), LEAVE_OUT, offline()
 
-### Community 19 - "Layers.tsx"
+### Community 19 - "Checks.tsx"
+Cohesion: 0.06
+Nodes (43): PAPERS, Problem, profileOf(), Severity, Command, Board(), NAME, Side (+35 more)
+
+### Community 20 - "path.ts"
 Cohesion: 0.12
-Nodes (22): nameOf(), KeepPart(), suggestion(), changeLayer(), ICON, LayerBlock(), Layers(), moveLayer() (+14 more)
+Nodes (45): verticesOf(), turned(), cache, cut(), EMPTY_PATH, flattenPath(), flattenSegments(), PathNode (+37 more)
 
-### Community 20 - "vec.ts"
-Cohesion: 0.10
-Nodes (70): refine(), partsInside(), verticesOf(), turned(), insideOutline(), anchorToS(), flattenSegments(), resolve() (+62 more)
+### Community 21 - "Vec"
+Cohesion: 0.09
+Nodes (33): LineEnd, FreeEnd, AlignGuide, Axis, MovingThing, nearestAxis(), NOTHING, Snap (+25 more)
 
-### Community 21 - "table.ts"
-Cohesion: 0.10
-Nodes (33): kindName(), TRUE_SIZE, canFlip(), chosen(), looseChosen(), sameKind(), hasCopied(), Flag (+25 more)
+### Community 22 - "document.test.ts"
+Cohesion: 0.28
+Nodes (19): elementById(), closeLine(), connectLines(), convertToLines(), joinLines(), pathElement(), reattach(), rehome() (+11 more)
 
-### Community 22 - "path.ts"
-Cohesion: 0.12
-Nodes (32): cache, findBends(), courseOf(), curvatureOf(), SpeedEstimate, cache, stretchesOf(), exportCsv() (+24 more)
-
-### Community 23 - "paths.ts"
-Cohesion: 0.07
-Nodes (63): AIM, along(), straightRun(), bendChanges(), box(), elementBounds(), textRoom(), AnchorPoint (+55 more)
+### Community 23 - "pointAtS"
+Cohesion: 0.09
+Nodes (33): BendInfo, CLEARANCE_ERROR_MM, bendChanges(), cache, Stretch, stretchesOf(), AnchorPoint, resolveAnchor() (+25 more)
 
 ### Community 24 - "commands/files.ts"
-Cohesion: 0.11
-Nodes (36): LIMITS, MOST_BYTES, pickFile(), pickFiles(), BadImage, bitmapOf(), draw(), hasAlpha() (+28 more)
+Cohesion: 0.10
+Nodes (37): createDocument(), newId(), open(), addDrawing(), error(), following(), MOST_BYTES, Opened (+29 more)
 
-### Community 25 - "select.ts"
-Cohesion: 0.07
-Nodes (35): makeText(), countOf(), formatLength(), useImport, Choice, Import(), UNITS, Facts() (+27 more)
+### Community 25 - "tools/index.ts"
+Cohesion: 0.08
+Nodes (47): Item, itemName(), SPAN_NAME, isOverCanvas(), commandOf(), toolCommand(), KeepPart(), suggestion() (+39 more)
 
-### Community 26 - "Vec"
-Cohesion: 0.06
-Nodes (53): Axis, Vertex, areaOf(), Cells, cutsBy(), inside(), loopsOf(), mayMeet() (+45 more)
+### Community 26 - "vec.ts"
+Cohesion: 0.08
+Nodes (48): Preview, HexColor, Id, Hit, LayerName, LAYERS, partsInside(), areaOf() (+40 more)
 
 ### Community 27 - "fields.tsx"
-Cohesion: 0.09
-Nodes (49): OrderMove, placeAlong(), ALIGNS, Along(), Area(), AreaSize(), CAPS, Dashes() (+41 more)
+Cohesion: 0.15
+Nodes (30): ALIGNS, Area(), AreaSize(), CAPS, Dashes(), Dimension(), FIELDS, Ink() (+22 more)
 
 ### Community 28 - "import.test.ts"
-Cohesion: 0.09
-Nodes (48): Affine, applyAffine(), compose(), IDENTITY, keepsCircles(), mapContour(), scaleOf(), Drawing (+40 more)
+Cohesion: 0.11
+Nodes (48): arcToCubics(), cubic(), line(), mapSeg(), splitSeg(), Affine, applyAffine(), compose() (+40 more)
 
 ### Community 29 - "parse.ts"
 Cohesion: 0.11
-Nodes (37): BOARD_PRESETS, BoardPreset, DEFAULT_LAYERS, ID_PATTERN, migrate(), Raw, STEPS, assets() (+29 more)
+Nodes (37): ID_PATTERN, migrate(), Raw, STEPS, assets(), Bad, board(), color() (+29 more)
 
-### Community 30 - "output.ts"
-Cohesion: 0.18
-Nodes (23): download(), fileName(), chunk(), crc32(), drawTile(), MOST_PIXELS, pngSize(), scenePng() (+15 more)
+### Community 30 - "say"
+Cohesion: 0.10
+Nodes (36): LIMITS, ParseResult, exportCsv(), copyText(), download(), fileName(), tell(), canShare() (+28 more)
 
 ### Community 31 - "pdf/index.ts"
-Cohesion: 0.13
-Nodes (29): ImageAsset, bytesOf(), deflate(), PdfFile, imageOf(), pagesToPdf(), PdfOptions, PdfResult (+21 more)
+Cohesion: 0.14
+Nodes (25): bytesOf(), deflate(), PdfFile, imageOf(), pagesToPdf(), PdfResult, prepare(), rectangle() (+17 more)
 
-### Community 32 - "TrackDocument"
-Cohesion: 0.11
-Nodes (40): factsOf(), TrackFacts, trackPaths(), TrackDocument, CLUSTER_MM, contextOf(), checkTrack(), Contacts (+32 more)
+### Community 32 - "paths.ts"
+Cohesion: 0.13
+Nodes (28): cache, findBends(), cornerRadius(), estimateSpeed(), SpeedEstimate, factsOf(), TrackFacts, cache (+20 more)
 
 ### Community 33 - "list.ts"
+Cohesion: 0.13
+Nodes (35): pickFiles(), Amount, isBackup(), TrackInfo, Card(), leave(), addFiles(), bin() (+27 more)
+
+### Community 34 - "table.ts"
 Cohesion: 0.10
-Nodes (49): thumbnail(), Amount, asCopy(), Backup, isBackup(), makeBackup(), restoreBackup(), cleanUpFirstVersion() (+41 more)
+Nodes (41): boundsOfAll(), textRoom(), alignElements(), Alignment, attachedTo(), centreContent(), changeElements(), copyElements() (+33 more)
 
-### Community 34 - "document.test.ts"
-Cohesion: 0.14
-Nodes (40): boundsOf(), boundsOfAll(), alignElements(), Alignment, anchorOf(), attachedTo(), centreContent(), copyElements() (+32 more)
-
-### Community 35 - "hostile.test.ts"
-Cohesion: 0.29
-Nodes (5): cornerRadius(), estimateSpeed(), everything(), open(), Raw
+### Community 35 - "print/report.ts"
+Cohesion: 0.26
+Nodes (11): rule(), WordOptions, words(), Flow, OUTCOME, place(), problemRow(), reportPages() (+3 more)
 
 ### Community 36 - "export/svg.ts"
-Cohesion: 0.12
-Nodes (29): contourData(), dataUrl(), escapeXml(), exportSvg(), exportSvgOutlines(), fileOf(), known, n() (+21 more)
+Cohesion: 0.21
+Nodes (19): contourData(), dataUrl(), escapeXml(), exportSvg(), exportSvgOutlines(), fileOf(), known, n() (+11 more)
 
 ### Community 37 - "storage.test.ts"
-Cohesion: 0.14
-Nodes (30): closeChannel(), TabMessage, tellOtherTabs(), closeDatabase(), deleteDatabase(), done(), openDatabase(), StorageFull (+22 more)
-
-### Community 38 - "Print.tsx"
-Cohesion: 0.10
-Nodes (35): Board, count(), Grid, gridOn(), inkBoxes(), inkedCells(), DEFAULT_PRINT, paperById() (+27 more)
-
-### Community 39 - "panels/Drive.tsx"
 Cohesion: 0.09
-Nodes (39): Turn, DEFAULT_PACE, STRAIN_STEP_MM, setTurn(), Choice, SPEED_COLORS, Drive(), Legend() (+31 more)
+Nodes (52): asCopy(), Backup, makeBackup(), restoreBackup(), closeChannel(), onOtherTabs(), TabMessage, tellOtherTabs() (+44 more)
 
-### Community 40 - "Library.tsx"
-Cohesion: 0.22
-Nodes (9): Item, SPAN_HINT, SPAN_NAME, MARKER_PRESETS, Entry, group(), parts(), PATTERNS (+1 more)
+### Community 38 - "export.test.ts"
+Cohesion: 0.10
+Nodes (27): pdfOf(), count(), gridOn(), inkedCells(), DEFAULT_PRINT, paperById(), PaperSize, PRINT_LIMITS (+19 more)
+
+### Community 39 - "useStudio"
+Cohesion: 0.08
+Nodes (58): Turn, frameAt(), Choice, Board, Junction(), Robot(), Route(), SPEED_COLORS (+50 more)
+
+### Community 40 - "presets.ts"
+Cohesion: 0.33
+Nodes (5): DEFAULT_BAND_MM, DEFAULT_DASH, MARKER_PRESETS, PROP_PRESETS, PropPreset
 
 ### Community 41 - "track.ts"
 Cohesion: 0.10
-Nodes (32): ResolvedPath, wrapAngle(), drawRobot(), scaleFor(), startPageLine(), aim(), heights(), isParked() (+24 more)
+Nodes (36): ResolvedPath, wrapAngle(), add(), drawRobot(), drawTrack(), paint(), paintNotes(), scaleFor() (+28 more)
 
-### Community 42 - "nodes.ts"
-Cohesion: 0.12
-Nodes (39): Stretch, ElementOf, HexColor, InkColor, Piece, Segment, outlineOf(), SceneOptions (+31 more)
+### Community 42 - "scene/build.ts"
+Cohesion: 0.22
+Nodes (19): InkColor, outlineOf(), SceneOptions, centred(), dimensionNodes(), inkColor(), labelSize(), markerNodes() (+11 more)
 
 ### Community 43 - "store.ts"
 Cohesion: 0.08
-Nodes (45): commit(), History, redo(), startHistory(), Step, undo(), AlignGuide, SnapKind (+37 more)
+Nodes (41): commit(), History, redo(), startHistory(), Step, undo(), LengthUnit, Settings (+33 more)
 
-### Community 44 - "add"
-Cohesion: 0.19
-Nodes (8): Turtle, snapDirection(), Bend, Connection, connections(), sweepTo(), add(), fromAngle()
+### Community 44 - "points.ts"
+Cohesion: 0.10
+Nodes (51): refine(), courseOf(), curvatureOf(), along(), Bend, Connection, connections(), sweepTo() (+43 more)
 
-### Community 45 - "units.ts"
-Cohesion: 0.11
-Nodes (46): Bounds, cellArea(), cellName(), block(), FAINT, INK, MUTED, rectangle() (+38 more)
+### Community 45 - "tiles.ts"
+Cohesion: 0.26
+Nodes (21): cellArea(), cellName(), block(), FAINT, INK, MUTED, rectangle(), rules() (+13 more)
 
 ### Community 46 - "buildScene"
-Cohesion: 0.24
-Nodes (12): pdfOf(), differences(), outlines(), areaOf(), brightnessOf(), Polygon, scan(), wound() (+4 more)
+Cohesion: 0.35
+Nodes (10): luminance(), area(), differences(), outlines(), brightnessOf(), scan(), floorOf(), buildScene() (+2 more)
 
-### Community 47 - "tools/place.ts"
-Cohesion: 0.11
-Nodes (44): Fragment, IdSet, LineEnd, Id, cache, endsOf(), Fit, fitEnds() (+36 more)
+### Community 47 - "select.ts"
+Cohesion: 0.10
+Nodes (51): anchorOf(), changeElement(), pasteFragment(), releaseToBoard(), resizeBoard(), transformElement(), transformElements(), cache (+43 more)
 
 ### Community 48 - "templates/index.ts"
-Cohesion: 0.17
-Nodes (11): PathElement, Corner, Draft, gauntlet(), ownRules(), rescue(), desk(), eight() (+3 more)
+Cohesion: 0.16
+Nodes (10): Corner, Draft, gauntlet(), ownRules(), rescue(), desk(), eight(), oval() (+2 more)
 
-### Community 49 - "currentDoc"
+### Community 49 - "arrange.ts"
+Cohesion: 0.11
+Nodes (34): boundsOf(), IdSet, kindName(), isPickable(), flipAbout(), canvasElement(), applyTo(), backOut() (+26 more)
+
+### Community 50 - "topology/route.ts"
+Cohesion: 0.17
+Nodes (20): RouteTurn, Arm, edgeAt(), cache, compute(), Decision, directed(), distancesToFinish() (+12 more)
+
+### Community 51 - "document/types.ts"
 Cohesion: 0.14
-Nodes (37): changeElement(), changeElements(), elementById(), releaseToBoard(), withAnchor(), flipAbout(), scaleAbout(), beginGuide() (+29 more)
+Nodes (21): ComponentElement, DimensionElement, ElementBase, ElementOf, ImageElement, LineDefaults, MarkerElement, MarkerKind (+13 more)
 
-### Community 50 - "check.ts"
-Cohesion: 0.17
-Nodes (12): BendInfo, CLEARANCE_ERROR_MM, MAX_REACH_MM, RouteTurn, CheckContext, EPS, Measure, Outcome (+4 more)
-
-### Community 51 - "draft.ts"
-Cohesion: 0.25
-Nodes (9): markerPreset, PROP_PRESETS, PropPreset, MarkerElement, MarkerKind, Placement, PropElement, PropKind (+1 more)
-
-### Community 52 - "useStudio"
-Cohesion: 0.12
-Nodes (34): frameAt(), allFindings(), Board, Robot(), Route(), Speeds(), TURN_PATH, useCurrent() (+26 more)
+### Community 52 - "tools/connect.ts"
+Cohesion: 0.19
+Nodes (9): makeLine(), connected(), endNear(), nextChoice(), refreshConnection(), same(), show(), ToolInfo (+1 more)
 
 ### Community 53 - "rules/types.ts"
-Cohesion: 0.16
-Nodes (15): RuleSelection, GENERAL, PROFILES, IUBAT, RCJ_LINE, base, ROBOTCHALLENGE, ROBOTCHALLENGE_ENHANCED (+7 more)
+Cohesion: 0.13
+Nodes (18): RuleSelection, GENERAL, PROFILES, IUBAT, RCJ_LINE, base, ROBOTCHALLENGE, ROBOTCHALLENGE_ENHANCED (+10 more)
 
 ### Community 54 - "rules/report.ts"
-Cohesion: 0.29
-Nodes (12): brokenLimit(), describeLimit(), rangeOf(), show(), findProfile(), group(), grouped, problemsOf() (+4 more)
+Cohesion: 0.11
+Nodes (28): brokenLimit(), Check, CheckContext, describeLimit(), EPS, LimitField, onTheTrack(), Outcome (+20 more)
 
-### Community 55 - "clearance.ts"
-Cohesion: 0.12
-Nodes (27): apartOn(), Approach, cellKey(), Cells, closeApproaches(), EdgeGap, edgeGaps(), junctionStops() (+19 more)
+### Community 55 - "poseOf"
+Cohesion: 0.16
+Nodes (21): edgeGaps(), contrast(), isVisible(), poseOf(), mm(), perProp(), props(), straightAfter() (+13 more)
 
 ### Community 56 - "analysis.ts"
 Cohesion: 0.26
 Nodes (10): DriveResult, Answer, Request, analyse(), AnalysisState, checks, drives, Line (+2 more)
 
 ### Community 57 - "make.ts"
-Cohesion: 0.20
-Nodes (19): ComponentDef, build(), buildOwn(), frame(), made, Preview, previewOf(), LAYER (+11 more)
+Cohesion: 0.15
+Nodes (23): cleanParams(), ComponentDef, build(), element(), build(), buildOwn(), frame(), made (+15 more)
 
-### Community 58 - "pen.ts"
-Cohesion: 0.11
-Nodes (39): makeLine(), calculate(), formatAngle(), parseLength(), parseNumber(), Calibrate(), Connect(), ExactPiece() (+31 more)
+### Community 58 - "OptionsBar.tsx"
+Cohesion: 0.08
+Nodes (53): nameOf(), calculate(), countOf(), DECIMALS, formatDistance(), formatLength(), parseLength(), parseNumber() (+45 more)
 
-### Community 59 - "junctions.ts"
-Cohesion: 0.33
-Nodes (7): onTheTrack(), CrossingInfo, crossingsOf(), elementsAt(), perCrossing(), smallestAngle(), GraphNode
+### Community 59 - "graph.ts"
+Cohesion: 0.13
+Nodes (19): AIM, straightRun(), CLEARANCE_STEP_MM, CLUSTER_MM, CORNER_DEG, EPSILON_MM, JOIN_MM, toDeg() (+11 more)
 
-### Community 60 - "newId"
-Cohesion: 0.20
-Nodes (21): createDocument(), newId(), newTrackFor(), StorageUnavailable, bringLastChanges(), dropLastChange(), keepLastChange(), read() (+13 more)
+### Community 60 - "autosave.ts"
+Cohesion: 0.14
+Nodes (27): thumbnail(), box, StorageUnavailable, bringLastChanges(), dropLastChange(), keepLastChange(), read(), DEFAULT_SETTINGS (+19 more)
 
-### Community 61 - "document/types.ts"
-Cohesion: 0.18
-Nodes (12): ComponentElement, DimensionElement, ElementBase, ElementType, ImageElement, LineDefaults, MarkerLook, PathAnchor (+4 more)
+### Community 61 - "dist"
+Cohesion: 0.32
+Nodes (14): arcThrough(), bulgeOf(), angleBetween(), dist(), tidy(), tidyVec(), cornerOf(), merge() (+6 more)
 
 ### Community 62 - "Design: the account-free, local-first rebuild"
 Cohesion: 0.12
 Nodes (17): 10. Robot, 11. Print and files, 12. Privacy and security, 13. The studio, 14. The public site, 15. Testing, 16. What this removes, and what it does not touch, 17. Calls made while designing (+9 more)
 
 ### Community 63 - "robot/drive.ts"
-Cohesion: 0.12
-Nodes (17): CoursePoint, BrightnessMap, Course, drive(), DriveFrame, DriveOptions, findLine(), Floor (+9 more)
+Cohesion: 0.06
+Nodes (36): CoursePoint, BrightnessMap, Course, DEFAULT_PACE, drive(), DriveFrame, DriveOptions, findLine() (+28 more)
 
 ### Community 64 - "Studio.tsx"
-Cohesion: 0.09
-Nodes (17): OptionsBar(), CheckChip(), MENUS, SAVE_TEXT, SaveNotice(), Title(), TopBar(), DialogId (+9 more)
+Cohesion: 0.07
+Nodes (40): problemsOf(), changeLayer(), ICON, LayerBlock(), Layers(), moveLayer(), OptionsBar(), CheckChip() (+32 more)
 
 ### Community 65 - "How TrackForge is built"
 Cohesion: 0.14
 Nodes (14): Conventions, Folders, From the mouse to the disk, How to add …, How TrackForge is built, Nothing from outside is trusted, Rules are data, Tests (+6 more)
 
-### Community 66 - "dxf.ts"
-Cohesion: 0.14
-Nodes (20): ascii(), cutLayer(), DxfFile, exportDxf(), exportDxfOutlines(), LayerName, LAYERS, n() (+12 more)
+### Community 66 - "exportDxfOutlines"
+Cohesion: 0.30
+Nodes (8): ascii(), cutLayer(), DxfFile, exportDxf(), exportDxfOutlines(), n(), numberOf(), printed()
 
-### Community 67 - "Share.tsx"
-Cohesion: 0.22
-Nodes (14): parseDocumentText(), ParseResult, copyText(), tell(), canShare(), fromBase64Url(), hasSharedTrack(), readSharedTrack() (+6 more)
+### Community 67 - "site/files.ts"
+Cohesion: 0.26
+Nodes (10): GET(), getStaticPaths, TYPES, allFiles(), filesOf(), MADE, make(), pdf() (+2 more)
 
-### Community 68 - "Checks.tsx"
-Cohesion: 0.18
-Nodes (12): applyAll(), canFix(), Problem, STATUS_TEXT, Severity, toUnit(), ICON, NAME (+4 more)
+### Community 68 - "ImageAsset"
+Cohesion: 0.29
+Nodes (10): ImageAsset, PdfOptions, PdfHelpers, chunk(), crc32(), drawTile(), MOST_PIXELS, PngOptions (+2 more)
 
 ### Community 69 - "fix.ts"
-Cohesion: 0.35
-Nodes (10): addElements(), anchorAt(), addCornerMarkers(), addMarker(), applyFix(), elementLayer(), FIX_LABEL, setWidth() (+2 more)
+Cohesion: 0.27
+Nodes (12): markerPreset, addCornerMarkers(), addMarker(), applyAll(), applyFix(), canFix(), elementLayer(), FIX_LABEL (+4 more)
 
-### Community 70 - "catalog.ts"
-Cohesion: 0.11
-Nodes (18): byKind, CATALOG, ComponentGroup, CORNER, fromEntry(), LEAD, Params, ParamSpec (+10 more)
+### Community 70 - "toRad"
+Cohesion: 0.06
+Nodes (50): byKind, CATALOG, ComponentGroup, CORNER, fromEntry(), LEAD, Params, ParamSpec (+42 more)
 
 ### Community 71 - "geometry/bounds.ts"
+Cohesion: 0.16
+Nodes (9): Bounds, EMPTY, expand(), height(), isEmpty(), width(), Page, View (+1 more)
+
+### Community 72 - "TrackDocument"
 Cohesion: 0.19
-Nodes (5): EMPTY, expand(), height(), isEmpty(), width()
+Nodes (11): TrackDocument, along(), Corner, EIGHT_BOX, Example, EXAMPLES, finish(), gate() (+3 more)
 
-### Community 72 - "corpus/tracks.ts"
-Cohesion: 0.17
-Nodes (14): RouteStatus, along(), Corner, eight(), EIGHT_BOX, EXAMPLES, finish(), gate() (+6 more)
+### Community 73 - "text.ts"
+Cohesion: 0.15
+Nodes (14): BOLD, LINE_HEIGHT, lineWidth(), OTHERS, REGULAR, TEXT_FONT, textWidth(), widthOf() (+6 more)
 
-### Community 73 - "tiles.tsx"
-Cohesion: 0.19
-Nodes (18): atOf(), canvasElement(), isOverCanvas(), NEAR_PX, Source, SceneView, toWorld(), Points() (+10 more)
+### Community 74 - "create.ts"
+Cohesion: 0.25
+Nodes (7): BOARD_PRESETS, BoardPreset, DEFAULT_LAYERS, LAYER, FORMAT, Layer, DEFAULT_ROBOT
 
-### Community 75 - "ink.ts"
-Cohesion: 0.20
-Nodes (11): DEFAULT_BAND_MM, DEFAULT_DASH, SpanElement, SpanKind, cache, compute(), dashesAlong(), dashesIn() (+3 more)
+### Community 75 - "clearance.ts"
+Cohesion: 0.09
+Nodes (34): apartOn(), Approach, cellKey(), Cells, closeApproaches(), EdgeGap, junctionStops(), MAX_REACH_MM (+26 more)
 
 ### Community 76 - "architecture.test.ts"
 Cohesion: 0.24
 Nodes (7): CODE, Import, imports, importsOf(), MAY_USE, resolve(), textOf
 
-### Community 77 - "Rules.tsx"
-Cohesion: 0.18
-Nodes (12): Check, LimitField, CHECKS, JUNCTION_CHECKS, LINE_CHECKS, Limit, checkOf(), FIELD (+4 more)
+### Community 77 - "layout.ts"
+Cohesion: 0.57
+Nodes (6): is(), isNarrow(), isPhone(), isTouch(), onWidthChange(), startLayout()
 
-### Community 78 - "Report.astro"
-Cohesion: 0.25
-Nodes (6): ROBOTRACE, judge, measured, open, problems, report
+### Community 78 - "StudioPicture.astro"
+Cohesion: 0.33
+Nodes (3): dark(), looks, widths
 
 ### Community 79 - "TrackForge: briefing for agents"
 Cohesion: 0.25
@@ -429,10 +430,6 @@ Nodes (8): 1. What this is, 2. Rules that no test can check, 3. Running it, 4. W
 ### Community 80 - "TrackForge"
 Cohesion: 0.25
 Nodes (8): For developers, Licence, Privacy and security, Put it on the web, Run it on your computer, TrackForge, What it does, What to know before you rely on it
-
-### Community 81 - "state/parts.ts"
-Cohesion: 0.18
-Nodes (15): LengthUnit, box, onOtherTabs(), DEFAULT_SETTINGS, loadSettings(), saveSettings(), Settings, OwnTile (+7 more)
 
 ### Community 82 - "pictures.mjs"
 Cohesion: 0.39
@@ -450,33 +447,25 @@ Nodes (4): 4.1 Where user data lives, 4.2 What draws the canvas, 4.3 How geometr
 Cohesion: 0.50
 Nodes (3): framework, headers, $schema
 
-### Community 98 - "messages.ts"
-Cohesion: 0.60
-Nodes (4): dismiss(), Message, useMessages, Toasts()
-
-### Community 99 - "cleanParams"
-Cohesion: 0.67
-Nodes (3): cleanParams(), build(), element()
-
 ## Knowledge Gaps
-- **345 isolated node(s):** `name`, `type`, `version`, `private`, `description` (+340 more)
+- **350 isolated node(s):** `name`, `type`, `version`, `private`, `description` (+345 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `TrackDocument` connect `TrackDocument` to `browser.ts`, `site/facts.ts`, `points.ts`, `support/build.ts`, `Layers.tsx`, `path.ts`, `paths.ts`, `commands/files.ts`, `select.ts`, `Vec`, `import.test.ts`, `parse.ts`, `output.ts`, `list.ts`, `document.test.ts`, `hostile.test.ts`, `export/svg.ts`, `storage.test.ts`, `Print.tsx`, `track.ts`, `nodes.ts`, `store.ts`, `units.ts`, `tools/place.ts`, `templates/index.ts`, `currentDoc`, `check.ts`, `draft.ts`, `useStudio`, `rules/report.ts`, `clearance.ts`, `analysis.ts`, `make.ts`, `pen.ts`, `newId`, `document/types.ts`, `robot/drive.ts`, `dxf.ts`, `Share.tsx`, `fix.ts`, `catalog.ts`, `corpus/tracks.ts`, `ink.ts`, `Report.astro`, `state/parts.ts`?**
-  _High betweenness centrality (0.065) - this node is a cross-community bridge._
-- **Why does `Vec` connect `Vec` to `points.ts`, `Input`, `vec.ts`, `path.ts`, `paths.ts`, `commands/files.ts`, `select.ts`, `import.test.ts`, `pdf/index.ts`, `TrackDocument`, `document.test.ts`, `panels/Drive.tsx`, `track.ts`, `nodes.ts`, `store.ts`, `add`, `units.ts`, `buildScene`, `tools/place.ts`, `currentDoc`, `check.ts`, `useStudio`, `rules/types.ts`, `clearance.ts`, `analysis.ts`, `pen.ts`, `junctions.ts`, `document/types.ts`, `robot/drive.ts`, `dxf.ts`, `fix.ts`, `catalog.ts`, `geometry/bounds.ts`?**
+- **Why does `TrackDocument` connect `TrackDocument` to `browser.ts`, `currentDoc`, `support/build.ts`, `Checks.tsx`, `Vec`, `document.test.ts`, `pointAtS`, `commands/files.ts`, `tools/index.ts`, `vec.ts`, `import.test.ts`, `parse.ts`, `say`, `paths.ts`, `table.ts`, `print/report.ts`, `export/svg.ts`, `storage.test.ts`, `export.test.ts`, `useStudio`, `track.ts`, `scene/build.ts`, `store.ts`, `points.ts`, `tiles.ts`, `buildScene`, `select.ts`, `templates/index.ts`, `arrange.ts`, `topology/route.ts`, `document/types.ts`, `tools/connect.ts`, `rules/types.ts`, `rules/report.ts`, `poseOf`, `analysis.ts`, `make.ts`, `graph.ts`, `autosave.ts`, `robot/drive.ts`, `Studio.tsx`, `site/files.ts`, `fix.ts`, `toRad`, `geometry/bounds.ts`, `create.ts`, `clearance.ts`?**
+  _High betweenness centrality (0.062) - this node is a cross-community bridge._
+- **Why does `Vec` connect `Vec` to `Input`, `path.ts`, `pointAtS`, `commands/files.ts`, `vec.ts`, `import.test.ts`, `pdf/index.ts`, `paths.ts`, `table.ts`, `print/report.ts`, `useStudio`, `track.ts`, `scene/build.ts`, `store.ts`, `points.ts`, `tiles.ts`, `select.ts`, `arrange.ts`, `topology/route.ts`, `document/types.ts`, `rules/types.ts`, `rules/report.ts`, `poseOf`, `analysis.ts`, `graph.ts`, `dist`, `robot/drive.ts`, `fix.ts`, `toRad`, `geometry/bounds.ts`, `clearance.ts`?**
   _High betweenness centrality (0.044) - this node is a cross-community bridge._
-- **Why does `useStudio` connect `useStudio` to `Palette.tsx`, `points.ts`, `Input`, `Layers.tsx`, `table.ts`, `select.ts`, `fields.tsx`, `Print.tsx`, `panels/Drive.tsx`, `Library.tsx`, `store.ts`, `rules/report.ts`, `analysis.ts`, `pen.ts`, `newId`, `Studio.tsx`, `Checks.tsx`, `tiles.tsx`, `state/parts.ts`?**
+- **Why does `buildScene()` connect `buildScene` to `browser.ts`, `support/build.ts`, `Checks.tsx`, `vec.ts`, `say`, `paths.ts`, `export/svg.ts`, `export.test.ts`, `useStudio`, `track.ts`, `scene/build.ts`, `store.ts`, `poseOf`, `make.ts`, `OptionsBar.tsx`, `autosave.ts`, `robot/drive.ts`, `exportDxfOutlines`, `site/files.ts`, `toRad`, `clearance.ts`?**
   _High betweenness centrality (0.011) - this node is a cross-community bridge._
 - **What connects `name`, `type`, `version` to the rest of the system?**
-  _345 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _350 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `browser.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06548638873024938 - nodes in this community are weakly interconnected._
-- **Should `site/facts.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06753006475485661 - nodes in this community are weakly interconnected._
-- **Should `Palette.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.08888888888888889 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06076986076986077 - nodes in this community are weakly interconnected._
+- **Should `Several.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.07617051013277429 - nodes in this community are weakly interconnected._
+- **Should `package.json` be split into smaller, more focused modules?**
+  _Cohesion score 0.041666666666666664 - nodes in this community are weakly interconnected._
