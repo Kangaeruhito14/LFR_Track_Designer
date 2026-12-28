@@ -113,7 +113,7 @@ if (FIREFOX) Puppeteer.registerCustomQueryHandler('called', {
     // Nothing behind an open window can be reached.
     const root = [...document.querySelectorAll('dialog:modal')].at(-1) ?? document;
     const [, role, name] = /^(\w+) (.*)$/.exec(query)!;
-    const kinds: Record<string, string> = { button: 'button:not([role])', textbox: 'input, textarea', combobox: 'select' };
+    const kinds: Record<string, string> = { button: 'button:not([role])', textbox: 'input, textarea', combobox: 'select', checkbox: 'input[type=checkbox]' };
     const words = (e: HTMLElement) => e.getAttribute('aria-label') ?? (e as HTMLInputElement).labels?.[0]?.innerText ?? e.innerText;
     return [...root.querySelectorAll<HTMLElement>(kinds[role] ?? `[role=${role}]`)].filter((e) => e.checkVisibility() && words(e).trim().replace(/\s+/g, ' ') === name);
   },
