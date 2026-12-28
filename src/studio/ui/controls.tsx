@@ -3,7 +3,7 @@ import { type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useId
 import { clamp } from '@/core/geometry/vec';
 import { formatLength, parseLength, parseNumber, trimNumber } from '@/core/units';
 import { Icon, type IconName } from '@/ui/Icon';
-import { useDoc } from '../state/store';
+import { useUnit } from '../state/store';
 
 export function Field({ label, hint, wide, children, htmlFor, onScrub }: {
   label: string; hint?: string; wide?: boolean; children: ReactNode; htmlFor?: string; onScrub?: (event: PointerEvent<HTMLLabelElement>) => void;
@@ -48,7 +48,7 @@ export function NumberField({
   label, value, onChange, kind = 'length', suffix = SUFFIX[kind], min = -Infinity, max = Infinity, step, hint, name, disabled, wide, placeholder, bare,
 }: NumberFieldProps) {
   const id = useId();
-  const unit = useDoc().displayUnit;
+  const unit = useUnit();
   const [typed, setTyped] = useState<string | null>(null);
   const [wrong, setWrong] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -125,14 +125,12 @@ export function NumberField({
   return bare ? field : <Field label={label} hint={hint} htmlFor={id} onScrub={scrub} wide={wide}>{field}</Field>;
 }
 
-const takeKeyboard = (input: HTMLInputElement | null): void => { input?.focus(); input?.select(); };
-
 /**
  * Commits when the person leaves the field or presses Enter. `live` reports every key, for text that can be seen
- * on the board. `ready` puts the keyboard into the field as soon as it appears.
+ * on the board.
  */
-export function TextField({ label, value, onChange, placeholder, name, lines, hint, wide = true, maxLength = 200, bare, live, ready }: {
-  label: string; value: string; onChange: (value: string) => void; placeholder?: string; name?: string; lines?: number; hint?: string; wide?: boolean; maxLength?: number; bare?: boolean; live?: boolean; ready?: boolean;
+export function TextField({ label, value, onChange, placeholder, name, lines, hint, wide = true, maxLength = 200, bare, live }: {
+  label: string; value: string; onChange: (value: string) => void; placeholder?: string; name?: string; lines?: number; hint?: string; wide?: boolean; maxLength?: number; bare?: boolean; live?: boolean;
 }) {
   const id = useId();
   const [typed, setTyped] = useState<string | null>(null);
@@ -155,7 +153,14 @@ export function TextField({ label, value, onChange, placeholder, name, lines, hi
   const field = lines ? (
     <textarea {...shared} rows={lines} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); }} />
   ) : (
-    <input {...shared} ref={ready ? takeKeyboard : undefined} autoComplete="off" onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur(); }} />
+    <input
+      {...shared} autoComplete="off"
+      onKeyDown={(e) => {
+        // As in a field for numbers, Escape brings back what was there. Several lines are too much to lose with one key.
+        if (e.key === 'Escape') latest.current.typed = null;
+        if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+      }}
+    />
   );
   return bare ? field : <Field label={label} hint={hint} htmlFor={id} wide={wide}>{field}</Field>;
 }
