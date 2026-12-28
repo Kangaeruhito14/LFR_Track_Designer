@@ -15,7 +15,7 @@ import { type MenuEntry, MenuList } from '../ui/Menu';
 
 export const MENUS: readonly { readonly name: string; readonly entries: readonly MenuEntry[] }[] = [
   { name: 'File', entries: ['new', 'open', 'tracks', '-', 'saveVersion', 'versions', '-', 'addPicture', 'addPhoto', '-', 'download', 'share', 'export', 'print'] },
-  { name: 'Edit', entries: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'duplicate', 'delete', '-', 'selectAll', 'deselect'] },
+  { name: 'Edit', entries: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'duplicate', 'delete', '-', 'keepPart', '-', 'selectAll', 'deselect'] },
   {
     name: 'View',
     entries: [
