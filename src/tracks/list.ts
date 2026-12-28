@@ -9,6 +9,7 @@ import { download, fileName } from '@/platform/files';
 import { isBackup, makeBackup, restoreBackup } from '@/storage/backup';
 import { onOtherTabs } from '@/storage/channel';
 import { cleanUpFirstVersion } from '@/storage/first-version';
+import { bringLastChanges } from '@/storage/last-change';
 import { type TrackInfo, deleteEverything, deleteForGood, duplicateTrack, emptyOldBin, listTracks, loadTrack, moveToBin, renameTrack, saveTrack, takeFromBin } from '@/storage/tracks';
 import { ask } from '@/ui/Confirm';
 import { say } from '@/ui/messages';
@@ -48,6 +49,7 @@ async function change(action: () => Promise<void>): Promise<void> {
 /** Tidies up, shows the list, and then follows what other tabs do. Returns a function that stops it. */
 export function startList(): () => void {
   void change(async () => {
+    for (const note of await bringLastChanges(thumbnail)) say(note);
     const recovered = await cleanUpFirstVersion(thumbnail);
     if (recovered) say(`A draft from the earlier version of this site was kept as “${recovered}”.`, 'good');
     await emptyOldBin();
