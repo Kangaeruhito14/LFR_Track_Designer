@@ -176,6 +176,11 @@ export function select(ids: Iterable<Id>): void {
   set({ selection: withGroups(currentDoc(), ids), nodes: NONE });
 }
 
+/** Selects exactly these, and nothing else of their groups. */
+export function selectOnly(ids: Iterable<Id>): void {
+  set({ selection: new Set(ids), nodes: NONE });
+}
+
 export function toggle(ids: Iterable<Id>): void {
   const group = withGroups(currentDoc(), ids);
   const next = new Set(get().selection);
