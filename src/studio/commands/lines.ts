@@ -41,10 +41,10 @@ export function joinSelected(): void {
 
 /** Shapes from the library become plain lines whose points can be moved. */
 export function convertSelected(): void {
-  const s = get();
   let doc = currentDoc();
   const made: string[] = [];
-  for (const id of s.selection) {
+  for (const id of get().selection) {
+    if (elementById(doc, id)?.locked) continue;
     const result = convertToLines(doc, id);
     doc = result.doc;
     made.push(...result.ids);
