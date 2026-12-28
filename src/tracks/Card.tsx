@@ -17,9 +17,10 @@ async function leave(event: MouseEvent<HTMLElement>, action: () => Promise<void>
 
 function Name({ track, onDone }: { track: TrackInfo; onDone: () => void }) {
   const save = async (text: string) => {
-    onDone();
     const title = text.trim().slice(0, 120);
+    // The field stays until the list knows the new name, or the old one would come back for a moment.
     if (title && title !== track.title) await rename(track, title);
+    onDone();
   };
   return (
     <input
