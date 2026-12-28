@@ -9,7 +9,7 @@ import type { Choice } from '../analysis.worker';
 import { SPEED_COLORS } from '../canvas/Drive';
 import { useAnalysis } from '../state/analysis';
 import { pause, play, runDrive, seek, useDrive } from '../state/drive';
-import { TURN_NAME, chooseTurn } from '../state/route';
+import { TURN_NAME, chooseTurn, namesOf } from '../state/route';
 import { currentDoc, edit, useDoc, useStudio, zoomTo } from '../state/store';
 import { NumberField, Segmented, Select } from '../ui/controls';
 import { Section } from './parts';
@@ -107,15 +107,16 @@ function Legend() {
 const TURNS: readonly Turn[] = ['left', 'straight', 'right'];
 
 function Junctions({ choices }: { choices: readonly Choice[] }) {
-  const open = choices.filter((c) => c.options.length > 1);
+  const names = namesOf(choices);
+  const open = choices.map((c, i) => ({ c, ...names[i] })).filter(({ c }) => c.options.length > 1);
   if (open.length === 0) return null;
   return (
     <Section title="Way at each junction">
       <ol className="junctions">
-        {open.map((c, i) => (
+        {open.map(({ c, junction, again }, i) => (
           <li key={`${c.arrive.pathId} ${c.arrive.s} ${i}`}>
-            <button type="button" className="link" onClick={() => zoomTo({ minX: c.point.x - 300, minY: c.point.y - 300, maxX: c.point.x + 300, maxY: c.point.y + 300 })}>Junction {i + 1}</button>
-            <Segmented<Turn> bare label={`Junction ${i + 1}`} value={c.taken} options={TURNS.filter((t) => c.options.some((o) => o.turn === t)).map((t) => ({ value: t, label: t === 'straight' ? 'Straight' : TURN_NAME[t] }))} onChange={(t) => chooseTurn(c, t)} />
+            <button type="button" className="link" onClick={() => zoomTo({ minX: c.point.x - 300, minY: c.point.y - 300, maxX: c.point.x + 300, maxY: c.point.y + 300 })}>{junction}{again && <span className="again"> {again}</span>}</button>
+            <Segmented<Turn> bare label={again ? `${junction}, ${again}` : junction} value={c.taken} options={TURNS.filter((t) => c.options.some((o) => o.turn === t)).map((t) => ({ value: t, label: t === 'straight' ? 'Straight' : TURN_NAME[t] }))} onChange={(t) => chooseTurn(c, t)} />
             {c.why === 'guess' && <small>Nobody has decided this yet, so we took a guess.</small>}
           </li>
         ))}
