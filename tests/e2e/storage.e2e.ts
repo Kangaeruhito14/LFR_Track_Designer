@@ -2,7 +2,7 @@
 import type { Page } from 'puppeteer-core';
 import { describe, expect, it } from 'vitest';
 import type { TrackDocument } from '@/core/document/types';
-import { choose, click, download, fill, keys, press, saved, says, site, textOf, visit } from './browser';
+import { choose, click, download, fill, keys, pause, press, saved, says, site, textOf, visit } from './browser';
 
 const nudge = async (page: Page): Promise<void> => {
   await page.waitForSelector('.board-edge');
@@ -45,12 +45,22 @@ describe('saving', () => {
   it('is not too late for somebody who leaves right after a change', async () => {
     const page = await drawnTrack();
     const [before, address] = [placeOf(await saved(page)), page.url()];
-    page.on('dialog', (d) => void d.accept());
+    // Nothing will be lost, so nobody has to be asked.
+    page.on('dialog', (d) => { expect.soft(d.type()).toBe('no question'); void d.accept(); });
     await page.keyboard.press('ArrowRight');
     await page.goto(`${site.address}/terms/`);
     await page.goto(address);
     await page.waitForSelector('.board-edge');
     expect(placeOf(await saved(page)) - before).toBeCloseTo(1, 6);
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('last-change')))).toEqual([]);
+  });
+
+  it('is not too late for the very first change either', async () => {
+    const page = await visit('/studio/?template=desk-track');
+    await nudge(page);
+    await page.goto(`${site.address}/tracks/`);
+    await page.waitForSelector('.tracks[aria-busy=false]');
+    expect(await page.$$eval('.track h2', (all) => all.map((h) => (h as HTMLElement).innerText))).toEqual(['Desk track']);
   });
 
   it('says when the browser cannot store anything, and offers the file instead', async () => {
@@ -59,8 +69,16 @@ describe('saving', () => {
     await page.goto(`${site.address}/studio/?template=desk-track`);
     await nudge(page);
     await says(page, '.save-state', /^Cannot be saved here$/);
+    // The notice stays where it is while the person goes on.
+    const notice = (await page.$('.notice'))!;
+    await keys(page, 'ArrowRight');
+    await pause(1000);
+    expect(await notice.evaluate((e) => e.isConnected)).toBe(true);
     const file = await download(page, () => press(page, 'Download the track'));
     expect(JSON.parse(file.data.toString()).title).toBe('Desk track');
+    const asked = new Promise<string>((done) => page.on('dialog', (d) => { done(d.type()); void d.accept(); }));
+    await page.goto(`${site.address}/terms/`);
+    expect(await asked).toBe('beforeunload');
   });
 });
 
@@ -101,25 +119,45 @@ describe('the same track in two tabs', () => {
     expect((await saved(first)).title).toBe('Final 2027');
   });
 
-  it('never overwrites one with the other, and asks which to keep', async () => {
-    const [first, second] = await twice();
-    const before = placeOf(await saved(second));
-    // The second tab saves while the first has a change of its own on the screen.
+  /** Both tabs change the track at the same moment. */
+  const atOnce = async (first: Page, second: Page): Promise<{ lost: Page; kept: Page }> => {
     await second.bringToFront();
     await second.keyboard.down('Control');
     await second.keyboard.press('a');
     await second.keyboard.up('Control');
-    await Promise.all([first.keyboard.press('ArrowRight'), second.keyboard.press('ArrowRight')]);
+    // Different changes, because two times the same one would be no conflict.
+    await Promise.all([first.keyboard.press('ArrowRight'), second.keyboard.press('ArrowDown')]);
     const both = [first, second];
     const lost = await Promise.any(both.map(async (p) => { await p.waitForSelector('.notice', { timeout: 8000 }); return p; }));
-    const kept = both.find((p) => p !== lost)!;
+    return { lost, kept: both.find((p) => p !== lost)! };
+  };
+
+  it('never overwrites one with the other, and asks which to keep', async () => {
+    const [first, second] = await twice();
+    const before = placeOf(await saved(second));
+    const { lost, kept } = await atOnce(first, second);
     await kept.bringToFront();
-    expect(placeOf(await saved(kept)) - before).toBeCloseTo(1, 6);
+    expect(placeOf(await saved(kept)) - before).toBeCloseTo(kept === first ? 1 : 0, 6);
     await lost.bringToFront();
     expect(await textOf(lost, '.save-state')).toBe('Changed in another tab');
     await press(lost, 'Keep this one as a copy');
     expect((await saved(lost)).title).toBe('Desk track (copy)');
     expect((await stored(lost)).sort()).toEqual(['Desk track', 'Desk track (copy)']);
+  });
+
+  it('keeps the one on the screen when the other one is deleted before anybody chose', async () => {
+    const [first, second] = await twice();
+    const { lost } = await atOnce(first, second);
+    const list = await visit('/tracks/', { beside: lost });
+    await press(list, 'Move to the bin: Desk track');
+    await click(list, '.places button:last-child');
+    await press(list, 'Delete for good: Desk track');
+    await press(list, 'Delete for good');
+    await says(list, '.nothing', /^The bin is empty\.$/);
+    await lost.bringToFront();
+    await press(lost, 'Show the other one');
+    await saved(lost);
+    expect(await stored(lost)).toEqual(['Desk track']);
   });
 });
 
