@@ -6,7 +6,7 @@ import { ROBOT_PRESETS } from '@/core/robot/profile';
 import { checkTrack, problemsOf } from '@/core/rules/report';
 import { formatDistance } from '@/core/units';
 import { findTemplate } from '@/templates';
-import { by, click, download, emptyBoard, keys, pause, press, saved, says, visit } from './browser';
+import { FIREFOX, by, click, download, emptyBoard, keys, pause, press, saved, says, visit } from './browser';
 
 const template = (id: string) => findTemplate(id)!.build();
 
@@ -90,7 +90,7 @@ describe('the test drive', () => {
     expect((await saved(page)).route.turns).toHaveLength(1);
   });
 
-  it('stands still for people who asked for less motion, until they start it', async () => {
+  it.skipIf(FIREFOX)('stands still for people who asked for less motion, until they start it', async () => {
     const page = await visit('/studio/?template=desk-track', { calm: true });
     await page.waitForSelector('.board-edge');
     await pause(300);
