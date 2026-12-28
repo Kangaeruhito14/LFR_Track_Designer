@@ -7,7 +7,7 @@ import { IconButton } from '@/ui/Button';
 import { setFlag } from '../commands/arrange';
 import { runCommand } from '../commands/table';
 import { useAnalysis } from '../state/analysis';
-import { currentDoc, edit, get, useDoc, useStudio } from '../state/store';
+import { currentDoc, edit, get, useDoc, useStudio, useUnit } from '../state/store';
 import { ColorField, NumberField, Segmented, Select, TextField, Toggle } from '../ui/controls';
 import { ElementFields } from './fields';
 import { Section, change } from './parts';
@@ -25,7 +25,7 @@ const LINE_COLORS = [
 
 function Facts() {
   const result = useAnalysis((s) => s.result);
-  const unit = useDoc().displayUnit;
+  const unit = useUnit();
   if (!result || result.facts.inkMm === 0) return null;
   const { facts, speeds } = result;
   const rows: [string, string][] = [
