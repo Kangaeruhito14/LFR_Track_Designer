@@ -1,77 +1,106 @@
-# TrackForge — agent briefing
+# TrackForge: briefing for agents
 
-Read this before touching anything. It exists so a fresh agent (Claude, Gemini/Antigravity, or
-any other) starts with the same context instead of rediscovering it.
+Read this before you touch anything. It gives a fresh agent (Claude, Gemini, or any other) the context that is
+not visible in the code. `CLAUDE.md` is a link to this file.
 
-## 1. The spec is the contract
+## 1. What this is
 
-`LFR_Track.md` in this repo root is the build specification: **5,389 lines, 192 numbered
-requirements**. It is not background reading. Load-bearing requirements:
+A website for designing competition tracks for line-following robots: draw, check against rulebooks, test-drive,
+print at true size. People drew such tracks in Adobe Illustrator before.
 
-- **§162** — the document model, the renderer, and the exporters must be three separate layers.
-  One semantic design document feeds the canvas renderer, the SVG renderer, the PDF renderer and
-  the Webots exporter independently. The spec calls this "one of the most important architectural
-  decisions" and it is currently violated.
-- **§180** — this is *not* "Canva for engineers". The editor must know what a track *is*: path,
-  width, radius, junction, start, finish, obstacle, bridge, gap, arena, difficulty. That domain
-  intelligence is the only real differentiator.
-- **§4 / §148** — no fake buttons, no placeholder menus, no simulated success. Implement it, or
-  build the backend and label the UI "Coming Soon", or ask for the missing configuration.
-- **§181** — the ordered first-priority list. Do not start AI, collaboration, Webots or
-  marketplace work until everything on it is genuinely excellent.
-- **§147 / §182** — after each phase: run the app, check the console, test the database, test the
-  core interactions, fix, re-test. Never accumulate known errors. Never assume a page looks good
-  because the code compiles.
+**Decided by the owner on 27 December 2026: no accounts, no server, no data that leaves the browser.** Do not bring
+back logins, a database, payments, statistics, or any request to another address, not even for a font.
 
-## 2. Query the knowledge graph before grepping
+| Read | For |
+|---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How it is built, and how to add a part, a rulebook, a check, a tool, a template |
+| [`docs/design/2026-12-27-local-first-rebuild.md`](docs/design/2026-12-27-local-first-rebuild.md) | Why it is built this way, and what was left out on purpose |
+| [`README.md`](README.md) | How to run it, test it and put it on the web, and its known limits |
+| `LFR_Track.md` | The first specification, with 192 numbered sections |
 
-`graphify-out/` holds a graphify knowledge graph of this project — 332 nodes, 434 edges,
-21 labelled communities, covering both the spec and the implementation.
+The specification still stands for the studio, the tracks and the quality of the work. The decision above replaces
+its sections on accounts, roles, administration, billing, teams, public profiles and the database. The sections that
+matter most:
 
-```bash
-graphify query "how does the editor persist a design?"
-graphify path "TrackEditor()" "Versioned Semantic Design Document"
-graphify explain "FINDING: Pen tool draws nothing"
-```
+- **§162**: the document, the drawing on screen and the exporters are separate layers.
+- **§180**: this is not "Canva for engineers". The editor knows what a line, a radius, a junction and a start are.
+- **§4 and §148**: no button that does nothing, no message about something that did not happen.
+- **§181**: no AI, collaboration, Webots or marketplace before everything on that list is excellent.
+- **§147 and §182**: after every step, run it, look at the console, use it, and repair what is wrong before you go on.
 
-The semantic layer wires each spec concept (`lfr_track_*`) and each verified audit finding
-(`audit_*`) to the exact code symbols they concern, so one query walks
-finding → code → requirement. Re-run `graphify update` after large changes.
+## 2. Rules that no test can check
 
-## 3. Known state — read `graphify-out/AUDIT_2026-08-28.md`
+- **Everything we say must be true in the code.** That goes for pages, windows, messages and these documents. Before you
+  write that something works, find the line that does it.
+- **Never call a track approved, compliant or official.** The program compares a drawing with rules that somebody wrote
+  down from a published document. What it could not measure, it names.
+- **A rule comes from the rulebook itself.** Read the published document, note the clause, the link and the day. What it
+  does not mention is `unspecified`, never a value from another event.
+- **Numbers have units,** and are not more exact than they are known.
+- **Files, links and the clipboard are untrusted.** They go through `core/document/parse.ts` or `core/import`.
+- **Plain words.** Short sentences, British spelling, no jargon. A message says what happened and what to do next.
+- **Comments say why,** in one or two lines. The name of a thing should already say what.
 
-That file is a live-verified audit (real browser, real database), not a code review. Headlines:
-the pen tool draws nothing, Arc/Measure/Eraser are dead buttons, ~1,700 lines of editor code is
-orphaned and never mounted, all 6 templates are empty, `profiles` leaks user emails to anonymous
-callers, and `/app` + `/admin` authorization is client-side only. Do not re-derive these.
+The structure is checked by `tests/architecture.test.ts`: which folder may use which, no circles, no dead files, no
+requests to other addresses. When it fails, the code is in the wrong place more often than the rule is wrong.
 
-## 4. Running it locally
+## 3. Running it
 
-**Port 4321 is served by a different project on this machine.** `npm run dev` will report
-"Another astro dev server is already running" and point you at the wrong site.
+Use Node 24 (`nvm use` reads `.nvmrc`). Astro refuses versions before 22.23.4.
 
 ```bash
-npx astro dev --port 4331
-curl -s http://localhost:4331/ | grep -o '<title>[^<]*</title>'   # must say TrackForge
-npx astro dev stop
+npm run dev
 ```
 
-Sign in with **Continue with Google** only — Supabase free-tier email is rate-limited to a few
-messages per hour and email signup will fail mid-session.
+It listens on port **4331**. On the owner's computer port 4321 can belong to another project, so make sure that you look
+at the right site:
 
-## 5. Verification standard
+```bash
+curl -s http://localhost:4331/ | grep -o '<title>[^<]*</title>'
+```
 
-A feature is done when it has been driven in a real browser and observed to work. Compiling is
-not evidence. A component that nothing imports is not shipped. Report what a user can touch —
-never line counts or commit counts.
+- The content policy only exists in the built site. Test every change to scripts, styles or workers with
+  `npm run build` and `npm run preview`.
+- One browser test: `npx vitest run --config vitest.e2e.config.ts storage -t "last change"`. It uses `dist/`, or the
+  folder in `SITE_DIR`. Without a new build you test the old site.
+- Pictures of failed browser tests are in `trackforge-e2e` in the folder for temporary files.
+- `node scripts/pictures.mjs studio` makes the pictures of the studio for the home page again, while `npm run dev` is
+  running. Do that when the studio looks different.
 
-Live browser testing: the `chrome-devtools` MCP server is registered globally; `puppeteer-core`
-is a devDependency and system Chrome is at `/usr/bin/google-chrome` for in-session scripting.
+## 4. When something is done
 
-## Astro reference
+It is done when somebody could use it in a real browser and it worked: with the mouse, with the keyboard, on a phone's
+width, in the light and in the dark theme, with nothing in the console. That it compiles proves nothing, and a part that
+nothing uses has not been delivered. Then it gets a test, so that it stays that way.
 
-https://docs.astro.build — [routing](https://docs.astro.build/en/guides/routing/),
-[components](https://docs.astro.build/en/basics/astro-components/),
-[framework islands](https://docs.astro.build/en/guides/framework-components/),
-[content](https://docs.astro.build/en/guides/content-collections/),
-[styling](https://docs.astro.build/en/guides/styling/).
+Report what a person can do now, and what you did not test. Never count lines or commits.
+
+## 5. Open points
+
+- Safari and real phones have never been tested. Phones were tested with Chrome's emulation.
+- On the map that is printed with many pages, the white boxes behind the names of the pages cover parts of the track.
+- The checks find two library parts whose ends almost meet, but only the end of a drawn line can be repaired with one
+  click.
+- `npm audit` lists findings in `svgo`, which Astro uses. It only runs during the build, on our own pictures.
+- The database of the first version is not part of this project any more. What happens to it is up to the owner.
+
+## 6. The knowledge graph
+
+`graphify-out/` holds a graph of the code. Ask it before you search through many files. It answers best for exact names:
+who uses something and what it uses, and what a change would reach.
+
+```bash
+graphify explain "saveTrack"
+```
+
+```bash
+graphify affected "applyFix"
+```
+
+Run `graphify update .` after large changes. `graphify-out/AUDIT_2026-08-28.md` describes the first version and is
+history.
+
+## 7. Astro
+
+Documentation: <https://docs.astro.build>. This site uses version 7 with static output, and React only for the studio
+and the list of tracks.
