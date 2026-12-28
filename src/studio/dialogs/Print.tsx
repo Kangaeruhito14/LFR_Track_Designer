@@ -5,7 +5,7 @@ import type { Page } from '@/core/print/page';
 import { pageToSvg } from '@/core/print/page';
 import { planPrint } from '@/core/print/plan';
 import { preflight } from '@/core/print/preflight';
-import { buildScene } from '@/core/scene/build';
+import { buildScene, hasObjects } from '@/core/scene/build';
 import type { Scene } from '@/core/scene/nodes';
 import { countOf, formatLength } from '@/core/units';
 import { Button } from '@/ui/Button';
@@ -24,10 +24,10 @@ const LAYOUTS: readonly { readonly id: PrintLayout; readonly name: string; reado
 ];
 
 /** The one thing people get wrong after a good file. */
-function advice(options: PrintOptions, widthMm: string): string {
+function advice(options: PrintOptions, widthMm: string, pages: number): string {
   if (options.layout === 'overview') return 'The overview is made smaller. Its scale is printed on it.';
   if (options.layout === 'sheet') return `Ask the print shop for 100 %, without fitting it to anything. The finished mat must measure ${widthMm} across.`;
-  return `Print at 100 % (“Actual size”), never “Fit to page”.${options.map ? ' Then measure the 100 mm bar on the first page.' : ''}`;
+  return `Print at 100 % (“Actual size”), never “Fit to page”.${options.map && pages > 1 ? ' Then measure the 100 mm bar on the first page.' : ''}`;
 }
 
 /** What was chosen last, for as long as the studio is open. */
@@ -44,7 +44,7 @@ function PageView({ page, scene, index }: { page: Page; scene: Scene; index: num
   );
 }
 
-function Options({ options, change }: { options: PrintOptions; change: (next: Partial<PrintOptions>) => void }) {
+function Options({ options, objects, change }: { options: PrintOptions; objects: boolean; change: (next: Partial<PrintOptions>) => void }) {
   const { layout } = options;
   const own = !ROLLS.some((r) => r.widthMm === options.rollMm);
   const pages = layout === 'tiles' || layout === 'strips';
@@ -74,10 +74,10 @@ function Options({ options, change }: { options: PrintOptions; change: (next: Pa
       {layout === 'sheet' && (
         <>
           <NumberField label="Bleed" hint="Extra board colour that is cut off" value={options.bleedMm} min={PRINT_LIMITS.bleedMm[0]} max={PRINT_LIMITS.bleedMm[1]} step={5} onChange={(bleedMm) => change({ bleedMm })} />
-          <Toggle label="Cutting marks" checked={options.marks} onChange={(marks) => change({ marks })} />
+          <Toggle label="Cutting marks" hint="Outside the corners, so the page gets larger" checked={options.cuttingMarks} onChange={(cuttingMarks) => change({ cuttingMarks })} />
         </>
       )}
-      <Toggle label="Marks where objects go" checked={options.placementMarks} onChange={(placementMarks) => change({ placementMarks })} />
+      {objects && <Toggle label="Marks where objects go" checked={options.placementMarks} onChange={(placementMarks) => change({ placementMarks })} />}
     </div>
   );
 }
@@ -112,7 +112,7 @@ export function Print() {
       footer={
         share === null ? (
           <>
-            <p className="foot-note">{plan.problem ? '' : advice(settled, formatLength(doc.board.widthMm, unit))}</p>
+            <p className="foot-note">{plan.problem ? '' : advice(settled, formatLength(doc.board.widthMm, unit), pages.length)}</p>
             <span className="foot-gap" />
             <Button tone="quiet" onClick={closeDialog}>Cancel</Button>
             <Button tone="primary" icon="download" disabled={pages.length === 0} onClick={() => void make()}>Download PDF</Button>
@@ -132,7 +132,7 @@ export function Print() {
               </label>
             ))}
           </div>
-          <Options options={options} change={change} />
+          <Options options={options} objects={hasObjects(doc)} change={change} />
         </div>
         <div className="print-pages">
           <p className="print-sum" role="status">
