@@ -47,13 +47,14 @@ it('shows new pages at once, and changes the stored copy when no page is open', 
     const worker = all.installing;
     if (worker) await new Promise<void>((done) => worker.addEventListener('statechange', () => done(), { once: true }));
   });
-  const stores = () => page.evaluate(() => caches.keys());
-  expect(await stores()).toHaveLength(2);
-  await page.goto('about:blank');
+  const stores = (from: Page) => from.evaluate(() => caches.keys());
+  expect(await stores(page)).toHaveLength(2);
+  const later = await page.browserContext().newPage();
+  await page.close();
   await pause(600);
-  await go(page, '/');
-  await page.waitForFunction(async () => (await caches.keys()).length === 1, { timeout: 8000 });
-  expect((await stores())[0]).toContain('another');
+  await go(later, '/');
+  await later.waitForFunction(async () => (await caches.keys()).length === 1, { timeout: 8000 });
+  expect((await stores(later))[0]).toContain('another');
 });
 
 it('does not wait for a connection that never answers', async () => {
