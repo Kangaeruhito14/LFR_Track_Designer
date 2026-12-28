@@ -77,15 +77,18 @@ export function itemName(item: Item): string {
   return SPAN_NAME[item.kind];
 }
 
-const TYPE_NAME: Readonly<Record<ElementType, string>> = {
-  path: 'Line', component: 'Shape', span: 'Stretch', marker: 'Marker', zone: 'Area', prop: 'Object', text: 'Text', image: 'Picture', dimension: 'Measurement',
-};
+const TYPE_NAME = { path: 'Line', zone: 'Area', text: 'Text', image: 'Picture', dimension: 'Measurement' } as const;
+
+/** What it is, whatever name it was given. Things with the same answer are of one kind: all gaps, all zigzags. */
+export function kindName(e: TrackElement): string {
+  if (e.type === 'component' || e.type === 'marker' || e.type === 'span' || e.type === 'prop') return itemName({ type: e.type, kind: e.kind } as Item);
+  return TYPE_NAME[e.type];
+}
 
 /** The name given by the person, or one that says what it is. */
 export function nameOf(e: TrackElement): string {
   if (e.name) return e.name;
-  if (e.type === 'component' || e.type === 'marker' || e.type === 'span' || e.type === 'prop') return itemName({ type: e.type, kind: e.kind } as Item);
-  if (e.type === 'text') return e.text.split('\n')[0].slice(0, 40) || 'Text';
+  if (e.type === 'text') return e.text.split('\n')[0].slice(0, 40) || kindName(e);
   if (e.type === 'path' && e.shape.closed) return 'Closed line';
-  return TYPE_NAME[e.type];
+  return kindName(e);
 }
