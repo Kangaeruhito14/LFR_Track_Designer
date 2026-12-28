@@ -7,12 +7,12 @@ import { boundsOf } from '@/core/document/bounds';
 import type { IconName } from '@/ui/Icon';
 import type { ToolId } from '../state/store';
 import {
-  type StudioState, changeSettings, currentDoc, edit, get, openDialog, redoEdit, set, undoEdit, useStudio, zoomBy, zoomTo, zoomToFit,
+  type StudioState, changeSettings, currentDoc, edit, get, openDialog, redoEdit, selectOnly, set, undoEdit, useStudio, zoomBy, zoomTo, zoomToFit,
 } from '../state/store';
 import { TRUE_SIZE } from '../canvas/view';
 import { TOOLS, switchTool } from '../tools';
 import { toWorld } from '../canvas/view';
-import { backOut, chosen, flip, hideSelection, removeSelection, selectAll, showEverything, toggleLock, turnBy } from './arrange';
+import { backOut, canFlip, chosen, flip, hideSelection, looseChosen, removeSelection, sameKind, selectAll, showEverything, toggleLock, turnBy } from './arrange';
 import { copySelection, cutSelection, duplicate, hasCopied, pasteKept } from './clipboard';
 import { choosePicture, downloadTrack, openFile, saveVersion } from './files';
 import {
@@ -33,7 +33,7 @@ export interface Command {
 
 const some = (s: StudioState): boolean => s.selection.size > 0;
 const many = (s: StudioState): boolean => s.selection.size > 1;
-const three = (s: StudioState): boolean => s.selection.size > 2;
+const loose = (n: number) => (s: StudioState): boolean => looseChosen(s) >= n;
 const goto = (href: string) => () => { location.href = href; };
 const newTab = (href: string) => () => { window.open(href, '_blank', 'noopener,noreferrer'); };
 
@@ -43,7 +43,7 @@ const toolCommand = (id: ToolId): Command => ({
 });
 
 const align = (how: Parameters<typeof alignElements>[2], label: string, icon: IconName): Command => ({
-  label, group: 'Arrange', icon, enabled: some, run: () => { edit('Align', alignElements(currentDoc(), get().selection, how)); },
+  label, group: 'Arrange', icon, enabled: loose(1), run: () => { edit('Align', alignElements(currentDoc(), get().selection, how)); },
 });
 const order = (move: Parameters<typeof reorderElements>[2], label: string, keys: string): Command => ({
   label, group: 'Arrange', keys: [keys], enabled: some, run: () => { edit('Change order', reorderElements(currentDoc(), get().selection, move)); },
@@ -90,6 +90,7 @@ export const COMMANDS = {
   keepPart: { label: 'Save to My parts…', group: 'Edit', icon: 'library', enabled: some, run: () => openDialog('part') },
   delete: { label: 'Delete', group: 'Edit', icon: 'trash', keys: ['delete', 'backspace'], enabled: some, run: removeSelection },
   selectAll: { label: 'Select all', group: 'Edit', keys: ['mod+a'], enabled: (s) => s.history.present.elements.length > 0, run: selectAll },
+  selectSame: { label: 'Select all of this kind', group: 'Edit', enabled: (s) => sameKind(s).length > s.selection.size, run: () => selectOnly(sameKind()) },
   deselect: { label: 'Deselect', group: 'Edit', keys: ['escape'], enabled: (s) => some(s) || s.tool !== 'select', run: backOut },
 
   // ── View ──
@@ -126,25 +127,25 @@ export const COMMANDS = {
   forward: order('forward', 'Bring forward', ']'),
   backward: order('backward', 'Send backward', '['),
   back: order('back', 'Send to back', 'mod+['),
-  turnRight: { label: 'Turn 90° right', group: 'Arrange', icon: 'rotate', keys: ['r'], enabled: some, run: () => turnBy(90) },
-  turnLeft: { label: 'Turn 90° left', group: 'Arrange', enabled: some, run: () => turnBy(-90) },
-  turnSlightly: { label: 'Turn 15° right', group: 'Arrange', keys: ['shift+r'], enabled: some, run: () => turnBy(15) },
-  flipX: { label: 'Mirror left to right', group: 'Arrange', icon: 'flipX', keys: ['shift+h'], enabled: some, run: () => flip('x') },
-  flipY: { label: 'Mirror top to bottom', group: 'Arrange', icon: 'flipY', keys: ['shift+v'], enabled: some, run: () => flip('y') },
+  turnRight: { label: 'Turn 90° right', group: 'Arrange', icon: 'rotate', keys: ['r'], enabled: loose(1), run: () => turnBy(90) },
+  turnLeft: { label: 'Turn 90° left', group: 'Arrange', enabled: loose(1), run: () => turnBy(-90) },
+  turnSlightly: { label: 'Turn 15° right', group: 'Arrange', keys: ['shift+r'], enabled: loose(1), run: () => turnBy(15) },
+  flipX: { label: 'Mirror left to right', group: 'Arrange', icon: 'flipX', keys: ['shift+h'], enabled: canFlip, run: () => flip('x') },
+  flipY: { label: 'Mirror top to bottom', group: 'Arrange', icon: 'flipY', keys: ['shift+v'], enabled: canFlip, run: () => flip('y') },
   alignLeft: align('left', 'Align left', 'alignLeft'),
   alignCentre: align('centre', 'Align centre', 'alignCentre'),
   alignRight: align('right', 'Align right', 'alignRight'),
   alignTop: align('top', 'Align top', 'alignTop'),
   alignMiddle: align('middle', 'Align middle', 'alignMiddle'),
   alignBottom: align('bottom', 'Align bottom', 'alignBottom'),
-  spreadX: { label: 'Equal gaps across', group: 'Arrange', icon: 'spreadX', enabled: three, run: () => { edit('Space out', distributeElements(currentDoc(), get().selection, 'x')); } },
-  spreadY: { label: 'Equal gaps down', group: 'Arrange', icon: 'spreadY', enabled: three, run: () => { edit('Space out', distributeElements(currentDoc(), get().selection, 'y')); } },
+  spreadX: { label: 'Equal gaps across', group: 'Arrange', icon: 'spreadX', enabled: loose(3), run: () => { edit('Space out', distributeElements(currentDoc(), get().selection, 'x')); } },
+  spreadY: { label: 'Equal gaps down', group: 'Arrange', icon: 'spreadY', enabled: loose(3), run: () => { edit('Space out', distributeElements(currentDoc(), get().selection, 'y')); } },
   lock: { label: (s) => (some(s) && chosen(s).every((e) => e.locked) ? 'Unlock' : 'Lock'), group: 'Arrange', icon: 'lock', keys: ['mod+l'], enabled: some, run: toggleLock },
   hide: { label: 'Hide', group: 'Arrange', icon: 'eyeOff', enabled: some, run: hideSelection },
   showAll: { label: 'Show everything hidden', group: 'Arrange', icon: 'eye', enabled: (s) => s.history.present.elements.some((e) => e.hidden), run: showEverything },
 
   // ── Track ──
-  convert: { label: 'Convert to lines', group: 'Track', icon: 'points', enabled: (s) => chosen(s).some((e) => e.type === 'component'), run: convertSelected },
+  convert: { label: 'Convert to lines', group: 'Track', icon: 'points', enabled: (s) => chosen(s).some((e) => e.type === 'component' && !e.locked), run: convertSelected },
   reverse: { label: 'Reverse direction', group: 'Track', icon: 'reverse', enabled: (s) => lineCount(s) > 0, run: reverseSelected },
   close: { label: 'Close into a lap', group: 'Track', icon: 'loop', enabled: (s) => openLineCount(s) > 0, run: closeSelected },
   join: { label: 'Join two lines', group: 'Track', icon: 'connect', keys: ['mod+j'], enabled: (s) => openLineCount(s) === 2, run: joinSelected },
