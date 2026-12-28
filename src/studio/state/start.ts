@@ -2,6 +2,7 @@
 import { thumbnail } from '@/core/export/thumbnail';
 import { StorageUnavailable } from '@/storage/db';
 import { cleanUpFirstVersion } from '@/storage/first-version';
+import { bringLastChanges } from '@/storage/last-change';
 import { loadSettings } from '@/storage/settings';
 import { hasSharedTrack, readSharedTrack } from '@/storage/share';
 import { emptyOldBin, loadTrack } from '@/storage/tracks';
@@ -66,7 +67,10 @@ async function open(): Promise<void> {
 
 export async function start(): Promise<void> {
   set({ settings: loadSettings() });
+  // Where the database cannot be used, opening the track says so.
+  const notes = await bringLastChanges(thumbnail).catch(() => []);
   await open();
+  for (const note of notes) say(note);
   try {
     const recovered = await cleanUpFirstVersion(thumbnail);
     if (recovered) say(`A draft from the earlier version of this site was kept as “${recovered}”.`, 'good');
