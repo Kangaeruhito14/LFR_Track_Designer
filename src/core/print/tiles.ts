@@ -108,12 +108,7 @@ function mapPage(doc: TrackDocument, grid: Grid, used: readonly (readonly boolea
     const a = cellArea(grid, row, col);
     outlines.push(rectangle(x + a.minX * scale, y + a.minY * scale, B.width(a) * scale, B.height(a) * scale));
     const { x: bx, y: by } = B.center(a);
-    const [cx, cy] = [x + bx * scale, y + by * scale];
-    const name = cellName(grid, row, col);
-    labels.push(
-      block(cx - size * (0.33 * name.length + 0.2), cy - size * 0.62, size * (0.66 * name.length + 0.4), size * 1.24, '#ffffff'),
-      words(cx, cy + size * 0.36, name, size, { align: 'middle', bold: true, color: '#0369a1' }),
-    );
+    labels.push(words(x + bx * scale, y + by * scale + size * 0.36, cellName(grid, row, col), size, { align: 'middle', bold: true, color: '#0c4a6e' }));
   }));
 
   const foot = y + H * scale + 11;
@@ -130,6 +125,8 @@ function mapPage(doc: TrackDocument, grid: Grid, used: readonly (readonly boolea
     marks: [
       words(m, m + 6, shorten(doc.title, 7, pw - 2 * m, true), 7, { bold: true }),
       words(m, m + 13, `${total} pages for ${formatDistance(W)} × ${formatDistance(H)}. This map is 1:${trimNumber(1 / scale, 1)}.`, 3.6),
+      // The track shines through, so the names can be read without covering any of it.
+      block(x, y, W * scale, H * scale, '#ffffff', 0.72),
       rules(outlines, 0.25, '#0284c7'),
       rules([rectangle(x, y, W * scale, H * scale)], 0.4, INK),
       ...labels,
