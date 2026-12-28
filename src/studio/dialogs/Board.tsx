@@ -8,6 +8,7 @@ import * as B from '@/core/geometry/bounds';
 import { moveBy } from '@/core/geometry/transform';
 import { formatLength } from '@/core/units';
 import { Button } from '@/ui/Button';
+import { explain } from '@/ui/tips';
 import { currentDoc, edit, useDoc, zoomToFit } from '../state/store';
 import { NumberField } from '../ui/controls';
 import { Dialog, closeDialog } from '../ui/Dialog';
@@ -51,7 +52,7 @@ export function Board() {
       <div className="board-size">
         <div className="chips">
           {BOARD_PRESETS.map((b) => (
-            <button key={b.id} type="button" className="chip" aria-pressed={size.w === b.widthMm && size.h === b.heightMm} title={b.detail} onClick={() => setSize({ w: b.widthMm, h: b.heightMm })}>{b.label}</button>
+            <button key={b.id} type="button" className="chip" aria-pressed={size.w === b.widthMm && size.h === b.heightMm} {...explain(b.detail)} onClick={() => setSize({ w: b.widthMm, h: b.heightMm })}>{b.label}</button>
           ))}
           <button type="button" className="chip" onClick={() => setSize({ w: size.h, h: size.w })}>Swap sides</button>
         </div>
