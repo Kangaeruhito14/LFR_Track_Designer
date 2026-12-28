@@ -78,6 +78,26 @@ describe.skipIf(!hasPoppler)('PDF pages drawn by Poppler', () => {
     expect(wrong).toBe(0);
   });
 
+  it('show where to cut a white mat, with lines that never touch it', async () => {
+    const doc = withElements(board(600, 500), component('c', 'circle', 300, 250, { radius: 100 }));
+    const scene = buildScene(doc, { print: true });
+    const { bytes } = await pagesToPdf(planPrint(doc, scene, { ...DEFAULT_PRINT, cuttingMarks: true }).pages, scene, { title: 't', date: new Date(0) });
+    const page = draw(bytes, 1);
+    // Poppler rounds a part of a pixel up.
+    expect(page.w - 624).toBeLessThanOrEqual(1);
+    expect(page.h - 524).toBeLessThanOrEqual(1);
+    // A fine line on the border of two pixels can darken either of them.
+    const darkest = (x: number, y: number) => Math.min(...[0, -1].flatMap((i) => [0, -1].map((j) => page.at(x + i, y + j))));
+    for (const [x, outX] of [[12, -1], [612, 1]]) {
+      for (const [y, outY] of [[12, -1], [512, 1]]) {
+        const corner = `corner at ${x}, ${y}`;
+        expect(darkest(x + outX * 6, y), corner).toBeLessThan(0.95);
+        expect(darkest(x, y + outY * 6), corner).toBeLessThan(0.95);
+        for (let i = 2; i < 40; i++) expect([darkest(x - outX * i, y), darkest(x, y - outY * i)], corner).toEqual([1, 1]);
+      }
+    }
+  });
+
   it('show a picture the right way round, turned and mirrored', async () => {
     // Four pixels, of which only the one at the top left is black.
     const pixels = { widthPx: 2, heightPx: 2, rgb: new Uint8Array([0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255]) };
