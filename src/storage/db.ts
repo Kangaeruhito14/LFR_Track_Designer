@@ -5,14 +5,17 @@
  * stays in this browser, under this site's address, where other sites cannot read it.
  */
 const NAME = 'trackforge';
-const VERSION = 1;
+/** Goes up when a store is added. `onupgradeneeded` below then brings older databases up to date. */
+const VERSION = 2;
 
-export type StoreName = 'tracks' | 'documents' | 'versions';
+export type StoreName = 'tracks' | 'documents' | 'versions' | 'parts';
 
 /** Thrown when the browser does not allow storage, for example in some private windows. */
 export class StorageUnavailable extends Error {
   constructor(cause?: unknown) {
-    super('This browser does not let the site store data.', { cause });
+    // A tab that was opened before the site got a newer database cannot use that database.
+    const old = cause instanceof Error && cause.name === 'VersionError';
+    super(old ? 'TrackForge was updated in another tab. Load this page again to go on saving.' : 'This browser does not let the site store data.', { cause });
     this.name = 'StorageUnavailable';
   }
 }
@@ -39,12 +42,15 @@ export function openDatabase(): Promise<IDBDatabase> {
       reject(new StorageUnavailable(e));
       return;
     }
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = ({ oldVersion }) => {
       const db = request.result;
-      // The list of tracks is separate from the tracks, so showing the list never loads them all.
-      db.createObjectStore('tracks', { keyPath: 'id' });
-      db.createObjectStore('documents', { keyPath: 'id' });
-      db.createObjectStore('versions', { keyPath: 'id' }).createIndex('trackId', 'trackId');
+      if (oldVersion < 1) {
+        // The list of tracks is separate from the tracks, so showing the list never loads them all.
+        db.createObjectStore('tracks', { keyPath: 'id' });
+        db.createObjectStore('documents', { keyPath: 'id' });
+        db.createObjectStore('versions', { keyPath: 'id' }).createIndex('trackId', 'trackId');
+      }
+      if (oldVersion < 2) db.createObjectStore('parts', { keyPath: 'id' });
     };
     request.onsuccess = () => {
       const db = request.result;
