@@ -3,6 +3,7 @@ import type { TrackDocument } from '../document/types';
 import { isVisible } from '../document/paths';
 import { luminance } from '../color';
 import { checkDrawing } from '../rules/drawing';
+import { countOf } from '../units';
 import type { PrintOptions } from './options';
 import type { PrintPlan } from './plan';
 
@@ -14,23 +15,21 @@ export interface PrintNote {
 /** Longest side a PDF page can have without a setting that some programs ignore. */
 const PLAIN_PDF_MM = (14400 / 72) * 25.4;
 
-const things = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
-
 export function preflight(doc: TrackDocument, options: PrintOptions, plan: PrintPlan): PrintNote[] {
   const notes: PrintNote[] = [];
   const warn = (text: string) => notes.push({ severity: 'warning', text });
   const tell = (text: string) => notes.push({ severity: 'info', text });
   const real = options.layout !== 'overview';
 
-  const errors = checkDrawing(doc).filter((f) => f.severity === 'error').length;
-  if (errors > 0) warn(`The check found ${things(errors, 'error')} in this track. Look at the Check panel before you print.`);
+  // No number: the checks count the same problem in three places once, and know the rulebook too.
+  if (checkDrawing(doc).some((f) => f.severity === 'error')) warn('The checks found a problem in this track. Look at them before you print.');
 
   const lines = doc.elements.filter((e) => e.type === 'path' || e.type === 'component');
   const hidden = lines.filter((e) => !isVisible(doc, e)).length;
-  if (hidden > 0) warn(`${things(hidden, 'line is', 'lines are')} hidden and will not print.`);
+  if (hidden > 0) warn(`${countOf(hidden, 'line is', 'lines are')} hidden and will not print.`);
   const silent = new Set(doc.layers.filter((l) => !l.prints).map((l) => l.id));
   const planned = lines.filter((e) => isVisible(doc, e) && silent.has(e.layerId)).length;
-  if (planned > 0) warn(`${things(planned, 'line lies', 'lines lie')} on a layer that does not print.`);
+  if (planned > 0) warn(`${countOf(planned, 'line lies', 'lines lie')} on a layer that does not print.`);
 
   if (real) {
     for (const e of doc.elements) {
