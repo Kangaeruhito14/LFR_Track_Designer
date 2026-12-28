@@ -5,8 +5,9 @@
  * which clause, and which points a person still has to judge.
  */
 import type { TrackDocument } from '../document/types';
+import { countOf } from '../units';
 import { CHECKS } from './checks';
-import { type CheckContext, brokenLimit, contextOf, describeLimit, rangeOf, show } from './checks/check';
+import { type CheckContext, brokenLimit, contextOf, describeLimit, rangeOf, say, show } from './checks/check';
 import { checkDrawing } from './drawing';
 import { findProfile } from './profiles';
 import type { Finding, ReportStatus, RuleItem, RuleProfile, RuleReport, RuleResult, Severity } from './types';
@@ -36,17 +37,18 @@ function runItem(ctx: CheckContext, item: RuleItem, index: number): RuleResult {
   for (const m of outcome.measures) {
     const broken = brokenLimit(m.value, limit, check.uncertainty ?? undefined);
     if (broken === null) continue;
+    const value = say(m.value, check);
     findings.push({
       ...base, id: `${index}-${item.check}-${findings.length}`, title: check.problem,
-      detail: `It measures ${show(m.value, check.unit)}. The rule asks for ${describeLimit(limit, check.unit)}.${m.note ? ` ${m.note}` : ''}`,
-      measured: m.value, limit: broken, asks: describeLimit(limit, check.unit), unit: check.unit, at: m.at, elementIds: m.elementIds,
+      detail: `It measures ${value}. The rule asks for ${describeLimit(limit, check.unit)}.${m.note ? ` ${m.note}` : ''}`,
+      measured: m.value, limit: broken, value, asks: describeLimit(limit, check.unit), at: m.at, elementIds: m.elementIds,
       ...(check.uncertainty ? { uncertainty: check.uncertainty } : {}),
     });
   }
   // Worst first, so the list starts with what matters most.
   findings.sort((a, b) => Math.abs((b.measured ?? 0) - (b.limit ?? 0)) - Math.abs((a.measured ?? 0) - (a.limit ?? 0)));
   if (outcome.fix && findings.length > 0) findings[0] = { ...findings[0], fix: outcome.fix };
-  const measured = findings.length === 0 && outcome.summary ? outcome.summary : rangeOf(outcome.measures, check.unit) || outcome.summary;
+  const measured = findings.length === 0 && outcome.summary ? outcome.summary : rangeOf(outcome.measures, check) || outcome.summary;
   return {
     item, label, outcome: findings.length > 0 ? 'problem' : 'pass', measured, findings: findings.slice(0, MOST),
     ...(findings.length > MOST ? { more: findings.length - MOST } : {}),
@@ -85,9 +87,9 @@ export interface Problem {
 function sharedDetail(places: readonly Finding[]): string {
   const [first] = places;
   if (places.every((f) => f.detail === first.detail)) return first.detail;
-  if (!first.asks || first.unit === undefined || places.some((f) => f.measured === undefined || f.asks !== first.asks)) return '';
-  const values = places.map((f) => f.measured!);
-  const [low, high] = [Math.min(...values), Math.max(...values)].map((v) => show(v, first.unit!));
+  if (!first.asks || places.some((f) => f.measured === undefined || f.asks !== first.asks)) return '';
+  const byValue = [...places].sort((a, b) => a.measured! - b.measured!);
+  const [low, high] = [byValue[0].value, byValue[byValue.length - 1].value];
   return `Measured: ${low === high ? low : `${low} to ${high}`}. The rule asks for ${first.asks}.`;
 }
 
@@ -112,6 +114,18 @@ function group(report: RuleReport): Problem[] {
     more: places.reduce((sum, f) => sum + (more.get(f.id) ?? 0), 0),
   }));
 }
+
+/** "1 problem" and "2 warnings", most serious first. Mere notes do not count. */
+export const countsOf = (problems: readonly Problem[]): string[] =>
+  ([['error', 'problem'], ['warning', 'warning']] as const).flatMap(([severity, word]) => {
+    const count = problems.filter((p) => p.severity === severity).length;
+    return count > 0 ? [countOf(count, word)] : [];
+  });
+
+/** The result of one rule, on screen and on paper. */
+export const OUTCOME_TEXT: Readonly<Record<RuleResult['outcome'], string>> = {
+  pass: 'Met', problem: 'Not met', manual: 'A person has to judge', unspecified: 'Not in the rulebook', 'not-applicable': 'Nothing on this track',
+};
 
 export const STATUS_TEXT: Readonly<Record<ReportStatus, string>> = {
   'not-checked': 'Nothing to check yet',
