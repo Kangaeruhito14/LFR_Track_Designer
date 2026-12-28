@@ -82,7 +82,7 @@ export const LINE_CHECKS: Readonly<Record<string, Check>> = {
     },
   },
   'free-space': {
-    label: 'Free space beside the line', unit: 'mm', uses: ['min'], problem: 'There is too little free space beside the line',
+    label: 'Free space beside the line', unit: 'mm', uses: ['min'], problem: 'There is too little free space beside the line', below: 'of overlap',
     uncertainty: CLEARANCE_ERROR_MM, most: MAX_REACH_MM / 2,
     run: (ctx, limit) => {
       if (ctx.paths.length === 0) return { measures: null };
@@ -95,14 +95,14 @@ export const LINE_CHECKS: Readonly<Record<string, Check>> = {
     },
   },
   'edge-distance': {
-    label: 'Distance to the edge of the field', unit: 'mm', uses: ['min'], problem: 'The line is too close to the edge',
+    label: 'Distance to the edge of the field', unit: 'mm', uses: ['min'], problem: 'The line is too close to the edge', below: 'beyond the edge',
     run: (ctx) => ({
       measures: ctx.paths.length === 0 ? null
         : edgeGaps(ctx.doc).map((g) => ({ value: g.spaceMm, at: [g.point], elementIds: [g.elementId], note: 'Measured from the side of the line.' })),
     }),
   },
   'edge-distance-centre': {
-    label: 'Distance to the edge of the field', unit: 'mm', uses: ['min'], problem: 'The line is too close to the edge',
+    label: 'Distance to the edge of the field', unit: 'mm', uses: ['min'], problem: 'The line is too close to the edge', below: 'beyond the edge',
     run: (ctx) => ({
       measures: ctx.paths.length === 0 ? null
         : edgeGaps(ctx.doc).map((g) => ({ value: g.centreMm, at: [g.centrePoint], elementIds: [g.elementId], note: 'Measured from the middle of the line.' })),
