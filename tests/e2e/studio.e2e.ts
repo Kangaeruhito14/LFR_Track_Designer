@@ -1,7 +1,7 @@
 /** Every panel and every window of the studio: controls have names, texts have contrast, by day and by night. */
 import type { Page } from 'puppeteer-core';
 import { describe, expect, it } from 'vitest';
-import { FIREFOX, PHONE, boardOf, choose, drawn, keys, opened, press, visit } from './browser';
+import { FIREFOX, PHONE, boardOf, choose, click, drawn, keys, opened, press, visit } from './browser';
 import { hardToRead, nameless, tooSmall } from './reading';
 
 const WINDOWS: readonly (readonly [menu: string, entry: string])[] = [
@@ -37,6 +37,9 @@ describe.each([['light', false], ...(FIREFOX ? [] : [['dark', true] as const])] 
     await press(page, 'Properties', 'tab');
     await keys(page, 'Control+a');
     await found.look(page, 'several things');
+    // The first button under "Select only".
+    await click(page, '.panel .btn:has(small)');
+    await found.look(page, 'several of one kind');
     for (const key of ['p', 'a', 'c', 'm']) {
       await keys(page, key);
       await board.click(300, 300);
