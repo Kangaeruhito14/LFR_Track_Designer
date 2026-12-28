@@ -149,6 +149,6 @@ export function readLegacy(input: unknown): Drawing | null {
   if (!sized) notes.push('The file does not say how large the board was, so the size was taken from the drawing.');
   return {
     widthMm: file.widthMm ?? (B.isEmpty(box) ? 2400 : round(box.maxX)), heightMm: file.heightMm ?? (B.isEmpty(box) ? 1200 : round(box.maxY)),
-    sized: true, shapes, markers, notes,
+    unitMm: null, shapes, markers, notes,
   };
 }
