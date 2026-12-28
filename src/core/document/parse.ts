@@ -235,7 +235,7 @@ class Reader {
       case 'image':
         return {
           ...base, type: 'image', assetId: id(v.assetId), x: xy(v.x), y: xy(v.y), widthMm: size(v.widthMm),
-          heightMm: size(v.heightMm), rotation: num(v.rotation, -360, 360, 0), opacity: num(v.opacity, 0, 1, 1),
+          heightMm: size(v.heightMm), rotation: num(v.rotation, -360, 360, 0), mirrored: v.mirrored === true ? true : undefined, opacity: num(v.opacity, 0, 1, 1),
         };
       case 'dimension':
         return { ...base, type: 'dimension', a: vec(v.a), b: vec(v.b), offsetMm: num(v.offsetMm, -20000, 20000, 0) };
