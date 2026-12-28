@@ -47,7 +47,7 @@ export function Several({ elements }: { elements: readonly TrackElement[] }) {
         </Section>
       )}
       <Section title="Together">
-        <div className="buttons"><CommandButton id="group" /><CommandButton id="ungroup" /><CommandButton id="duplicate" /><CommandButton id="turnRight" /><CommandButton id="flipX" /><CommandButton id="flipY" /></div>
+        <div className="buttons"><CommandButton id="group" /><CommandButton id="ungroup" /><CommandButton id="duplicate" /><CommandButton id="turnRight" /><CommandButton id="flipX" /><CommandButton id="flipY" /><CommandButton id="keepPart" /></div>
       </Section>
     </>
   );
