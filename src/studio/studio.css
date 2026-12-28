@@ -891,10 +891,63 @@
   background: var(--hover);
 }
 
+.tile > span {
+  overflow-wrap: anywhere;
+}
+
+.tile > .input {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+
 .tile-tool {
   justify-items: center;
   padding-top: 12px;
   cursor: pointer;
+}
+
+.tile:disabled {
+  background: none;
+  color: var(--faint);
+  cursor: default;
+}
+
+.library .note {
+  padding: 0 10px 8px;
+}
+
+.own {
+  position: relative;
+  display: grid;
+}
+
+/* Below the name, where it hides nothing of the picture. */
+.own > .tile {
+  padding-bottom: 27px;
+}
+
+.own > .icon-btn {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 32px;
+  height: 24px;
+  translate: -50%;
+  color: var(--faint);
+}
+
+.part-new {
+  display: grid;
+  gap: 14px;
+}
+
+.part-new > svg {
+  width: 100%;
+  max-height: 260px;
+  border-radius: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 /* ── Layers ──────────────────────────────────────────────────────────────── */
@@ -2130,6 +2183,15 @@
 
   .tabs > button {
     padding-inline: 12px;
+  }
+
+  .own > .tile {
+    padding-bottom: 39px;
+  }
+
+  .own > .icon-btn {
+    width: 48px;
+    height: 36px;
   }
 }
 
