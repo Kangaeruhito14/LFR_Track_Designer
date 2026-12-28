@@ -1,5 +1,5 @@
 /**
- * Copy and paste, also between tabs.
+ * Copy and paste, also between tabs, and from drawing programs.
  *
  * What is copied travels as a small track document. A piece that comes from another tab is read by the
  * same parser as a file, because the clipboard can contain anything.
@@ -17,8 +17,11 @@ import { currentDoc, edit, get } from '../state/store';
 import { switchTool } from '../tools';
 
 const TYPE = 'application/x-trackforge';
+/** Figma's "Copy as SVG" puts shapes into the clipboard as the text of an SVG file, and so does Illustrator with "Include SVG code" switched on. */
+const SVG_TEXT = /^\s*<(\?xml|!--|!DOCTYPE svg|svg[\s>])/i;
 
-let kept: { fragment: Fragment; text: string } | null = null;
+/** `words` is what other programs get to see. */
+let kept: { fragment: Fragment; text: string; words: string } | null = null;
 let times = 0;
 
 export const hasCopied = (): boolean => kept !== null;
@@ -29,7 +32,7 @@ export function copySelection(): string | null {
   if (selection.size === 0) return null;
   const fragment = copyElements(currentDoc(), selection);
   const text = writeDocument({ ...createDocument({ title: 'Copied' }), layers: currentDoc().layers, elements: fragment.elements, assets: fragment.assets });
-  kept = { fragment, text };
+  kept = { fragment, text, words: `${countOf(selection.size, 'thing')} from ${currentDoc().title}` };
   times = 0;
   return text;
 }
@@ -95,11 +98,10 @@ export function duplicate(): void {
 export function startClipboard(others: { isBusy(event: ClipboardEvent): boolean; onFiles(files: readonly File[]): void }): () => void {
   const copy = (event: ClipboardEvent) => {
     if (others.isBusy(event) || !event.clipboardData) return;
-    const count = get().selection.size;
     const text = event.type === 'cut' ? cutSelection() : copySelection();
-    if (!text) return;
+    if (!text || !kept) return;
     event.clipboardData.setData(TYPE, text);
-    event.clipboardData.setData('text/plain', `${countOf(count, 'thing')} from ${currentDoc().title}`);
+    event.clipboardData.setData('text/plain', kept.words);
     event.preventDefault();
   };
   const paste = (event: ClipboardEvent) => {
@@ -111,9 +113,17 @@ export function startClipboard(others: { isBusy(event: ClipboardEvent): boolean;
       return;
     }
     const text = event.clipboardData.getData(TYPE);
+    const words = event.clipboardData.getData('text/plain');
     if (text) {
       event.preventDefault();
       if (!pasteText(text)) say('The clipboard holds nothing that can go on a track.', 'bad');
+    } else if (kept && words === kept.words) {
+      // Some clipboard managers only keep plain words. These say what was copied here last.
+      event.preventDefault();
+      pasteKept();
+    } else if (SVG_TEXT.test(words)) {
+      event.preventDefault();
+      others.onFiles([new File([words], 'Pasted drawing.svg', { type: 'image/svg+xml' })]);
     }
   };
   document.addEventListener('copy', copy);
