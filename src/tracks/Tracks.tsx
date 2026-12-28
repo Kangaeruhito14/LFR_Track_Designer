@@ -5,6 +5,7 @@ import type { TrackInfo } from '@/storage/tracks';
 import { Confirm } from '@/ui/Confirm';
 import { Icon } from '@/ui/Icon';
 import { Toasts } from '@/ui/Toasts';
+import { startTips } from '@/ui/tips';
 import { Card } from './Card';
 import { Safety, chooseFiles } from './Safety';
 import { addFiles, destroy, startList, useList } from './list';
@@ -69,6 +70,7 @@ export function Tracks() {
   const [order, setOrder] = useState<Order>('changed');
   const over = useDrop();
   useEffect(startList, []);
+  useEffect(startTips, []);
 
   const [tracks, binned] = useMemo(() => [all?.filter((t) => !t.deletedAt) ?? [], all?.filter((t) => t.deletedAt) ?? []], [all]);
   const place = bin ? binned : tracks;
