@@ -7,6 +7,7 @@ import type { MarkerKind, PropKind, SpanKind } from '@/core/document/types';
 import { Icon, type IconName } from '@/ui/Icon';
 import { showKeys } from '../commands/keys';
 import { COMMANDS, type CommandId, commandOf, isEnabled, labelOf, runCommand } from '../commands/table';
+import { useParts } from '../state/parts';
 import { switchTool } from '../tools';
 import { arm } from '../tools/place';
 import { Dialog, closeDialog } from '../ui/Dialog';
@@ -26,11 +27,12 @@ function entries(): Entry[] {
     key: id, label: labelOf(id).replace('…', ''), group: commandOf(id).group, icon: commandOf(id).icon, keys: commandOf(id).keys?.[0], enabled: isEnabled(id), run: () => runCommand(id),
   }));
   const items: Item[] = [
+    ...useParts.getState().list.map((part): Item => ({ type: 'own', kind: part.id, part })),
     ...CATALOG.map((c): Item => ({ type: 'component', kind: c.kind })), ...(Object.keys(MARKER_PRESETS) as MarkerKind[]).map((kind): Item => ({ type: 'marker', kind })),
     ...(Object.keys(SPAN_NAME) as SpanKind[]).map((kind): Item => ({ type: 'span', kind })), ...(Object.keys(PROP_PRESETS) as PropKind[]).map((kind): Item => ({ type: 'prop', kind })),
   ];
   return [...commands, ...items.map((item): Entry => ({
-    key: `${item.type} ${item.kind}`, label: itemName(item), group: 'Library', icon: 'plus', enabled: true, run: () => { switchTool('select'); arm(item); },
+    key: `${item.type} ${item.kind}`, label: itemName(item), group: item.type === 'own' ? 'My parts' : 'Library', icon: 'plus', enabled: true, run: () => { switchTool('select'); arm(item); },
   }))];
 }
 
