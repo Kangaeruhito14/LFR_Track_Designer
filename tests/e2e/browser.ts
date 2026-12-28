@@ -1,12 +1,12 @@
 /**
- * A real Chrome and the built site, for every file of tests. Each page is opened as if somebody came for the
+ * A real browser and the built site, for every file of tests. Each page is opened as if somebody came for the
  * first time. A test fails when one of its pages writes an error, gets a failed answer, or asks another server
  * for anything at all.
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import puppeteer, { type Browser, type Page } from 'puppeteer-core';
+import puppeteer, { type Browser, type Page, Puppeteer } from 'puppeteer-core';
 import { afterAll, afterEach, beforeAll, expect } from 'vitest';
 import { parseDocument } from '@/core/document/parse';
 import type { TrackDocument } from '@/core/document/types';
@@ -16,6 +16,8 @@ export const ROOT = resolve(process.env.SITE_DIR ?? 'dist');
 if (!existsSync(join(ROOT, 'index.html'))) throw new Error(`There is no built site in ${ROOT}. Run “npm run build” first.`);
 /** The address of every page. */
 export const PAGES = readdirSync(ROOT, { recursive: true, encoding: 'utf8' }).filter((f) => basename(f) === 'index.html').map((f) => `/${f.replaceAll('\\', '/').slice(0, -'index.html'.length)}`).sort();
+/** BROWSER=firefox runs the tests in Firefox instead of Chrome. What it cannot be told to do is skipped there. */
+export const FIREFOX = process.env.BROWSER === 'firefox';
 export let site: Site;
 let browser: Browser;
 
@@ -25,9 +27,10 @@ const of = (page: Page): Seen => seen.find((s) => s.page === page)!;
 
 beforeAll(async () => {
   site = await serve(ROOT);
-  const chrome = process.env.CHROME_PATH;
+  const path = process.env.BROWSER_PATH;
   // Without a sandbox only on build machines, where Chrome often may not create one.
-  browser = await puppeteer.launch({ ...(chrome ? { executablePath: chrome } : { channel: 'chrome' as const }), args: ['--hide-scrollbars', ...(process.env.CI ? ['--no-sandbox'] : [])] });
+  browser = await puppeteer.launch(FIREFOX ? { browser: 'firefox', executablePath: path ?? '/usr/bin/firefox', timeout: 60_000 }
+    : { ...(path ? { executablePath: path } : { channel: 'chrome' as const }), args: ['--hide-scrollbars', ...(process.env.CI ? ['--no-sandbox'] : [])] });
 });
 
 afterAll(async () => {
@@ -53,8 +56,12 @@ afterEach(async ({ task }) => {
 function watch(page: Page, folder: string): void {
   const problems: string[] = [];
   seen.push({ page, problems, folder });
-  page.on('console', (m) => { if (['error', 'warn'].includes(m.type())) problems.push(`${m.type()}: ${m.text()}`); });
-  page.on('pageerror', (e) => problems.push(`error: ${e instanceof Error ? e.message : String(e)}`));
+  const add = (kind: string, text: string) => {
+    // Firefox complains when a page is left before its icon has come.
+    if (!(FIREFOX && /(favicon|apple-touch-icon)\.\w+’/.test(text))) problems.push(`${kind}: ${text}`);
+  };
+  page.on('console', (m) => { if (['error', 'warn'].includes(m.type())) add(m.type(), m.text()); });
+  page.on('pageerror', (e) => add('error', e instanceof Error ? e.message : String(e)));
   page.on('request', (r) => { if (!r.url().startsWith(site.address) && !/^(data|blob|about):/.test(r.url())) problems.push(`asked another server: ${r.url()}`); });
 }
 
@@ -74,13 +81,14 @@ export interface Visitor {
 export const PHONE = { width: 390, height: 844, touch: true } as const;
 
 export async function visit(path: string, { width = 1366, height = 850, touch = false, dark = false, calm = false, script = true, beside }: Visitor = {}): Promise<Page> {
+  if (FIREFOX && (dark || calm || !script)) throw new Error('Firefox cannot be told this. Skip the test there.');
   // The files stay in the folder for temporary files, which the system empties by itself.
   const folder = beside ? of(beside).folder : mkdtempSync(join(tmpdir(), 'trackforge-'));
   const context = beside?.browserContext() ?? await browser.createBrowserContext({ downloadBehavior: { policy: 'allow', downloadPath: folder } });
   const page = await context.newPage();
   watch(page, folder);
   await page.setViewport({ width, height, hasTouch: touch, isMobile: touch });
-  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }, { name: 'prefers-reduced-motion', value: calm ? 'reduce' : 'no-preference' }]);
+  if (!FIREFOX) await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }, { name: 'prefers-reduced-motion', value: calm ? 'reduce' : 'no-preference' }]);
   if (!script) await page.setJavaScriptEnabled(false);
   await page.goto(site.address + path, { waitUntil: 'load' });
   return page;
@@ -96,8 +104,20 @@ export const pause = (ms: number): Promise<void> => new Promise((done) => setTim
 /** Lets the page draw twice, so that it has answered what was done before. */
 export const drawn = (page: Page): Promise<void> => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 
+// Firefox needs so long to list the names on a page that a moving one gets ahead of it, so there the names are read here.
+if (FIREFOX) Puppeteer.registerCustomQueryHandler('called', {
+  queryAll: (_root, query) => {
+    // Nothing behind an open window can be reached.
+    const root = [...document.querySelectorAll('dialog:modal')].at(-1) ?? document;
+    const [, role, name] = /^(\w+) (.*)$/.exec(query)!;
+    const kinds: Record<string, string> = { button: 'button:not([role])', textbox: 'input, textarea', combobox: 'select' };
+    const words = (e: HTMLElement) => e.getAttribute('aria-label') ?? (e as HTMLInputElement).labels?.[0]?.innerText ?? e.innerText;
+    return [...root.querySelectorAll<HTMLElement>(kinds[role] ?? `[role=${role}]`)].filter((e) => e.checkVisibility() && words(e).trim().replace(/\s+/g, ' ') === name);
+  },
+});
+
 /** Finds things as a screen reader does, by what they are and what they are called. */
-export const by = (role: string, name: string): string => `::-p-aria([name="${name}"][role="${role}"])`;
+export const by = (role: string, name: string): string => (FIREFOX ? `::-p-called(${role} ${name})` : `::-p-aria([name="${name}"][role="${role}"])`);
 
 /** Something on the page, moved out from under anything that stays in place while the page scrolls. */
 const reach = (page: Page, selector: string) =>
@@ -175,7 +195,8 @@ export interface Board {
 export async function boardOf(page: Page, widthMm: number): Promise<Board> {
   await page.waitForSelector('.board-edge');
   await drawn(page);
-  const r = await page.$eval('.board-edge', (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width }; });
+  // The board itself, and not its edge: browsers do not agree whether the size of a shape includes its outline.
+  const r = await page.$eval('.board-edge + rect', (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width }; });
   const at = (x: number, y: number): [number, number] => [r.x + (x * r.w) / widthMm, r.y + (y * r.w) / widthMm];
   return {
     at,
@@ -210,7 +231,7 @@ export interface Download { readonly name: string; readonly path: string; readon
 /** The file that appears when `act` is done. A file with the same name as before counts as new. */
 export async function download(page: Page, act: () => Promise<unknown>): Promise<Download> {
   const { folder } = of(page);
-  const files = () => new Map(readdirSync(folder).filter((f) => !f.endsWith('.crdownload')).map((f) => [f, statSync(join(folder, f)).mtimeMs]));
+  const files = () => new Map(readdirSync(folder).filter((f) => !/\.(crdownload|part)$/.test(f)).map((f) => [f, statSync(join(folder, f), { throwIfNoEntry: false })?.mtimeMs ?? 0]));
   const before = files();
   await act();
   for (let i = 0; i < 200; i++) {
@@ -219,7 +240,14 @@ export async function download(page: Page, act: () => Promise<unknown>): Promise
       const path = join(folder, found[0]);
       const data = readFileSync(path);
       await pause(60);
-      if (statSync(path).size === data.length && data.length > 0) return { name: found[0], path, data };
+      if (statSync(path).size === data.length && data.length > 0) {
+        // Firefox opens every new PDF in a tab in front of the page.
+        if (FIREFOX && path.endsWith('.pdf')) {
+          await page.waitForFunction(() => document.hidden, { polling: 50, timeout: 3000 }).catch(() => undefined);
+          await page.bringToFront();
+        }
+        return { name: found[0], path, data };
+      }
     }
     await pause(60);
   }
