@@ -57,12 +57,20 @@ export const tooSmall = (page: Page, least = 24): Promise<string[]> => page.eval
     return e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !e.closest('.visually-hidden, p, li, [disabled]') && (!top || top.contains(e));
   });
   const boxes = controls.map((e) => (e.closest('label') ?? e).getBoundingClientRect());
+  // What is scrolled away, or cut off, can lie where something else is on the screen. The two are no neighbours.
+  const places = controls.map((e, i) => {
+    let scroller = e.parentElement;
+    while (scroller && getComputedStyle(scroller).overflowY === 'visible') scroller = scroller.parentElement;
+    const frame = scroller?.getBoundingClientRect();
+    return { scroller, away: frame !== undefined && (boxes[i].top < frame.top || boxes[i].bottom > frame.bottom) };
+  });
+  const together = (i: number, j: number): boolean => places[i].scroller === places[j].scroller || !(places[i].away || places[j].away);
   return controls.flatMap((e, i) => {
     const b = boxes[i];
     if (b.width === 0 || (b.width >= least - 0.5 && b.height >= least - 0.5)) return [];
     // A small one is fine when a circle of that size around it touches no other.
     const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
-    const near = boxes.some((o, j) => j !== i && o.width > 0 && Math.hypot(Math.max(o.left - x, 0, x - o.right), Math.max(o.top - y, 0, y - o.bottom)) < least / 2);
+    const near = boxes.some((o, j) => j !== i && o.width > 0 && together(i, j) && Math.hypot(Math.max(o.left - x, 0, x - o.right), Math.max(o.top - y, 0, y - o.bottom)) < least / 2);
     return near ? [`${Math.round(b.width)} × ${Math.round(b.height)} px for “${(e.getAttribute('aria-label') ?? e.innerText).trim().slice(0, 30)}”`] : [];
   });
 }, least);
