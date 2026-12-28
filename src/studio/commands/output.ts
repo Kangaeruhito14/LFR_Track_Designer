@@ -5,6 +5,7 @@ import { exportDxf, exportDxfOutlines } from '@/core/export/dxf';
 import { pagesToPdf } from '@/core/export/pdf';
 import { exportSvg, exportSvgOutlines } from '@/core/export/svg';
 import type { Page } from '@/core/print/page';
+import { checkDrawing, routeProblem } from '@/core/rules/drawing';
 import { buildScene } from '@/core/scene/build';
 import type { Scene } from '@/core/scene/nodes';
 import { countOf } from '@/core/units';
@@ -55,9 +56,9 @@ export const downloadPdf = (doc: TrackDocument, pages: readonly Page[], what?: s
     if (skipped > 0) say(`${countOf(skipped, 'picture or text', 'pictures or texts')} could not be put into the PDF. Check it before you print.`, 'bad');
   });
 
-export const downloadPng = (doc: TrackDocument, options: { dpi: number; transparent: boolean }, job: Job = {}): Promise<boolean> =>
+export const downloadPng = (doc: TrackDocument, scene: Scene, options: { dpi: number; transparent: boolean }, job: Job = {}): Promise<boolean> =>
   attempt(async () => {
-    const png = await scenePng(buildScene(doc, { print: true }), {
+    const png = await scenePng(scene, {
       ...options, assets: doc.assets,
       async onProgress(share) {
         if (job.stopped?.()) throw new Stopped();
@@ -86,7 +87,8 @@ export const downloadDxf = (doc: TrackDocument, { outlines, straight }: { outlin
 export function downloadRoute(doc: TrackDocument, stepMm: number): boolean {
   const csv = exportCsv(doc, stepMm);
   if (!csv) {
-    say('There is no route from start to finish yet, so there is nothing to put into the table.', 'bad');
+    const why = routeProblem(checkDrawing(doc));
+    say(`The table needs a route. ${why ? `${why.title}. ${why.detail}` : 'Draw a line first, and put a start on it.'}`, 'bad');
     return false;
   }
   download(csv, fileName(titleWith(doc, 'route'), 'csv'), 'text/csv');
