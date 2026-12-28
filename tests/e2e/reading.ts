@@ -40,6 +40,18 @@ export const hardToRead = (page: Page): Promise<string[]> => page.evaluate(() =>
   return [...wrong];
 });
 
+/** Scroll bars that should not be there: sideways, where nobody looks, or one inside another, where nobody knows which to use. */
+export const badScrolling = (page: Page): Promise<string[]> => page.evaluate(() => {
+  const all = [...document.querySelectorAll<HTMLElement>('body *')].filter((e) => e.checkVisibility() && !e.matches('input, textarea, select'));
+  const name = (e: Element) => `${e.tagName.toLowerCase()}.${e.classList[0] ?? ''}`;
+  const bars = /auto|scroll/;
+  const down = all.filter((e) => e.scrollHeight > e.clientHeight && bars.test(getComputedStyle(e).overflowY));
+  return [
+    ...all.filter((e) => e.scrollWidth > e.clientWidth && bars.test(getComputedStyle(e).overflowX)).map((e) => `${name(e)} can be scrolled ${e.scrollWidth - e.clientWidth} px sideways`),
+    ...down.flatMap((e) => down.filter((o) => o !== e && o.contains(e)).map((o) => `${name(e)} scrolls inside ${name(o)}, which scrolls by ${o.scrollHeight - o.clientHeight} px`)),
+  ];
+});
+
 /** Buttons, links and fields that a screen reader can only call "button", "link" or "field". Only Chrome can be asked. */
 export async function nameless(page: Page): Promise<string[]> {
   if (FIREFOX) return [];
