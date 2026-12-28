@@ -1,7 +1,7 @@
 /** Every panel and every window of the studio: controls have names, texts have contrast, by day and by night. */
 import type { Page } from 'puppeteer-core';
 import { describe, expect, it } from 'vitest';
-import { FIREFOX, PHONE, boardOf, choose, drawn, keys, press, visit } from './browser';
+import { FIREFOX, PHONE, boardOf, choose, drawn, keys, opened, press, visit } from './browser';
 import { hardToRead, nameless, tooSmall } from './reading';
 
 const WINDOWS: readonly (readonly [menu: string, entry: string])[] = [
@@ -48,7 +48,7 @@ describe.each([['light', false], ...(FIREFOX ? [] : [['dark', true] as const])] 
 
   it('windows', async () => {
     const page = await visit('/studio/?template=desk-track', { dark });
-    await page.waitForSelector('.board-edge');
+    await opened(page);
     const found = new Findings();
     for (const [menu, entry] of WINDOWS) {
       await press(page, menu, 'menuitem');
@@ -65,6 +65,6 @@ describe.each([['light', false], ...(FIREFOX ? [] : [['dark', true] as const])] 
 // Firefox cannot be told that it is used with a finger.
 it.skipIf(FIREFOX)('on a phone, everything is large enough for a finger', async () => {
   const page = await visit('/studio/?template=desk-track', PHONE);
-  await page.waitForSelector('.board-edge');
+  await opened(page);
   expect(await tooSmall(page, 40)).toEqual([]);
 });
