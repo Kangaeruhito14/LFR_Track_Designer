@@ -8,9 +8,9 @@ import { countOf } from '@/core/units';
 import { IconButton } from '@/ui/Button';
 import { ask } from '@/ui/Confirm';
 import { Icon, type IconName } from '@/ui/Icon';
+import { NameField } from '@/ui/NameField';
 import { setFlag } from '../commands/arrange';
 import { edit, get, select, set, toggle, useDoc, useStudio } from '../state/store';
-import { TextField } from '../ui/controls';
 import { FloatingMenu, type MenuEntry } from '../ui/Menu';
 
 const MOST_ROWS = 200;
@@ -96,8 +96,8 @@ function LayerBlock({ layer, inside, first, last }: { layer: Layer; inside: read
       <header>
         <IconButton icon={open ? 'down' : 'right'} size={14} label={open ? `Close ${layer.name}` : `Open ${layer.name}`} aria-expanded={open} tip="right" onClick={() => setOpen(!open)} />
         {renaming ? (
-          <span className="layer-name" onBlur={() => setRenaming(false)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') setRenaming(false); }}>
-            <TextField bare ready label="Layer name" value={layer.name} maxLength={60} onChange={(name) => { if (name.trim()) changeLayer(layer.id, { name: name.trim() }, 'Rename layer'); }} />
+          <span className="layer-name">
+            <NameField label="Layer name" name={layer.name} maxLength={60} onRename={(name) => changeLayer(layer.id, { name }, 'Rename layer')} onDone={() => setRenaming(false)} />
           </span>
         ) : (
           <button type="button" className="layer-name" title="Click to select what is on it. Double-click to rename it" onDoubleClick={() => setRenaming(true)} onClick={selectAll}>
