@@ -7,7 +7,7 @@ import { anchorAt, resolveAnchor, trackPaths } from '@/core/document/paths';
 import type { Id, TrackDocument, TrackElement } from '@/core/document/types';
 import { endsOf, fitEnds } from '@/core/editing/ends';
 import { elementsIn, hitsAt } from '@/core/editing/hit';
-import { snapMove, snapPoint } from '@/core/editing/snap';
+import { anchorPoint, snapMove, snapPoint } from '@/core/editing/snap';
 import * as B from '@/core/geometry/bounds';
 import { nearestOnPath } from '@/core/geometry/path';
 import { moveBy, scaleAbout, tidyAngle, turnAbout } from '@/core/geometry/transform';
@@ -40,14 +40,6 @@ export function dragging(start: At, on: { move(at: At): void; end(at: At): void;
 }
 
 // ── Moving ────────────────────────────────────────────────────────────────
-
-/** The point of an element that a person expects on the grid. */
-function anchorPoint(e: TrackElement | undefined, box: B.Bounds): Vec {
-  if (e?.type === 'component' || e?.type === 'text') return { x: e.x, y: e.y };
-  if (e?.type === 'path') return e.shape.nodes[0];
-  if (e?.type === 'zone') return e.outline.nodes[0];
-  return { x: box.minX, y: box.minY };
-}
 
 function moveThings(start: At, ids: ReadonlySet<Id>, base: TrackDocument, label: string, click?: () => void): Drag {
   const chosen = base.elements.filter((e) => ids.has(e.id));
