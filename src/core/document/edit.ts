@@ -9,7 +9,7 @@ import * as B from '../geometry/bounds';
 import { mapShape } from '../geometry/path';
 import { type Similarity, applySimilarity, moveBy, tidyAngle, turnedAngle } from '../geometry/transform';
 import { componentDef } from '../components/catalog';
-import { boundsOf, boundsOfAll } from './bounds';
+import { boundsOf, boundsOfAll, textRoom } from './bounds';
 import { newId } from './ids';
 import { layerFor } from './make';
 import { anchorAt, elementIdOf, poseOf, resolveAnchor } from './paths';
@@ -114,15 +114,19 @@ export function transformElement(element: TrackElement, t: Similarity): TrackEle
       return { ...element, place, alongMm: element.alongMm * t.scale, acrossMm: element.acrossMm * t.scale };
     }
     case 'text': {
-      // Mirrored text would be unreadable, so a flip only moves it.
-      const rotation = t.flip ? element.rotation : tidyAngle(element.rotation + t.angleDeg);
-      return { ...element, ...f(element), rotation, sizeMm: element.sizeMm * t.scale };
+      const sizeMm = element.sizeMm * t.scale;
+      if (!t.flip) return { ...element, ...f(element), rotation: turnedAngle(t, element.rotation), sizeMm };
+      // Mirrored letters cannot be read. So the room they take is mirrored, and the words in it stay upright.
+      const upright = Math.abs(tidyAngle(t.angleDeg)) > 90 ? 180 : 0;
+      const next = { ...element, x: 0, y: 0, rotation: tidyAngle(turnedAngle(t, element.rotation) + upright), sizeMm };
+      const [to, from] = [f(textRoom(element).middle), textRoom(next).middle];
+      return { ...next, x: to.x - from.x, y: to.y - from.y };
     }
-    case 'image':
-      return {
-        ...element, ...f(element), rotation: t.flip ? element.rotation : tidyAngle(element.rotation + t.angleDeg),
-        widthMm: element.widthMm * t.scale, heightMm: element.heightMm * t.scale,
-      };
+    case 'image': {
+      const next = { ...element, ...f(element), rotation: turnedAngle(t, element.rotation), widthMm: element.widthMm * t.scale, heightMm: element.heightMm * t.scale };
+      // A flip swaps top and bottom, a mirrored picture left and right. Half a turn lies between the two.
+      return t.flip ? { ...next, rotation: tidyAngle(next.rotation + 180), mirrored: !element.mirrored } : next;
+    }
     case 'dimension':
       return { ...element, a: f(element.a), b: f(element.b), offsetMm: element.offsetMm * t.scale * (t.flip ? -1 : 1) };
     case 'span':
@@ -221,12 +225,19 @@ export function ungroupElements(doc: TrackDocument, ids: IdSet): TrackDocument {
 
 export type Alignment = 'left' | 'centre' | 'right' | 'top' | 'middle' | 'bottom';
 
+/** What sits on a line follows that line, and what is locked stays. */
+export const isLoose = (e: TrackElement): boolean => !e.locked && !anchorOf(e);
+
+/** How many of these can be moved, turned and lined up. A group counts as one. */
+export const looseCount = (doc: TrackDocument, ids: IdSet): number =>
+  new Set(doc.elements.filter((e) => ids.has(e.id) && isLoose(e)).map((e) => e.groupId ?? e.id)).size;
+
 /** Groups move as one piece when aligning or spacing out. */
 function pieces(doc: TrackDocument, ids: IdSet): { ids: Set<Id>; bounds: B.Bounds }[] {
   const seen = new Set<Id>();
   const list: { ids: Set<Id>; bounds: B.Bounds }[] = [];
   for (const e of doc.elements) {
-    if (!ids.has(e.id) || seen.has(e.id) || e.locked || anchorOf(e)) continue;
+    if (!ids.has(e.id) || seen.has(e.id) || !isLoose(e)) continue;
     const members = withGroups(doc, [e.id]);
     for (const id of members) seen.add(id);
     const bounds = boundsOf(doc, members);
