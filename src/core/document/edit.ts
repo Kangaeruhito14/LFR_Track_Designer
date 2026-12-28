@@ -9,8 +9,9 @@ import * as B from '../geometry/bounds';
 import { mapShape } from '../geometry/path';
 import { type Similarity, applySimilarity, moveBy, tidyAngle, turnedAngle } from '../geometry/transform';
 import { componentDef } from '../components/catalog';
-import { boundsOf, elementBounds } from './bounds';
+import { boundsOf, boundsOfAll } from './bounds';
 import { newId } from './ids';
+import { layerFor } from './make';
 import { anchorAt, elementIdOf, poseOf, resolveAnchor } from './paths';
 import type { Id, ImageAsset, PathAnchor, TrackDocument, TrackElement } from './types';
 
@@ -158,7 +159,7 @@ export function pasteFragment(
 
   for (const source of fragment.elements) {
     let element: TrackElement = { ...source, id: ids.get(source.id)! };
-    if (!layers.has(element.layerId)) element = { ...element, layerId: doc.layers[0].id };
+    if (!layers.has(element.layerId)) element = { ...element, layerId: layerFor(doc, element.type) };
     if (source.groupId) {
       if (!groups.has(source.groupId)) groups.set(source.groupId, newId('g'));
       element = { ...element, groupId: groups.get(source.groupId) };
@@ -297,10 +298,7 @@ export function resizeBoard(
 
 /** Moves everything so the content sits in the middle of the board. */
 export function centreContent(doc: TrackDocument): TrackDocument {
-  const b = doc.elements.reduce((all, e) => {
-    const own = elementBounds(doc, e);
-    return B.isEmpty(own) ? all : B.union(all, own);
-  }, B.EMPTY);
+  const b = boundsOfAll(doc);
   if (B.isEmpty(b)) return doc;
   const t = moveBy((doc.board.widthMm - b.minX - b.maxX) / 2, (doc.board.heightMm - b.minY - b.maxY) / 2);
   return { ...doc, elements: doc.elements.map((e) => transformElement(e, t)) };
