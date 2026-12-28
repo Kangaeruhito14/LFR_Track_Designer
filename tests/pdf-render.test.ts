@@ -7,8 +7,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { SpanElement, TrackDocument, ZoneElement } from '@/core/document/types';
+import type { ImageElement, SpanElement, TrackDocument, ZoneElement } from '@/core/document/types';
 import { pagesToPdf } from '@/core/export/pdf';
+import { rotate, toRad } from '@/core/geometry/vec';
 import { DEFAULT_PRINT } from '@/core/print/options';
 import { planPrint } from '@/core/print/plan';
 import { brightnessOf } from '@/core/raster';
@@ -75,6 +76,27 @@ describe.skipIf(!hasPoppler)('PDF pages drawn by Poppler', () => {
       }
     }
     expect(wrong).toBe(0);
+  });
+
+  it('show a picture the right way round, turned and mirrored', async () => {
+    // Four pixels, of which only the one at the top left is black.
+    const pixels = { widthPx: 2, heightPx: 2, rgb: new Uint8Array([0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255]) };
+    const assets = { a: { id: 'a', name: 'a', mime: 'image/png' as const, data: 'AAAA', widthPx: 2, heightPx: 2 } };
+    for (const mirrored of [undefined, true]) {
+      for (const rotation of [0, 90, 200]) {
+        const picture: ImageElement = { id: 'i', type: 'image', layerId: 'track', assetId: 'a', x: 300, y: 250, widthMm: 200, heightMm: 120, rotation, mirrored, opacity: 1 };
+        const doc = { ...withElements(board(600, 500), picture), assets };
+        const scene = buildScene(doc, { print: true });
+        const { bytes, skipped } = await pagesToPdf(planPrint(doc, scene, DEFAULT_PRINT).pages, scene, { title: 't', date: new Date(0), assets, helpers: { decodeImage: async () => pixels } });
+        expect(skipped).toBe(0);
+        const page = draw(bytes, 1);
+        const dark = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
+          const p = rotate({ x: i * 60, y: j * 40 }, toRad(rotation));
+          return page.at(Math.round(300 + p.x), Math.round(250 + p.y)) < 0.5;
+        });
+        expect(dark, `${rotation}° ${mirrored ? 'mirrored' : ''}`).toEqual(mirrored ? [false, true, false, false] : [true, false, false, false]);
+      }
+    }
   });
 
   it('show the right part of the track on every sheet of paper', async () => {
