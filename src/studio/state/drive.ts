@@ -24,12 +24,13 @@ export const currentRun = (): DriveResult | null => {
   return drive && drive.of === currentDoc() ? drive.result : null;
 };
 
-function step(last: number): void {
+/** `last` is the time of the frame before. The first frame only starts the clock: it may have begun before the click. */
+function step(last: number | null): void {
   frame = requestAnimationFrame((now) => {
     const run = currentRun();
     const { playing, t, rate } = useDrive.getState();
     if (!playing || !run) return;
-    const next = t + ((now - last) / 1000) * rate;
+    const next = t + ((now - (last ?? now)) / 1000) * rate;
     if (next >= run.seconds) {
       useDrive.setState({ t: run.seconds, playing: false });
       return;
@@ -47,7 +48,7 @@ export function play(): void {
   }
   cancelAnimationFrame(frame);
   useDrive.setState((s) => ({ playing: true, t: s.t >= run.seconds - 0.01 ? 0 : s.t }));
-  step(performance.now());
+  step(null);
 }
 export function pause(): void {
   cancelAnimationFrame(frame);
