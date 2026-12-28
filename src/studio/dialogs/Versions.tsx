@@ -27,17 +27,16 @@ async function goBackTo(version: Version): Promise<void> {
 }
 
 export function Versions() {
-  const [versions, setVersions] = useState<readonly Version[] | null>(null);
+  const [versions, setVersions] = useState<readonly Version[] | { readonly failed: string } | null>(null);
   const [name, setName] = useState('');
   const refresh = useCallback(() => {
-    listVersions(currentDoc().id).then(setVersions, (error) => { setVersions([]); say(textOf(error), 'bad'); });
+    listVersions(currentDoc().id).then(setVersions, (error) => setVersions({ failed: textOf(error) }));
   }, []);
   useEffect(refresh, [refresh]);
   const ratio = currentDoc().board.widthMm / currentDoc().board.heightMm;
 
   const add = async () => {
-    await saveVersion(name.trim() || undefined);
-    setName('');
+    if (await saveVersion(name.trim() || undefined)) setName('');
     refresh();
   };
   const remove = async (v: Version) => {
@@ -51,7 +50,7 @@ export function Versions() {
         <input className="input" aria-label="Name for this version" placeholder="Name, for example “Before the second loop”" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
         <Button type="submit" tone="primary">Save this version</Button>
       </form>
-      {versions === null ? <p className="note">Loading…</p> : versions.length === 0 ? <p className="empty">There are no versions of this track yet.</p> : (
+      {versions === null ? <p className="note">Loading…</p> : 'failed' in versions ? <p className="note note-warn">The versions of this track could not be read. {versions.failed}</p> : versions.length === 0 ? <p className="empty">There are no versions of this track yet.</p> : (
         <ul className="versions">
           {versions.map((v) => (
             <li key={v.id}>
