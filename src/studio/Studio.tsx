@@ -3,6 +3,7 @@ import { type KeyboardEvent, type ReactNode, useEffect } from 'react';
 import { IconButton } from '@/ui/Button';
 import { Confirm } from '@/ui/Confirm';
 import { Toasts } from '@/ui/Toasts';
+import { startTips } from '@/ui/tips';
 import { Canvas } from './canvas/Canvas';
 import { startClipboard } from './commands/clipboard';
 import { takeFile } from './commands/files';
@@ -121,7 +122,7 @@ function Window() {
   const title = useStudio((s) => s.history.present.title);
   useEffect(() => {
     const stops = [
-      startLayout(), startAutosave(), startAnalysis(), startDriveWatch(), startShortcuts(), startParts(),
+      startLayout(), startAutosave(), startAnalysis(), startDriveWatch(), startShortcuts(), startParts(), startTips(),
       startClipboard({ isBusy: (e) => isTyping(e.target) || document.querySelector('dialog[open]') !== null, onFiles: (files) => { if (files[0]) void takeFile(files[0], true); } }),
     ];
     void start();
