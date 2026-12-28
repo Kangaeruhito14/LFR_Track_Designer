@@ -74,7 +74,7 @@ export function svgBody(nodes: readonly SceneNode[], options: SvgOptions = {}): 
       case 'image': {
         const asset = options.assets && Object.hasOwn(options.assets, node.assetId) ? options.assets[node.assetId] : undefined;
         if (!asset) return '';
-        return `<image transform="translate(${xy(node)}) rotate(${n(node.rotation)})" x="${n(-node.widthMm / 2)}" y="${n(-node.heightMm / 2)}"`
+        return `<image transform="translate(${xy(node)}) rotate(${n(node.rotation)})${node.mirrored ? ' scale(-1 1)' : ''}" x="${n(-node.widthMm / 2)}" y="${n(-node.heightMm / 2)}"`
           + ` width="${n(node.widthMm)}" height="${n(node.heightMm)}" preserveAspectRatio="none" opacity="${n(node.opacity)}" href="${dataUrl(asset)}"/>`;
       }
     }
