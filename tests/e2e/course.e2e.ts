@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { factsOf } from '@/core/analysis/facts';
 import { drive } from '@/core/robot/drive';
 import { ROBOT_PRESETS } from '@/core/robot/profile';
-import { checkTrack, problemsOf } from '@/core/rules/report';
+import { routeProblem } from '@/core/rules/drawing';
+import { checkTrack, countsOf, problemsOf } from '@/core/rules/report';
 import { findRoute } from '@/core/topology/route';
 import { formatDistance } from '@/core/units';
 import { findTemplate } from '@/templates';
-import { FIREFOX, by, click, download, emptyBoard, keys, opened, pause, press, saved, says, visit } from './browser';
+import { FIREFOX, boardOf, by, click, download, emptyBoard, keys, opened, pause, press, saved, says, textOf, visit } from './browser';
 
 const template = (id: string) => findTemplate(id)!.build();
 
@@ -35,15 +36,38 @@ describe('the checks', () => {
     await found(wrong);
   });
 
+  it('say how far a line sticks out, and show it together with the edge of the board', async () => {
+    const page = await visit('/studio/');
+    const board = await emptyBoard(page);
+    await page.keyboard.press('p');
+    for (const x of [600, 1800]) await board.click(x, 1500);
+    await page.keyboard.press('Enter');
+    await says(page, '.chip', /^1 problem$/);
+    await press(page, '1 problem');
+    const { line } = await saved(page);
+    await says(page, '.finding-error', new RegExp(`sticks out by ${300 + line.widthMm / 2} mm`));
+    expect(await textOf(page, '.findings')).not.toMatch(/\s-\d/);
+
+    const wide = () => page.$eval('.board-edge + rect', (e) => e.getBoundingClientRect().width);
+    const before = await wide();
+    await click(page, '.finding-error .finding-main');
+    await page.waitForFunction((w) => document.querySelector('.board-edge + rect')!.getBoundingClientRect().width > w * 1.2, { timeout: 8000 }, before);
+    const near = await boardOf(page, 2400);
+    const view = await page.$eval('.canvas', (e) => { const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; });
+    expect(near.at(600, 1200)[1]).toBeGreaterThan(view.top);
+    expect(near.at(600, 1500)[1]).toBeLessThan(view.bottom);
+  });
+
   it('compare a track with another rulebook, and put the result on paper', async () => {
     const page = await visit('/studio/?template=training-oval');
     await says(page, '.chip', /^No problems found$/);
     await press(page, 'Checks', 'tab');
     await (await page.waitForSelector(by('combobox', 'Check against')))!.select('robotchallenge-2025');
     const report = checkTrack({ ...template('training-oval'), rules: { profileId: 'robotchallenge-2025' } });
-    const wrong = problemsOf(report).filter((p) => p.severity !== 'info').length;
-    expect(wrong).toBeGreaterThan(0);
-    await says(page, '.verdict', new RegExp(`^${wrong} things? to look at`));
+    const counts = countsOf(problemsOf(report));
+    expect(counts).not.toEqual([]);
+    await says(page, '.verdict', new RegExp(`^${counts.join(', ')}`));
+    await says(page, '.chip', new RegExp(`^${counts[0]}$`));
     const pdf = await download(page, () => press(page, 'Report as PDF'));
     expect(pdf.name).toMatch(/^Training oval.*checks\.pdf$/);
     expect(pdf.data.subarray(0, 5).toString()).toBe('%PDF-');
@@ -51,6 +75,33 @@ describe('the checks', () => {
 });
 
 describe('the test drive', () => {
+  it('says what is missing, repairs it, and then drives', async () => {
+    const page = await visit('/studio/');
+    const board = await emptyBoard(page);
+    const canStart = (yes: boolean) => page.waitForFunction((want) => !(document.querySelector('.panel .btn-go') as HTMLButtonElement).disabled === want, { timeout: 8000 }, yes);
+    await page.keyboard.press('d');
+    await says(page, '.verdict', /^There is no route to drive yet/);
+    await canStart(false);
+    await page.keyboard.press('p');
+    for (const [x, y] of [[300, 900], [1000, 900], [1400, 300], [2000, 300]]) await board.click(x, y);
+    await page.keyboard.press('Enter');
+    // The start and the finish are missing, one after the other. Each time the panel names what the checks name.
+    for (const status of ['no-start', 'no-finish']) {
+      const doc = await saved(page);
+      expect(findRoute(doc).status).toBe(status);
+      await says(page, '.verdict', new RegExp(`^${routeProblem(checkTrack(doc).drawing)!.title}`));
+      await canStart(false);
+      await press(page, 'Add it');
+    }
+    await canStart(true);
+    // Nothing has driven yet, so there is no "last drive" to talk about.
+    expect(await textOf(page, '.panel')).not.toContain('last drive');
+    await click(page, '.panel .btn-go');
+    const doc = await saved(page);
+    expect(findRoute(doc).status).toBe('reached');
+    await says(page, '.verdict', new RegExp(`^Finished in ${drive(doc).seconds.toFixed(1).replace('.', '\\.')} s`));
+  });
+
   it.each(['valley-run', 'robotrace-practice'])('takes as long as the engine says: %s', async (id) => {
     const page = await visit(`/studio/?template=${id}`);
     await opened(page);
