@@ -48,15 +48,18 @@ export const FIELD_CHECKS: Readonly<Record<string, Check>> = {
   'obstacle-middle': mm('Obstacle, middle side', 'The obstacle is too large', ['max'], ['obstacle', 'cylinder'], (p) => sizes(p)[1]),
   'obstacle-shortest': mm('Obstacle, shortest side', 'The obstacle is too large', ['max'], ['obstacle', 'cylinder'], (p) => sizes(p)[2]),
   'obstacle-height': mm('Height of obstacles', 'The obstacle has the wrong height', ['min', 'max'], ['obstacle', 'cylinder'], (p) => p.heightMm),
-  'obstacle-edge': mm('Obstacle to the edge of the field', 'The obstacle is too close to the edge', ['min'], ['obstacle', 'cylinder'], (p, ctx) => {
-    const pose = poseOf(ctx.doc, p);
-    if (!pose) return null;
-    const { x, y } = pose.point;
-    // The largest circle around the object is on the safe side, whichever way it is turned.
-    const reach = p.kind === 'cylinder' ? p.alongMm / 2 : (Math.abs(pose.heading.x) * p.alongMm + Math.abs(pose.heading.y) * p.acrossMm) / 2;
-    const reachY = p.kind === 'cylinder' ? p.alongMm / 2 : (Math.abs(pose.heading.y) * p.alongMm + Math.abs(pose.heading.x) * p.acrossMm) / 2;
-    return Math.min(x - reach, ctx.doc.board.widthMm - x - reach, y - reachY, ctx.doc.board.heightMm - y - reachY);
-  }),
+  'obstacle-edge': {
+    ...mm('Obstacle to the edge of the field', 'The obstacle is too close to the edge', ['min'], ['obstacle', 'cylinder'], (p, ctx) => {
+      const pose = poseOf(ctx.doc, p);
+      if (!pose) return null;
+      const { x, y } = pose.point;
+      const round = p.kind === 'cylinder';
+      const reachX = round ? p.alongMm / 2 : (Math.abs(pose.heading.x) * p.alongMm + Math.abs(pose.heading.y) * p.acrossMm) / 2;
+      const reachY = round ? p.alongMm / 2 : (Math.abs(pose.heading.y) * p.alongMm + Math.abs(pose.heading.x) * p.acrossMm) / 2;
+      return Math.min(x - reachX, ctx.doc.board.widthMm - x - reachX, y - reachY, ctx.doc.board.heightMm - y - reachY);
+    }),
+    below: 'beyond the edge',
+  },
   'after-obstacle': mm('Straight line after an obstacle', 'The line bends too soon after the obstacle', ['min'], ['obstacle', 'cylinder'], straightAfter),
 
   'seesaw-length': mm('Length of the seesaw', 'The seesaw has the wrong length', ['min', 'max'], ['seesaw'], (p) => p.alongMm),
