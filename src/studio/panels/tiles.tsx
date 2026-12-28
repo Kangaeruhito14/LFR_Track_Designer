@@ -2,6 +2,7 @@
 import { type PointerEvent, memo } from 'react';
 import { previewOf } from '@/core/components/preview';
 import { type Item, itemName } from '@/core/document/make';
+import { explain } from '@/ui/tips';
 import { atOf, isOverCanvas } from '../canvas/pointer';
 import { SceneView } from '../canvas/SceneView';
 import { toWorld } from '../canvas/view';
@@ -67,7 +68,7 @@ export function ItemPicture({ item }: { item: Item }) {
 export const Tile = memo(function Tile({ item, about, on }: { item: Item; about: string; on: boolean }) {
   return (
     <button
-      type="button" className={`tile${on ? ' is-on' : ''}`} title={about} aria-pressed={on} onPointerDown={(e) => dragOut(e, item)}
+      type="button" className={`tile${on ? ' is-on' : ''}`} {...explain(about)} aria-pressed={on} onPointerDown={(e) => dragOut(e, item)}
       onClick={(e) => { if (e.detail === 0) putInMiddle(item); else choose(item); }}
     >
       <ItemPicture item={item} />
