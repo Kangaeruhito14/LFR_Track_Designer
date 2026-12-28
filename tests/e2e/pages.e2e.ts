@@ -9,7 +9,7 @@ const PAGES = ALL.filter((path) => path !== '/studio/');
 /** Pages that only have words and pictures. */
 const PLAIN = PAGES.filter((path) => path !== '/tracks/');
 
-const tooWide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+const tooWide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 describe.each(PAGES)('%s', (path) => {
   it('says what it is, and fits every screen', async () => {
