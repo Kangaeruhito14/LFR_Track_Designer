@@ -87,6 +87,7 @@ export const COMMANDS = {
     run: () => { const { menu, view } = get(); pasteKept(menu ? toWorld(view, menu) : undefined); },
   },
   duplicate: { label: 'Duplicate', group: 'Edit', keys: ['mod+d'], enabled: some, run: duplicate },
+  keepPart: { label: 'Save to My parts…', group: 'Edit', icon: 'library', enabled: some, run: () => openDialog('part') },
   delete: { label: 'Delete', group: 'Edit', icon: 'trash', keys: ['delete', 'backspace'], enabled: some, run: removeSelection },
   selectAll: { label: 'Select all', group: 'Edit', keys: ['mod+a'], enabled: (s) => s.history.present.elements.length > 0, run: selectAll },
   deselect: { label: 'Deselect', group: 'Edit', keys: ['escape'], enabled: (s) => some(s) || s.tool !== 'select', run: backOut },
