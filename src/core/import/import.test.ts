@@ -7,8 +7,8 @@ import * as B from '../geometry/bounds';
 import { resolvePath } from '../geometry/path';
 import { cubic, line as segLine, segEnd, segStart } from '../geometry/segment';
 import { applyAffine, compose, keepsCircles } from './affine';
-import { shapeOf } from './drawing';
-import { openText, trackFromDrawing } from './index';
+import { UNIT_MM, shapeOf } from './drawing';
+import { addDrawing, openText, trackFromDrawing } from './index';
 import { parseTransform, readSvg } from './svg';
 import { parsePathData, svgArc } from './svg-path';
 import { colorOf, lengthOf } from './svg-style';
@@ -129,11 +129,26 @@ describe('SVG files', () => {
   it('read centimetres, inches and Illustrator points', () => {
     const l = '<line x1="0" y1="0" x2="72" y2="0" stroke="#000"/>';
     expect(readSvg(svg(l, 'width="24cm" height="12cm" viewBox="0 0 240 120"'))!.widthMm).toBeCloseTo(240, 9);
-    expect(readSvg(svg(l, 'width="10in" height="5in" viewBox="0 0 10 5"'))!.widthMm).toBeCloseTo(254, 9);
+    const inches = readSvg(svg(l, 'width="10in" height="5in" viewBox="0 0 10 5"'))!;
+    expect(inches.widthMm).toBeCloseTo(254, 9);
+    expect(inches.unitMm).toBeNull();
     const illustrator = readSvg(`<!-- Generator: Adobe Illustrator 27.0 -->${svg(l, 'viewBox="0 0 720 360"')}`)!;
     expect(illustrator.widthMm).toBeCloseTo(254, 9);
-    expect(illustrator.sized).toBe(false);
-    expect(illustrator.notes[0]).toContain('72');
+    expect(illustrator.unitMm).toBe(UNIT_MM.pt);
+    // This is how "Export As" writes a file. It does not name the program, only the layers.
+    expect(readSvg(`<svg id="Layer_1" data-name="Layer 1" viewBox="0 0 720 360">${l}</svg>`)!.widthMm).toBeCloseTo(254, 9);
+    expect(readSvg(svg(l, 'viewBox="0 0 960 480"'))!.unitMm).toBe(UNIT_MM.px);
+  });
+
+  it('come into the middle of an open track, where lines of its width follow it', () => {
+    const opened = openText(svg('<path d="M100 100H900" fill="none" stroke="#000" stroke-width="10"/><path d="M100 400H900" fill="none" stroke="#000" stroke-width="5"/>'));
+    if (opened.kind !== 'drawing') throw new Error(opened.kind);
+    const before = withElements(board(4000, 2000), line('a', [[0, 0], [100, 0]]));
+    const { doc, ids, notes } = addDrawing(before, opened.drawing, 2);
+    expect(notes).toEqual([]);
+    expect(doc.elements[0]).toBe(before.elements[0]);
+    const added = linesOf(doc).filter((e) => ids.has(e.id));
+    expect(added.map((e) => [e.widthMm, resolvePath(e.shape).bounds.minX, resolvePath(e.shape).bounds.minY])).toEqual([[undefined, 1200, 700], [10, 1200, 1300]]);
   });
 
   it('follow nested groups, transforms, style sheets and copies', () => {
