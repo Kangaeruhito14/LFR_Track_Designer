@@ -3,14 +3,14 @@ import { formatDistance, formatLength, toUnit, trimNumber } from '@/core/units';
 import { IconButton } from '@/ui/Button';
 import { runCommand, useCommand } from '../commands/table';
 import { useAnalysis } from '../state/analysis';
-import { changeSettings, useDoc, useStudio, zoomBy } from '../state/store';
+import { changeSettings, useStudio, useUnit, zoomBy } from '../state/store';
 import { TRUE_SIZE } from '../canvas/view';
 import { TOOLS } from '../tools';
 import { NumberField } from '../ui/controls';
 
 function Pointer() {
   const pointer = useStudio((s) => s.pointer);
-  const unit = useDoc().displayUnit;
+  const unit = useUnit();
   const show = (mm: number) => trimNumber(toUnit(mm, unit), unit === 'mm' ? 0 : 1);
   return <span className="status-at">{pointer && <>x <b>{show(pointer.x)}</b> y <b>{show(pointer.y)}</b> {unit}</>}</span>;
 }
@@ -21,7 +21,7 @@ export function StatusBar() {
   const grid = useCommand('snapToGrid');
   const things = useCommand('snapToThings');
   const shown = useCommand('showGrid');
-  const unit = useDoc().displayUnit;
+  const unit = useUnit();
   const facts = useAnalysis((s) => s.result?.facts);
   const tool = useStudio((s) => s.tool);
   return (
