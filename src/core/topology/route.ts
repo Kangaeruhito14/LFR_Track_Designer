@@ -30,6 +30,8 @@ export interface Decision {
   readonly node: number;
   readonly point: Vec;
   readonly arrive: { readonly pathId: string; readonly s: number; readonly forward: boolean };
+  /** How far the robot came along this line since the junction before, mm. */
+  readonly legMm: number;
   readonly options: readonly RouteOption[];
   readonly taken: number;
   /** 'straight' is what a robot does by itself, 'chosen' was set by the user, 'guess' was a tie. */
@@ -249,7 +251,7 @@ function compute(doc: TrackDocument): Route {
             : options.reduce((x, o, i) => (Math.abs(o.turnDeg) < Math.abs(options[x].turnDeg) ? i : x), 0);
         }
         const node = ahead ? edge.to : edge.from;
-        decisions.push({ node, point: graph.nodes[node].point, arrive, options, taken, why });
+        decisions.push({ node, point: graph.nodes[node].point, arrive, legMm: Math.abs(stop - at), options, taken, why });
       }
       const next = options[taken].arm;
       edge = graph.edges[next.edge];
