@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { add, board, component, line, marker, prop, withElements } from '../../../tests/support/build';
 import type { TrackDocument } from '../document/types';
 import * as B from '../geometry/bounds';
+import { segBounds } from '../geometry/segment';
 import { checkTrack } from '../rules/report';
 import { buildScene } from '../scene/build';
 import { cellName, gridOn } from './grid';
 import { DEFAULT_PRINT, type PrintOptions, paperById } from './options';
-import { pageToSvg } from './page';
+import { type Page, pageToSvg } from './page';
 import { planPrint } from './plan';
 import { preflight } from './preflight';
 import { reportPages } from './report';
@@ -85,10 +86,28 @@ describe('one full-size page', () => {
     expect(plan(ring()).pages[0]).toMatchObject({ widthMm: 2400, heightMm: 1200 });
   });
 
-  it('grows by the bleed and the cutting ticks', () => {
+  it('grows by the bleed', () => {
     const [page] = plan(ring(), { bleedMm: 10 }).pages;
-    expect(page).toMatchObject({ widthMm: 2444, heightMm: 1244 });
-    expect(page.trim).toEqual({ area: { minX: 22, minY: 22, maxX: 2422, maxY: 1222 }, bleedMm: 10 });
+    expect(page).toMatchObject({ widthMm: 2420, heightMm: 1220 });
+    expect(page.trim).toEqual({ area: { minX: 10, minY: 10, maxX: 2410, maxY: 1210 }, bleedMm: 10 });
+  });
+
+  // A white mat on a white roll has no edge that anybody could see, so the marks must not depend on a bleed.
+  it.each([0, 10])('has two cutting marks at every corner, outside the mat, with a bleed of %i mm', (bleedMm) => {
+    const [without] = plan(ring(), { bleedMm }).pages;
+    const [page] = plan(ring(), { bleedMm, cuttingMarks: true }).pages;
+    expect(page).toMatchObject({ widthMm: without.widthMm + 24, heightMm: without.heightMm + 24 });
+    const { area } = page.trim!;
+    expect([B.width(area), B.height(area)]).toEqual([2400, 1200]);
+    const marks = page.marks.slice(without.marks.length).map((m) => (m.kind === 'shape' ? segBounds(m.contours[0].segs[0]) : B.EMPTY));
+    expect(marks).toHaveLength(8);
+    for (const mark of marks) {
+      expect(B.overlaps(mark, B.expand(area, bleedMm))).toBe(false);
+      expect(B.containsBounds(B.rect(0, 0, page.widthMm, page.heightMm), mark)).toBe(true);
+      // Every mark points exactly along one edge of the mat.
+      const along = B.width(mark) === 0 ? [area.minX, area.maxX].includes(mark.minX) : [area.minY, area.maxY].includes(mark.minY);
+      expect(along).toBe(true);
+    }
   });
 });
 
@@ -107,6 +126,21 @@ describe('the overview', () => {
 });
 
 describe('the map of the pages', () => {
+  it('speaks of ticks and crosses only when they are printed', () => {
+    const steps = (options: Partial<PrintOptions>) => {
+      const [map, first] = plan(ring(), { layout: 'tiles', paperId: 'a3', ...options }).pages;
+      return { text: map.marks.flatMap((m) => (m.kind === 'text' ? [m.text] : [])).join(' '), marks: first.marks.length };
+    };
+    const all = steps({});
+    expect(all.text).toMatch(/from tick to tick/);
+    expect(all.text).toMatch(/crosses meet/);
+    const plain = steps({ marks: false });
+    expect(plain.marks).toBe(0);
+    expect(plain.text).not.toMatch(/tick|cross/);
+    expect(steps({ marginMm: 2 }).text).not.toMatch(/tick/);
+    expect(steps({ overlapMm: 2 }).text).not.toMatch(/cross/);
+  });
+
   it('names every page, and leaves the whole track to be seen', () => {
     const p = plan(ring(), { layout: 'tiles', paperId: 'a4' });
     const [map, ...rest] = p.pages;
@@ -137,12 +171,48 @@ describe('the printed report', () => {
   });
 });
 
+describe('the pages of the printed report', () => {
+  const texts = (page: Page) => page.marks.flatMap((m) => (m.kind === 'text' ? [m] : []));
+  const report = (doc: TrackDocument) => reportPages(doc, checkTrack(doc), paperById('a4'), '');
+
+  it('have no heading alone at the foot, however tall the picture above it is', () => {
+    const lines = [line('a', [[200, 100], [2500, 100]]), line('b', [[300, 112], [1500, 112]]), line('c', [[1700, 60], [1700, -60]])];
+    const alone: string[] = [];
+    for (let height = 200; height <= 1300; height += 10) {
+      for (const page of report(withElements(board(2400, height), ...lines))) {
+        for (const heading of texts(page).filter((m) => m.text === 'What was found' || m.text === 'Rule by rule')) {
+          // The line at the foot of the page does not count.
+          if (!texts(page).some((m) => m.y > heading.y && m.y < 297 - 16 - 6)) alone.push(`${heading.text}, board of ${height} mm`);
+        }
+      }
+    }
+    expect(alone).toEqual([]);
+  });
+
+  it('give a place beside the board its number at the edge', () => {
+    const doc = withElements(board(2000, 1000), line('a', [[200, 500], [2300, 500]]));
+    const [page] = report(doc);
+    const { area, scale, x } = page.view!;
+    const [number] = texts(page).filter((m) => m.text === '1' && Math.abs(m.x - (x + B.width(area) * scale)) < 0.01);
+    expect(number).toBeDefined();
+  });
+});
+
 describe('warnings before printing', () => {
   it('mention what will be missing', () => {
     const doc = withElements(board(), line('a', [[100, 100], [900, 100]], false, { layerId: 'notes' }), line('b', [[100, 300], [900, 300]], false, { hidden: true }));
     const said = preflight(doc, DEFAULT_PRINT, plan(doc)).map((n) => n.text).join(' ');
     expect(said).toContain('1 line is hidden');
     expect(said).toContain('1 line lies on a layer that does not print');
+  });
+
+  it('mention what the checks found, without a number that differs from theirs', () => {
+    const said = (y: number) => {
+      const doc = withElements(board(1000, 500), line('a', [[100, y], [900, y]]));
+      return preflight(doc, DEFAULT_PRINT, plan(doc)).map((n) => n.text).join(' ');
+    };
+    expect(said(700)).toMatch(/The checks found a problem/);
+    expect(said(250)).toBe('');
   });
 
   it('mention pages longer than PDF programs agree on', () => {
