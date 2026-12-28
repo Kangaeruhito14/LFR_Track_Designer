@@ -15,7 +15,7 @@ const BASE = process.argv.find((a) => a.startsWith('http')) ?? 'http://localhost
 const file = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith('http'));
 const make = (name) => wanted.length === 0 || wanted.includes(name);
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--hide-scrollbars'] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--hide-scrollbars'] });
 
 async function studio(look) {
   const page = await browser.newPage();
