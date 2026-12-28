@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveAnchor } from '@/core/document/paths';
 import type { PathElement, TrackDocument, TrackElement } from '@/core/document/types';
 import { freeEnds } from '@/core/editing/ends';
-import { FIREFOX, boardOf, by, choose, emptyBoard, fill, keys, pick, press, saved, says, site, textOf, visit } from './browser';
+import { FIREFOX, boardOf, by, choose, emptyBoard, fill, keys, opened, pick, press, saved, says, site, textOf, visit } from './browser';
 
 const all = <T extends TrackElement['type']>(doc: TrackDocument, type: T) => doc.elements.filter((e): e is Extract<TrackElement, { type: T }> => e.type === type);
 const points = (e: PathElement) => e.shape.nodes.map((n) => [n.x, n.y]);
@@ -149,7 +149,7 @@ it.skipIf(FIREFOX)('pastes also when a clipboard manager has kept only the words
 
 it('stops a track from growing beyond what can be opened again', async () => {
   const page = await visit('/studio/?template=desk-track');
-  await page.waitForSelector('.board-edge');
+  await opened(page);
   // A lap of 2.07 m, doubled again and again: 1,060 m are fine, and twice as much is not.
   for (let i = 0; i < 10; i++) {
     await keys(page, 'Control+a');
@@ -159,7 +159,7 @@ it('stops a track from growing beyond what can be opened again', async () => {
   const count = (await saved(page)).elements.length;
   expect(count).toBe(1024);
   await page.reload();
-  await page.waitForSelector('.board-edge');
+  await opened(page);
   expect((await saved(page)).elements).toHaveLength(count);
   expect(await page.$('.toast')).toBeNull();
 });
