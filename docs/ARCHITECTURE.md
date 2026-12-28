@@ -33,7 +33,7 @@ in their browser.
 |---|---|---|
 | `core` | The track engine. Pure functions, no browser, no packages. | nothing |
 | `templates` | Eight finished tracks, written in code. | `core` |
-| `storage` | What the browser remembers: tracks, versions, settings, backups, share links. | `core` |
+| `storage` | What the browser remembers: tracks, versions, own parts, settings, backups, share links. | `core` |
 | `platform` | What needs a browser but no interface: files, pictures, PNG. | `core` |
 | `ui` | Buttons, windows, icons and messages, used by the studio and the track list. | – |
 | `studio` | The editor. | `core`, `templates`, `storage`, `platform`, `ui`, `config` |
@@ -136,6 +136,7 @@ not checked, never as passed.
 | IndexedDB `trackforge` / `tracks` | One small entry for each track: name, size, picture, revision |
 | … / `documents` | The documents |
 | … / `versions` | Earlier states: the last 20 made automatically, and all that were given a name |
+| … / `parts` | The parts a person has saved to the library. Each one is a small document, see `core/document/part.ts` |
 | `localStorage` | Preferences, such as the theme and the grid, and the last change of a page that was closed too early |
 | Cache storage | A copy of the site for use without a connection |
 
@@ -144,6 +145,9 @@ nothing is written, and the person decides which one to keep. Deleted tracks sta
 
 The database needs a moment, and a page that closes may not get it. `last-change.ts` therefore writes what is
 unsaved to `localStorage`, which works at once, and puts it into the database at the next visit.
+
+`VERSION` in `db.ts` counts the changes to the database itself. A new store needs a higher number and a step in
+`onupgradeneeded`, so that the database of somebody who was here before gets it, too.
 
 A share link carries the whole track, packed, behind the `#`. Browsers do not send that part of an address
 to the server.
@@ -178,7 +182,7 @@ name could be `__proto__`.
 ## How to add …
 
 **a ready-made part.** Write an entry in `core/components/catalog.ts`. The library, the fields and the
-previews read that list.
+previews read that list. (The parts under "My parts" are made by the person who draws, and not in code.)
 
 **a rulebook.** Read the published document yourself. Add a file to `core/rules/profiles/` and list it in
 `index.ts` there. Rules that the document does not mention are `unspecified`. Never fill them in from another
