@@ -5,6 +5,7 @@ import { type Item, SPAN_HINT, SPAN_NAME, itemName } from '@/core/document/make'
 import { MARKER_PRESETS, PROP_PRESETS } from '@/core/document/presets';
 import type { MarkerKind, PropKind, SpanKind } from '@/core/document/types';
 import { Icon, type IconName } from '@/ui/Icon';
+import { explain } from '@/ui/tips';
 import { runCommand } from '../commands/table';
 import { useParts } from '../state/parts';
 import { useStudio } from '../state/store';
@@ -29,7 +30,7 @@ const SECTIONS: readonly { readonly name: string; readonly entries: readonly Ent
 ];
 
 function Extra({ icon, name, about, onClick }: { icon: IconName; name: string; about: string; onClick: () => void }) {
-  return <button type="button" className="tile tile-tool" title={about} onClick={onClick}><Icon name={icon} size={26} /><span>{name}</span></button>;
+  return <button type="button" className="tile tile-tool" {...explain(about)} onClick={onClick}><Icon name={icon} size={26} /><span>{name}</span></button>;
 }
 
 export function Library() {
