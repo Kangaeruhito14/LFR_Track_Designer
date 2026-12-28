@@ -34,7 +34,8 @@ export function startPageLine(home: HTMLElement): void {
   let now: Ride | null = null;
   let k = 1;
   let size = '';
-  let last = 0;
+  /** The time of the frame before. The first frame only starts the clock. */
+  let last: number | null = null;
   let running = false;
 
   const goal = (): number => {
@@ -50,7 +51,7 @@ export function startPageLine(home: HTMLElement): void {
       running = false;
       return;
     }
-    now = ride(path, now, goal(), Math.min(0.05, (time - last) / 1000), AHEAD);
+    now = ride(path, now, goal(), Math.min(0.05, (time - (last ?? time)) / 1000), AHEAD);
     last = time;
     show();
     running = !isParked(now, path, goal(), AHEAD);
@@ -59,7 +60,7 @@ export function startPageLine(home: HTMLElement): void {
   const go = (): void => {
     if (running || !path || calm.matches) return;
     running = true;
-    last = performance.now();
+    last = null;
     requestAnimationFrame(step);
   };
 
