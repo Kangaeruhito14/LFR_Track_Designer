@@ -106,6 +106,18 @@ describe('the overview', () => {
   });
 });
 
+describe('the map of the pages', () => {
+  it('names every page, and leaves the whole track to be seen', () => {
+    const p = plan(ring(), { layout: 'tiles', paperId: 'a4' });
+    const [map, ...rest] = p.pages;
+    const names = map.marks.flatMap((m) => (m.kind === 'text' ? [m.text] : []));
+    expect(rest.length).toBeGreaterThan(10);
+    expect(names).toEqual(expect.arrayContaining(rest.map((page) => page.label)));
+    const solid = map.marks.filter((m) => m.kind === 'shape' && m.fill !== undefined && (m.opacity ?? 1) > 0.8);
+    expect(solid).toEqual([]);
+  });
+});
+
 describe('the printed report', () => {
   it('stays inside the paper, on as many pages as it needs', () => {
     let doc = ring();
