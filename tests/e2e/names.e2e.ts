@@ -25,11 +25,15 @@ async function middle(page: Page, name: string): Promise<[number, number]> {
 async function rest(page: Page, where: string, wrong: Set<string>): Promise<number> {
   let seen = 0;
   for (const control of await page.$$('[data-tip]')) {
-    const at = await control.evaluate((e) => {
+    const at = await control.evaluate(async (e) => {
       const middle = () => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
       const isThere = ({ x, y }: { x: number; y: number }) => e.contains(document.elementFromPoint(x, y));
       if (!e.checkVisibility()) return null;
-      if (!isThere(middle())) e.scrollIntoView({ block: 'start', behavior: 'instant' });
+      if (!isThere(middle())) {
+        e.scrollIntoView({ block: 'start', behavior: 'instant' });
+        // Browsers report the scrolling with the next frame, and a list that moves takes the name away again.
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      }
       return isThere(middle()) ? middle() : null;
     });
     if (!at) continue;
