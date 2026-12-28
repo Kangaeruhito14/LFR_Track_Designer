@@ -13,9 +13,12 @@ import { DEFAULT_PRINT } from '@/core/print/options';
 import { planPrint } from '@/core/print/plan';
 import { buildScene } from '@/core/scene/build';
 import { findTemplate } from '@/templates';
-import { by, choose, chooseFile, download, expectProblems, keys, press, saved, says, site, visit } from './browser';
+import { FIREFOX, by, choose, chooseFile, click, download, expectProblems, keys, press, saved, says, site, visit } from './browser';
 
 const valley = findTemplate('valley-run')!.build();
+/** A loop of 600 × 200 units, as drawing programs write it. */
+const loop = (attributes = '') =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"${attributes}><script>alert(1)</script><path d="M100 100H700V300H100Z" fill="none" stroke="#000" stroke-width="20"/></svg>`;
 const open = async (path = '/studio/?template=valley-run'): Promise<Page> => {
   const page = await visit(path);
   await page.waitForSelector('.board-edge');
@@ -88,13 +91,35 @@ describe('track files', () => {
     const page = await open('/studio/?template=desk-track');
     const folder = mkdtempSync(join(tmpdir(), 'trackforge-'));
     const drawn = join(folder, 'loop.svg');
-    writeFileSync(drawn, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><script>alert(1)</script><path d="M100 100H700V300H100Z" fill="none" stroke="#000" stroke-width="20"/></svg>');
+    writeFileSync(drawn, loop());
     await chooseFile(page, () => keys(page, 'Control+o'), drawn);
     await says(page, 'dialog[open]', /How large is this drawing/);
-    await (await page.waitForSelector('::-p-xpath(//label[contains(., "1 unit is 1 mm")])'))!.click();
-    await press(page, 'Import at 800 mm × 400 mm');
+    await click(page, '::-p-xpath(//label[contains(., "1 unit is 1 mm")])');
+    await says(page, 'dialog[open] .format.is-on', /^800 mm × 400 mm/);
+    await press(page, 'New track');
     const doc = await saved(page);
     expect([doc.board.widthMm, doc.board.heightMm, factsOf(doc).inkMm].map(Math.round)).toEqual([800, 400, 1600]);
+  });
+
+  it('drawings from Illustrator are read in its own units, and can join the open track', async () => {
+    const page = await open('/studio/?template=desk-track');
+    await page.browserContext().overridePermissions(site.address, FIREFOX ? [] : ['clipboard-sanitized-write']);
+    await keys(page, 'Control+a');
+    await keys(page, 'ArrowRight');
+    const before = await saved(page);
+    await page.evaluate((text) => navigator.clipboard.writeText(text), loop(' id="Layer_1" data-name="Layer 1"'));
+    await keys(page, 'Control+v');
+    await says(page, 'dialog[open] .format.is-on', /282\.2 mm × 141\.1 mm\s+1 unit is 1\/72 inch, as in Adobe Illustrator/);
+    // A click into the field for the width chooses it, and changes nothing yet.
+    await click(page, 'dialog[open] .format .input');
+    await says(page, 'dialog[open] .format.is-on', /^I know the width\s+282\.2 mm × 141\.1 mm$/);
+    await press(page, 'Add to this track');
+    await says(page, '.toast', /^Added in the middle of the board\./);
+    const after = await saved(page);
+    expect([after.id, after.board, after.elements.length]).toEqual([before.id, before.board, before.elements.length + 1]);
+    expect(factsOf(after).inkMm - factsOf(before).inkMm).toBeCloseTo((1600 * 25.4) / 72, 0);
+    await keys(page, 'Control+z');
+    expect((await saved(page)).elements).toEqual(before.elements);
   });
 });
 
@@ -136,13 +161,13 @@ describe('the button that copies the link', () => {
     await press(page, 'Copy the link');
     return page;
   };
-  it('puts it on the clipboard', async () => {
+  it.skipIf(FIREFOX)('puts it on the clipboard', async () => {
     const page = await share(['clipboard-read', 'clipboard-sanitized-write']);
     await says(page, 'dialog[open]', /Copied/);
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('/studio/#track=');
   });
 
-  it('selects it when the browser does not allow copying, and says so', async () => {
+  it.skipIf(FIREFOX)('selects it when the browser does not allow copying, and says so', async () => {
     const page = await share([]);
     await says(page, '.toast', /did not allow copying/);
     expect(await page.evaluate(() => getSelection()?.toString())).toContain('/studio/#track=');
