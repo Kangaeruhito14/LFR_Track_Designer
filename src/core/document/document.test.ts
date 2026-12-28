@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { component, gap, marker, node, path } from '../../../tests/support/build';
+import { board, component, gap, marker, node, path, withElements } from '../../../tests/support/build';
 import { pointAtS, resolvePath } from '../geometry/path';
 import { insertNode, removeNodes, roundCorners, splitShape } from '../geometry/shape';
 import { flipAbout, moveBy, scaleAbout, turnAbout } from '../geometry/transform';
@@ -13,7 +13,8 @@ import {
 import { connectLines, convertToLines, joinLines, reverseLine, setShape, splitLine } from './edit-paths';
 import { commit, redo, startHistory, undo } from './history';
 import { anchorAt, findPath, poseOf, resolveAnchor, trackPaths } from './paths';
-import { parseDocument, parseDocumentText, writeDocument } from './parse';
+import { LIMITS, parseDocument, parseDocumentText, writeDocument } from './parse';
+import { tooMuch } from './size';
 import type {
   ComponentElement, MarkerElement, PathElement, PropElement, SpanElement, TrackDocument, TrackElement, ZoneElement,
 } from './types';
@@ -264,6 +265,38 @@ describe('history', () => {
     h = commit(undo(h), 9, 'other');
     expect(h.future).toHaveLength(0);
     expect(undo(undo(h)).present).toBe(0);
+  });
+});
+
+describe('the size of a track', () => {
+  const lines = (count: number, points: number, lengthMm: number) => Array.from({ length: count }, (_, i) =>
+    path(`l${i}`, Array.from({ length: points }, (_, j) => node(`n${j}`, (j * lengthMm) / (points - 1), i))));
+  const circles = (count: number) => Array.from({ length: count }, (_, i) =>
+    path(`c${i}`, [node('a', 0, i, { bulge: 1 }), node('b', 200, i, { bulge: 1 })], true));
+  const pictures = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, i) =>
+    [`p${i}`, { id: `p${i}`, name: 'Photo', mime: 'image/png' as const, data: 'A'.repeat(13_000_000), widthPx: 10, heightPx: 10 }]));
+  const cases: [string, TrackDocument, TrackDocument][] = [
+    ['things', withElements(board(), ...lines(LIMITS.elements, 2, 10)), withElements(board(), ...lines(LIMITS.elements + 1, 2, 10))],
+    ['points on a line', withElements(board(), ...lines(1, LIMITS.nodesPerPath, 9000)), withElements(board(), ...lines(1, LIMITS.nodesPerPath + 1, 9000))],
+    ['points together', withElements(board(), ...lines(12, 5000, 9000)), withElements(board(), ...lines(13, 5000, 9000))],
+    ['length', withElements(board(), ...lines(40, 2, 49_900)), withElements(board(), ...lines(41, 2, 49_900))],
+    ['curves', withElements(board(), ...circles(2000)), withElements(board(), ...circles(3000))],
+    ['layers', { ...board(), layers: Array.from({ length: LIMITS.layers }, (_, i) => ({ ...board().layers[0], id: `l${i}` })) },
+      { ...board(), layers: Array.from({ length: LIMITS.layers + 1 }, (_, i) => ({ ...board().layers[0], id: `l${i}` })) }],
+    ['guides', { ...board(), guides: Array.from({ length: LIMITS.guides }, (_, i) => ({ id: `g${i}`, axis: 'x' as const, at: i })) },
+      { ...board(), guides: Array.from({ length: LIMITS.guides + 1 }, (_, i) => ({ id: `g${i}`, axis: 'x' as const, at: i })) }],
+    ['pictures', { ...board(), assets: pictures(3) }, { ...board(), assets: pictures(4) }],
+  ];
+  /** Is everything still there after saving and opening? */
+  const comesBack = (doc: TrackDocument): boolean => {
+    const read = parseDocumentText(writeDocument(doc));
+    const count = (d: TrackDocument) => [d.elements, d.layers, d.guides, Object.keys(d.assets)].map((x) => x.length).join();
+    return read.ok && read.warnings.length === 0 && count(read.doc) === count(doc);
+  };
+
+  it.each(cases)('has the same limit for the editor and the loader: %s', (_name, fits, over) => {
+    expect([tooMuch(fits), comesBack(fits)]).toEqual([null, true]);
+    expect([tooMuch(over), comesBack(over)]).toEqual([expect.any(String), false]);
   });
 });
 
