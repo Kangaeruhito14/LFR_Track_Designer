@@ -57,6 +57,8 @@ export interface ImageNode {
   readonly widthMm: number;
   readonly heightMm: number;
   readonly rotation: number;
+  /** Left and right are swapped, before it is turned. */
+  readonly mirrored?: boolean;
   readonly opacity: number;
 }
 
