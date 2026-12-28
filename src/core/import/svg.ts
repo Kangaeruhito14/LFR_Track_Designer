@@ -4,12 +4,13 @@ import { arc, line } from '../geometry/segment';
 import { type Vec, toRad } from '../geometry/vec';
 import type { Contour } from '../scene/nodes';
 import { type Affine, IDENTITY, compose, mapContour, scaleOf } from './affine';
-import type { Drawing, DrawnShape } from './drawing';
+import { type Drawing, type DrawnShape, UNIT_MM } from './drawing';
 import { parsePathData, svgArc } from './svg-path';
 import { type Style, colorOf, lengthOf, parseCss, styleOf } from './svg-style';
 import { type XmlNode, parseXml } from './xml';
 
-const MM_PER_PX = 25.4 / 96;
+/** Illustrator counts 72 units to the inch, and others count 96. Not all its files name it, but then their layers have a `data-name`. */
+const ILLUSTRATOR = /Adobe Illustrator|<!--\s*Generator:\s*Adobe|\sdata-name="/i;
 /** More shapes than this are a picture, not a track. */
 const MOST_SHAPES = 4000;
 
@@ -89,23 +90,20 @@ function strokeOf(style: Style, scale: number): DrawnShape['stroke'] {
 }
 
 /** Size on paper, and the transform from the drawing's units to millimetres. */
-function pageOf(root: XmlNode, source: string): { widthMm: number; heightMm: number; sized: boolean; toMm: Affine; notes: string[] } {
+function pageOf(root: XmlNode, source: string): { widthMm: number; heightMm: number; unitMm: number | null; toMm: Affine } {
   const [w, h] = [lengthOf(root.attributes.get('width')), lengthOf(root.attributes.get('height'))];
   const box = numbersIn(root.attributes.get('viewBox'));
   const hasBox = box.length === 4 && box[2] > 0 && box[3] > 0;
-  // Illustrator counts 72 units to the inch, and every other program counts 96.
-  const illustrator = /Adobe Illustrator|<!--\s*Generator:\s*Adobe/i.test(source.slice(0, 2000));
   const real = (l: typeof w) => l !== null && l.unit !== '' && l.unit !== 'px';
   const sized = real(w) || real(h);
-  const perPx = !sized && illustrator ? 25.4 / 72 : MM_PER_PX;
+  const perPx = !sized && ILLUSTRATOR.test(source.slice(0, 2000)) ? UNIT_MM.pt : UNIT_MM.px;
   const [bw, bh] = hasBox ? [box[2], box[3]] : [w?.px ?? 1000, h?.px ?? 1000];
   const widthMm = (w?.px ?? (h ? (h.px * bw) / bh : bw)) * perPx;
   const heightMm = (h?.px ?? (w ? (w.px * bh) / bw : bh)) * perPx;
   // Like a browser: keep the proportions, and put the drawing in the middle.
   const k = Math.min(widthMm / bw, heightMm / bh);
   const [x, y] = hasBox ? [box[0], box[1]] : [0, 0];
-  const notes = sized ? [] : [`The file does not say how large it is. It was read as ${illustrator ? '72' : '96'} units per inch, so check the size.`];
-  return { widthMm, heightMm, sized, notes, toMm: [k, 0, 0, k, (widthMm - bw * k) / 2 - x * k, (heightMm - bh * k) / 2 - y * k] };
+  return { widthMm, heightMm, unitMm: sized ? null : perPx, toMm: [k, 0, 0, k, (widthMm - bw * k) / 2 - x * k, (heightMm - bh * k) / 2 - y * k] };
 }
 
 /** Null when the text is not an SVG file. */
@@ -164,9 +162,9 @@ export function readSvg(source: string): Drawing | null {
   };
   for (const child of root.children) visit(child, page.toMm, styleOf(root, {}, rules), 0);
 
-  const notes = [...page.notes];
+  const notes: string[] = [];
   if (left.text > 0) notes.push(`${left.text} ${left.text === 1 ? 'text was' : 'texts were'} left out. Add them again with the text tool.`);
   if (left.image > 0) notes.push(`${left.image} embedded ${left.image === 1 ? 'picture was' : 'pictures were'} left out.`);
   if (shapes.length >= MOST_SHAPES) notes.push(`Only the first ${MOST_SHAPES} shapes were read.`);
-  return { widthMm: page.widthMm, heightMm: page.heightMm, sized: page.sized, shapes, markers: [], notes };
+  return { widthMm: page.widthMm, heightMm: page.heightMm, unitMm: page.unitMm, shapes, markers: [], notes };
 }
