@@ -9,6 +9,7 @@ import { newId } from '@/core/document/ids';
 import type { TrackDocument } from '@/core/document/types';
 import { onOtherTabs } from '@/storage/channel';
 import { StorageUnavailable } from '@/storage/db';
+import { dropLastChange, keepLastChange } from '@/storage/last-change';
 import { loadTrack, saveTrack } from '@/storage/tracks';
 import { addVersion } from '@/storage/versions';
 import { say } from '@/ui/messages';
@@ -41,6 +42,7 @@ const showAddress = (id: string | null): void => {
  */
 export function beginTrack(doc: TrackDocument, known: number | null, keep = false): void {
   clearTimeout(timer);
+  dropLastChange();
   trackId = doc.id;
   revision = known;
   savedDoc = keep ? null : doc;
@@ -51,10 +53,14 @@ export function beginTrack(doc: TrackDocument, known: number | null, keep = fals
   if (keep) void saveNow();
 }
 
+const isUnsaved = (): boolean => get().phase === 'ready' && currentDoc() !== savedDoc && currentDoc().id === trackId;
+/** What went wrong stays on the screen until a save succeeds, or it would come and go with every change. */
+const isTrouble = (): boolean => get().save.state === 'off' || get().save.state === 'failed';
+
 async function save(): Promise<void> {
   const doc = currentDoc();
   if (doc === savedDoc || doc.id !== trackId || get().save.state === 'conflict') return;
-  set({ save: { state: 'saving' } });
+  if (!isTrouble()) set({ save: { state: 'saving' } });
   const picture = thumbnail(doc);
   try {
     // The state before the first change of a session is kept, and then one every few minutes.
@@ -71,7 +77,8 @@ async function save(): Promise<void> {
     if (revision === null) showAddress(doc.id);
     revision = result.revision;
     savedDoc = doc;
-    set({ save: { state: currentDoc() === doc ? 'saved' : 'waiting' } });
+    if (!isUnsaved()) dropLastChange();
+    set({ save: { state: isUnsaved() ? 'waiting' : 'saved' } });
   } catch (error) {
     set({ save: error instanceof StorageUnavailable ? { state: 'off', message: textOf(error) } : { state: 'failed', message: textOf(error) } });
   }
@@ -83,7 +90,7 @@ export async function saveNow(): Promise<void> {
   while (running) await running;
   running = save().finally(() => { running = null; });
   await running;
-  if (currentDoc() !== savedDoc && get().save.state === 'waiting') schedule();
+  if (isUnsaved() && get().save.state === 'waiting') schedule();
 }
 
 function schedule(): void {
@@ -95,20 +102,33 @@ export function startAutosave(): () => void {
   const stopStore = useStudio.subscribe((s, before) => {
     if (s.history.present === before.history.present || s.phase !== 'ready') return;
     if (s.save.state === 'conflict' || s.history.present === savedDoc) return;
-    if (s.save.state !== 'saving' && s.save.state !== 'off') set({ save: { state: 'waiting' } });
+    if (s.save.state !== 'saving' && !isTrouble()) set({ save: { state: 'waiting' } });
     schedule();
   });
+  const onAway = () => {
+    if (!isUnsaved() || get().save.state === 'conflict') return;
+    keepLastChange(currentDoc(), revision);
+    void saveNow();
+  };
+  // On a phone this is the last thing a page hears before it is closed.
   const onHide = () => {
-    if (document.visibilityState === 'hidden') void saveNow();
+    if (document.visibilityState === 'hidden') onAway();
   };
   const onLeave = (event: BeforeUnloadEvent) => {
-    if (get().phase === 'ready' && currentDoc() !== savedDoc && get().save.state !== 'saved') {
-      void saveNow();
-      event.preventDefault();
-    }
+    if (!isUnsaved()) return;
+    const sure = !isTrouble() && get().save.state !== 'conflict';
+    const kept = keepLastChange(currentDoc(), revision);
+    void saveNow();
+    if (!kept || !sure) event.preventDefault();
+  };
+  // The page comes back as it was left, but its track may have gone on elsewhere.
+  const onReturn = (event: PageTransitionEvent) => {
+    if (event.persisted) void (isUnsaved() ? saveNow() : reload());
   };
   document.addEventListener('visibilitychange', onHide);
   addEventListener('beforeunload', onLeave);
+  addEventListener('pagehide', onAway);
+  addEventListener('pageshow', onReturn);
   const stopTabs = onOtherTabs((m) => {
     if (m.type === 'cleared') {
       // The stored copy is gone. What is on this screen is only stored again if the person goes on with it.
@@ -124,8 +144,8 @@ export function startAutosave(): () => void {
     }
     if (m.revision === revision) return;
     // Nothing of our own to lose: simply show what the other tab saved.
-    if (currentDoc() === savedDoc) void reload();
-    else set({ save: { state: 'conflict' } });
+    if (isUnsaved()) set({ save: { state: 'conflict' } });
+    else void reload();
   });
   return () => {
     stopStore();
@@ -133,13 +153,21 @@ export function startAutosave(): () => void {
     clearTimeout(timer);
     document.removeEventListener('visibilitychange', onHide);
     removeEventListener('beforeunload', onLeave);
+    removeEventListener('pagehide', onAway);
+    removeEventListener('pageshow', onReturn);
   };
 }
 
-/** Shows the stored version, dropping what is only on this screen. */
+/** Shows the stored version, dropping what is only on this screen. Does nothing when it is the one shown. */
 export async function reload(): Promise<void> {
   const stored = await loadTrack(trackId).catch(() => null);
-  if (!stored) return;
+  if (!stored && get().save.state === 'conflict') {
+    // The other one was deleted in the meantime, so there is nothing left to choose.
+    revision = null;
+    set({ save: { state: 'waiting' } });
+    await saveNow();
+  }
+  if (!stored || stored.revision === revision) return;
   const { view } = get();
   beginTrack(stored.doc, stored.revision);
   set({ view });
