@@ -12,7 +12,8 @@ without an account, and nothing you draw leaves your computer.
 ## What it does
 
 - **Draws tracks, not pictures.** Lines have a width and exact radii. Gaps, dashes, dark blocks, start and finish
-  sit on the line and move with it. 25 ready-made parts, from zigzags to split diamonds, snap together at their ends.
+  sit on the line and move with it. 25 ready-made parts, from zigzags to split diamonds, snap together at their ends,
+  and so do the parts you make yourself.
 - **Checks them.** Eight rule profiles, seven of them written from published rulebooks and linked to them, say what
   does not fit, show where, and repair much of it. What a rulebook leaves open is shown as open.
 - **Drives them.** A simulated robot follows the drawn line with its sensors, and shows where it is slow and where it
@@ -75,8 +76,8 @@ that browsers do not send.
 - Files, links and pasted drawings count as untrusted. They are read by our own code into a new document that only
   knows its own fields, with limits on size, and are never put into the page.
 
-This also means that nobody can bring back a track that was only in one browser. "My tracks" makes a backup of
-everything as one file.
+This also means that nobody can bring back a track that was only in one browser. "My tracks" makes a backup of all
+tracks and own parts as one file.
 
 ## What to know before you rely on it
 
