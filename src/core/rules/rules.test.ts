@@ -6,10 +6,11 @@ import { findPath, trackPaths } from '../document/paths';
 import { pointAtS } from '../geometry/path';
 import { findRoute, setTurn } from '../topology/route';
 import { CHECKS } from './checks';
+import { routeProblem } from './drawing';
 import { applyAll, applyFix } from './fix';
 import { newTrackFor } from './new-track';
 import { PROFILES, findProfile } from './profiles';
-import { allFindings, checkTrack, problemsOf } from './report';
+import { allFindings, checkTrack, countsOf, problemsOf } from './report';
 import type { Limit, RuleProfile } from './types';
 
 const profile = (check: string, limit: Limit): RuleProfile => ({
@@ -388,6 +389,19 @@ describe('one entry for each kind of problem', () => {
     expect(width.places).toHaveLength(2);
   });
 
+  it('is counted by how serious it is, and a mere note is not counted', () => {
+    const report = checkTrack(lines([30, 45, 20]), { ...profile('line-width', { max: 25 }), items: [
+      ...profile('line-width', { max: 25 }).items,
+      { ...profile('length', { max: 100 }).items[0], severity: 'warning' }, { ...profile('gaps', { allowed: true }).items[0], severity: 'info' },
+    ] });
+    const all = problemsOf(report);
+    const having = (severity: string) => all.filter((p) => p.severity === severity).length;
+    expect([having('error'), having('warning')]).toEqual([1, 2]);
+    expect(countsOf(all)).toEqual(['1 problem', '2 warnings']);
+    expect(countsOf(all.filter((p) => p.severity !== 'error'))).toEqual(['2 warnings']);
+    expect(countsOf(all.filter((p) => p.severity === 'info'))).toEqual([]);
+  });
+
   it('says how many places are left out of a very long list', () => {
     const [width] = problemsOf(checkTrack(lines(Array.from({ length: 70 }, () => undefined)), profile('line-width', { target: 19 }))).filter((p) => p.title.includes('width'));
     expect(width.places.length + width.more).toBe(70);
@@ -405,6 +419,32 @@ describe('one entry for each kind of problem', () => {
     const range = profile('line-width', { min: 15, max: 25 });
     const [fix] = checkTrack(lines([undefined, 30]), range).rules[0].findings.flatMap((f) => (f.fix ? [f.fix] : []));
     expect(trackPaths(applyAll(lines([undefined, 30]), [fix])).map((p) => p.widthMm)).toEqual([20, 20]);
+  });
+});
+
+describe('why there is nothing to drive', () => {
+  const why = (doc: TrackDocument) => routeProblem(checkTrack(doc).drawing);
+  const beside = (doc: TrackDocument, kind: 'start' | 'finish') => add(doc, (d) => marker(d, kind, kind, 'a', 0, { place: { on: 'board', x: 1200, y: 1500, rotation: 0 } }));
+
+  it.each([
+    ['no start', straight(), 'no-start', 'There is no start yet', true],
+    ['a lap without a start', withElements(board(), component('o', 'oval', 1200, 800)), 'no-start', 'There is no start yet', true],
+    ['a start beside the line', beside(straight(), 'start'), 'start-off-line', 'The start is not on a line', false],
+    ['no finish', withStart(straight()), 'no-finish', 'There is no finish yet', true],
+    ['a finish beside the line', beside(withStart(straight()), 'finish'), 'finish-off-line', 'The finish is not on a line', false],
+    ['a finish on another line', add(withStart(withElements(straight(), line('b', [[200, 900], [2200, 900]]))), (d) => marker(d, 'f', 'finish', 'b', 1000)), 'dead-end', 'The finish cannot be reached', false],
+  ] as const)('is said for %s', (_, doc, status, title, repair) => {
+    expect(findRoute(doc).status).toBe(status);
+    expect(why(doc)?.title).toBe(title);
+    expect(why(doc)?.fix !== undefined).toBe(repair);
+  });
+
+  it('is nothing when the route is complete, or when there are no lines at all', () => {
+    expect(why(withEnds(straight()))).toBeUndefined();
+    const lap = add(withElements(board(), component('o', 'oval', 1200, 800)), (d) => marker(d, 's', 'start', trackPaths(d)[0].id, 0));
+    expect(findRoute(lap).status).toBe('lap');
+    expect(why(lap)).toBeUndefined();
+    expect(why(board())).toBeUndefined();
   });
 });
 
@@ -430,6 +470,31 @@ describe('what a check says it measured', () => {
     const first = fixed.elements.find((e) => e.type === 'marker' && e.kind === 'corner')!;
     const less = { ...fixed, elements: fixed.elements.filter((e) => e !== first) };
     expect(run(less, 'corner-markers', {}).measured).toBe(`${n - 1} of ${n} places have one`);
+  });
+
+  it('says how far something lies beyond the edge, because a distance is never below zero', () => {
+    const out = withElements(board(), line('a', [[200, -60], [2200, -60]]));
+    const edge = run(out, 'edge-distance', { min: 100 });
+    expect(edge).toMatchObject({ outcome: 'problem', values: [expect.closeTo(-70, 9)], measured: '70 mm beyond the edge' });
+    expect(edge.findings[0]).toMatchObject({
+      value: '70 mm beyond the edge',
+      detail: 'It measures 70 mm beyond the edge. The rule asks for at least 100 mm. Measured from the side of the line.',
+    });
+    expect(run(out, 'edge-distance-centre', { min: 100 }).measured).toBe('60 mm beyond the edge');
+    const box = add(straight(), (d) => prop(d, 'o', 'obstacle', 'a', 1000, { alongMm: 100, acrossMm: 100, place: { on: 'board', x: 20, y: 500, rotation: 0 } }));
+    expect(run(box, 'obstacle-edge', { min: 100 }).measured).toBe('30 mm beyond the edge');
+  });
+
+  it('says how much two lines overlap', () => {
+    const close = withElements(board(), line('a', [[200, 500], [2200, 500]]), line('b', [[200, 512], [2200, 512]]));
+    const space = run(close, 'free-space', { min: 100 });
+    expect(space.findings[0]).toMatchObject({ value: '8 mm of overlap', measured: expect.closeTo(-8, 1) });
+  });
+
+  it('gives a range in words too', () => {
+    const doc = withElements(board(), line('a', [[200, -60], [2200, -60]]), line('b', [[200, 60], [2200, 60]]));
+    const [edge] = problemsOf(checkTrack(doc, profile('edge-distance', { min: 100 }))).filter((p) => p.title.includes('edge'));
+    expect(edge.detail).toBe('Measured: 70 mm beyond the edge to 50 mm. The rule asks for at least 100 mm.');
   });
 
   it('counts the gaps that are in a bend', () => {
