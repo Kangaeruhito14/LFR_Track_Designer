@@ -137,7 +137,7 @@ export function startAutosave(): () => void {
       set({ save: { state: 'new' } });
       return;
     }
-    if (m.trackId !== trackId) return;
+    if (m.type === 'parts' || m.trackId !== trackId) return;
     if (m.type === 'removed') {
       say('This track was deleted in another tab. It is stored again as soon as you change something.', 'bad');
       return;
