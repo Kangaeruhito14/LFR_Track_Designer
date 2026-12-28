@@ -1,22 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { board, component, gap, marker, node, path, withElements } from '../../../tests/support/build';
+import { CATALOG } from '../components/catalog';
 import { pointAtS, resolvePath } from '../geometry/path';
 import { insertNode, removeNodes, roundCorners, splitShape } from '../geometry/shape';
-import { flipAbout, moveBy, scaleAbout, turnAbout } from '../geometry/transform';
-import { dist } from '../geometry/vec';
+import { applySimilarity, flipAbout, moveBy, scaleAbout, turnAbout } from '../geometry/transform';
+import { dist, rotate, toRad } from '../geometry/vec';
 import { boundsOf } from './bounds';
 import { LAYER, createDocument } from './create';
 import {
-  addElements, alignElements, changeElement, copyElements, distributeElements, elementById, groupElements, pasteFragment,
-  releaseToBoard, removeElements, reorderElements, resizeBoard, transformElements, ungroupElements, withGroups,
+  addElements, alignElements, changeElement, copyElements, distributeElements, elementById, groupElements, looseCount, pasteFragment,
+  releaseToBoard, removeElements, reorderElements, resizeBoard, transformElement, transformElements, ungroupElements, withGroups,
 } from './edit';
 import { connectLines, convertToLines, joinLines, reverseLine, setShape, splitLine } from './edit-paths';
 import { commit, redo, startHistory, undo } from './history';
+import { SPAN_NAME, kindName, makeText } from './make';
 import { anchorAt, findPath, poseOf, resolveAnchor, trackPaths } from './paths';
 import { LIMITS, parseDocument, parseDocumentText, writeDocument } from './parse';
+import { MARKER_PRESETS, PROP_PRESETS } from './presets';
 import { tooMuch } from './size';
 import type {
-  ComponentElement, MarkerElement, PathElement, PropElement, SpanElement, TrackDocument, TrackElement, ZoneElement,
+  ComponentElement, ImageElement, MarkerElement, PathElement, PropElement, SpanElement, TextElement, TrackDocument, TrackElement, ZoneElement,
 } from './types';
 
 const lineDoc = () =>
@@ -176,6 +179,47 @@ describe('editing elements', () => {
     }
   });
 
+  it('mirrors the room that words take, and keeps the words readable', () => {
+    const all = new Set(['t']);
+    for (const align of ['start', 'middle', 'end'] as const) {
+      for (const rotation of [0, 30, 90, -60, 180]) {
+        for (const axis of ['x', 'y'] as const) {
+          const doc = addElements(createDocument(), [{ ...makeText(createDocument(), 300, 200), id: 't', text: 'Start\nof the lap', align, rotation }]);
+          const flip = flipAbout({ x: 1000, y: 500 }, axis);
+          const flipped = transformElements(doc, all, flip);
+          const [was, is] = [boundsOf(doc, all), boundsOf(flipped, all)];
+          const [from, to] = axis === 'x' ? [[was.minX, was.maxX, was.minY], [2000 - is.maxX, 2000 - is.minX, is.minY]] : [[was.minY, was.maxY, was.minX], [1000 - is.maxY, 1000 - is.minY, is.minX]];
+          from.forEach((v, i) => expect(to[i], `${align} ${rotation} ${axis}`).toBeCloseTo(v, 6));
+          const text = elementById(flipped, 't') as TextElement;
+          if (rotation === 0) expect(text.rotation).toBe(0);
+          const back = elementById(transformElements(flipped, all, flip), 't') as TextElement;
+          expect(dist(back, { x: 300, y: 200 })).toBeLessThan(1e-6);
+          expect(back.rotation).toBe(rotation);
+        }
+      }
+    }
+  });
+
+  it('mirrors a picture with everything on it', () => {
+    const corner = (e: ImageElement, i: number, j: number) => {
+      const p = rotate({ x: ((e.mirrored ? -i : i) * e.widthMm) / 2, y: (j * e.heightMm) / 2 }, toRad(e.rotation));
+      return { x: e.x + p.x, y: e.y + p.y };
+    };
+    for (const rotation of [0, 30, -135]) {
+      for (const axis of ['x', 'y'] as const) {
+        const picture: ImageElement = { id: 'i', type: 'image', layerId: LAYER.notes, assetId: 'a', x: 300, y: 200, widthMm: 400, heightMm: 100, rotation, opacity: 1 };
+        const flip = flipAbout({ x: 500, y: 400 }, axis);
+        const flipped = transformElement(picture, flip) as ImageElement;
+        for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          expect(dist(corner(flipped, i, j), applySimilarity(flip, corner(picture, i, j)))).toBeLessThan(1e-6);
+        }
+        expect(transformElement(flipped, flip)).toMatchObject({ mirrored: false, rotation });
+      }
+    }
+    // An upright picture that is mirrored left to right is still upright.
+    expect(transformElement({ id: 'i', type: 'image', layerId: LAYER.notes, assetId: 'a', x: 0, y: 0, widthMm: 400, heightMm: 100, rotation: 0, opacity: 1 }, flipAbout({ x: 0, y: 0 }, 'x'))).toMatchObject({ mirrored: true, rotation: 0 });
+  });
+
   it('scales a component by changing its parameters, never its line width', () => {
     const doc = addElements(createDocument(), [component('c', 'circle', 100, 100)]);
     const big = transformElements(doc, new Set(['c']), scaleAbout({ x: 0, y: 0 }, 2));
@@ -240,6 +284,24 @@ describe('editing elements', () => {
     expect((b.minX + b.maxX) / 2).toBeCloseTo(2500, 6);
     const spread = distributeElements(doc, new Set(['a', 'b', 'c']), 'x');
     expect((elementById(spread, 'b') as ComponentElement).x).toBeCloseTo(2200, 6);
+  });
+
+  it('counts what can be lined up: a group once, and nothing that is locked or sits on a line', () => {
+    let doc = lineDoc();
+    doc = addElements(doc, [component('a', 'circle'), component('b', 'circle'), { ...component('c', 'circle'), locked: true }, gap(doc, 'g', 'p', 300)]);
+    const all = new Set(['p', 'a', 'b', 'c', 'g']);
+    expect(looseCount(doc, all)).toBe(3);
+    expect(looseCount(groupElements(doc, new Set(['a', 'b'])), all)).toBe(2);
+    expect(looseCount(doc, new Set(['c', 'g']))).toBe(0);
+  });
+
+  it('has a name for every kind that no other kind has', () => {
+    const of = (type: string, kinds: readonly string[]) => kinds.map((kind) => kindName({ type, kind } as TrackElement));
+    const names = [
+      ...of('component', CATALOG.map((c) => c.kind)), ...of('marker', Object.keys(MARKER_PRESETS)), ...of('prop', Object.keys(PROP_PRESETS)), ...of('span', Object.keys(SPAN_NAME)),
+      ...['path', 'zone', 'text', 'image', 'dimension'].map((type) => kindName({ type } as TrackElement)),
+    ];
+    expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
   });
 
   it('keeps content in the middle when the board grows around it', () => {
@@ -325,7 +387,7 @@ describe('reading files', () => {
     const others: TrackElement[] = [
       zone, bridge, marker(doc, 'm', 'start', 'p', 10, { label: 'START', reversed: true }), gap(doc, 'g', 'p', 300),
       { id: 't', type: 'text', layerId: LAYER.markings, x: 1, y: 2, rotation: 0, text: 'ট্র্যাক\nLine 2', sizeMm: 40, align: 'middle', bold: true, color: 'line' },
-      { id: 'i', type: 'image', layerId: LAYER.notes, assetId: 'pic', x: 10, y: 10, widthMm: 100, heightMm: 50, rotation: 0, opacity: 0.5 },
+      { id: 'i', type: 'image', layerId: LAYER.notes, assetId: 'pic', x: 10, y: 10, widthMm: 100, heightMm: 50, rotation: 0, mirrored: true, opacity: 0.5 },
       { id: 'd', type: 'dimension', layerId: LAYER.notes, a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, offsetMm: 30 },
     ];
     doc = addElements(doc, others);
