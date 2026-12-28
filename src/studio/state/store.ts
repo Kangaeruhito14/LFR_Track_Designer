@@ -11,7 +11,7 @@ import { type IdSet, withGroups } from '@/core/document/edit';
 import { type History, commit, redo, startHistory, undo } from '@/core/document/history';
 import type { Item } from '@/core/document/make';
 import { tooMuch } from '@/core/document/size';
-import type { Id, TrackDocument } from '@/core/document/types';
+import type { Id, LengthUnit, TrackDocument } from '@/core/document/types';
 import type { AlignGuide, SnapKind } from '@/core/editing/snap';
 import type * as B from '@/core/geometry/bounds';
 import type { Vec } from '@/core/geometry/vec';
@@ -23,7 +23,7 @@ import { type Size, type View, fit, zoomAt } from '../canvas/view';
 export type ToolId = 'select' | 'points' | 'pen' | 'place' | 'connect' | 'area' | 'text' | 'measure' | 'calibrate' | 'hand';
 export type SideTab = 'library' | 'layers';
 export type PanelTab = 'properties' | 'checks' | 'drive';
-export type DialogId = 'new' | 'export' | 'print' | 'share' | 'versions' | 'shortcuts' | 'palette' | 'import' | 'rules' | 'board';
+export type DialogId = 'new' | 'export' | 'print' | 'share' | 'versions' | 'shortcuts' | 'palette' | 'import' | 'rules' | 'board' | 'part';
 
 /** Temporary marks on top of the track: where the pointer snaps, what is being measured. */
 export interface Overlay {
@@ -114,6 +114,8 @@ export const set = useStudio.setState;
 /** What is on the screen: the draft during a drag, the document otherwise. */
 export const shownDoc = (s: StudioState): TrackDocument => s.draft ?? s.history.present;
 export const useDoc = (): TrackDocument => useStudio(shownDoc);
+/** For what only writes lengths and need not be drawn again with every change of the track. */
+export const useUnit = (): LengthUnit => useStudio((s) => shownDoc(s).displayUnit);
 /** The document without a drag that is still going on. */
 export const currentDoc = (): TrackDocument => get().history.present;
 
