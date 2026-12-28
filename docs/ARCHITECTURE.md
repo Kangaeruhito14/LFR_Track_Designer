@@ -201,6 +201,10 @@ in `tools/index.ts`, and a line with `toolCommand` to the command table.
 **a field of the document.** Change `types.ts` and `parse.ts` together. If older files would be misread, raise
 `SCHEMA_VERSION` and add a step to `migrate.ts`, with an old file in `tests/fixtures`.
 
+**an entry in the panel on the right.** The components in `studio/panels/fields.tsx` get `all`: one selected thing,
+or several of one type. Read with `same`, which gives null when they differ, and write with `change`, which makes
+one undoable step of it. What only makes sense for a single thing is shown when there is `one`.
+
 **a template.** Build it with `Draft` in `src/templates/` and list it in `index.ts`. Its page, its pictures and its
 files are made by the build.
 
@@ -218,7 +222,7 @@ browser tests find it by themselves.
 - **Example tracks.** `tests/corpus/tracks.ts` has 28 small tracks with known lengths, radii and problems. Every
   part of the engine is tested against them.
 - **Outputs are compared, not only made.** The tests draw what an exporter wrote and compare it with the scene.
-  Poppler (`pdftoppm`) draws the PDF files. Where it is not installed, these two tests are skipped.
+  Poppler (`pdftoppm`) draws the PDF files. Where it is not installed, these tests are skipped.
 - **Hostile input.** `tests/hostile.test.ts` feeds the program files that try to break or freeze it.
 - **Browser tests** use real mouse, keyboard and touch input. A test fails when a page writes an error, or asks
   any other server for anything. They need Chrome, or Firefox with `BROWSER=firefox`. `BROWSER_PATH` names another
