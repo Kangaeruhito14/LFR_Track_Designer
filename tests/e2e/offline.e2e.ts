@@ -1,7 +1,7 @@
 /** After one visit the whole site works without a connection, and a new version replaces it at a good moment. */
 import type { Page } from 'puppeteer-core';
 import { expect, it } from 'vitest';
-import { PAGES, expectProblems, keys, pause, saved, says, site, textOf, visit } from './browser';
+import { PAGES, expectProblems, keys, opened, pause, saved, says, site, textOf, visit } from './browser';
 
 /** A visitor whose browser has finished storing the site. */
 const settled = async (): Promise<Page> => {
@@ -31,7 +31,7 @@ it('works with the server switched off: every page, the studio, and saving', asy
   await keys(page, 'ArrowRight');
   const before = await saved(page);
   await page.reload({ waitUntil: 'load' });
-  await page.waitForSelector('.board-edge');
+  await opened(page);
   expect(await saved(page)).toEqual(before);
   expectProblems(page, /Failed to load|ERR_|Failed to update/);
 });
