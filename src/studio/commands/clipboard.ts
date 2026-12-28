@@ -6,7 +6,7 @@
  */
 import { createDocument } from '@/core/document/create';
 import { type Fragment, copyElements, pasteFragment, removeElements } from '@/core/document/edit';
-import { elementBounds } from '@/core/document/bounds';
+import { boundsOfAll } from '@/core/document/bounds';
 import { parseDocumentText, writeDocument } from '@/core/document/parse';
 import * as B from '@/core/geometry/bounds';
 import { moveBy } from '@/core/geometry/transform';
@@ -43,17 +43,12 @@ export function cutSelection(): string | null {
   return text;
 }
 
-function boxOf(fragment: Fragment): B.Bounds {
-  const alone = { ...createDocument(), elements: fragment.elements, assets: fragment.assets };
-  return fragment.elements.reduce((b, e) => B.union(b, elementBounds(alone, e)), B.EMPTY);
-}
-
 function put(fragment: Fragment, at?: Vec): void {
   times++;
   const step = Math.max(get().settings.gridMm, 10) * 2 * times;
   let shift = moveBy(step, step);
   if (at) {
-    const box = boxOf(fragment);
+    const box = boundsOfAll({ ...createDocument(), elements: fragment.elements, assets: fragment.assets });
     if (!B.isEmpty(box)) {
       const c = B.center(box);
       shift = moveBy(Math.round(at.x - c.x), Math.round(at.y - c.y));
