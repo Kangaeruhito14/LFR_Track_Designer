@@ -11,6 +11,7 @@ import { startShortcuts } from './commands/shortcuts';
 import { Board } from './dialogs/Board';
 import { Export } from './dialogs/Export';
 import { Import } from './dialogs/Import';
+import { KeepPart } from './dialogs/KeepPart';
 import { New } from './dialogs/New';
 import { Palette } from './dialogs/Palette';
 import { Print } from './dialogs/Print';
@@ -33,6 +34,7 @@ import { startAutosave } from './state/autosave';
 import { useCheckState } from './state/checks';
 import { startDriveWatch } from './state/drive';
 import { startLayout } from './state/layout';
+import { startParts } from './state/parts';
 import { start } from './state/start';
 import { type DialogId, type PanelTab, type SideTab, set, useStudio } from './state/store';
 import { Crash } from './ui/Crash';
@@ -46,7 +48,7 @@ const PANELS: readonly { readonly id: PanelTab; readonly name: string; readonly 
   { id: 'properties', name: 'Properties', body: Properties }, { id: 'checks', name: 'Checks', body: Checks }, { id: 'drive', name: 'Drive', body: Drive },
 ];
 const DIALOGS: Readonly<Record<DialogId, () => ReactNode>> = {
-  new: New, export: Export, print: Print, share: Share, versions: Versions, shortcuts: Shortcuts, palette: Palette, import: Import, rules: Rules, board: Board,
+  new: New, export: Export, print: Print, share: Share, versions: Versions, shortcuts: Shortcuts, palette: Palette, import: Import, rules: Rules, board: Board, part: KeepPart,
 };
 
 /** The names on top of a side panel. Left and right go from one to the next. */
@@ -119,7 +121,7 @@ function Window() {
   const title = useStudio((s) => s.history.present.title);
   useEffect(() => {
     const stops = [
-      startLayout(), startAutosave(), startAnalysis(), startDriveWatch(), startShortcuts(),
+      startLayout(), startAutosave(), startAnalysis(), startDriveWatch(), startShortcuts(), startParts(),
       startClipboard({ isBusy: (e) => isTyping(e.target) || document.querySelector('dialog[open]') !== null, onFiles: (files) => { if (files[0]) void takeFile(files[0], true); } }),
     ];
     void start();
