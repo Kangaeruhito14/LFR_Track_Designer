@@ -9,6 +9,7 @@ import { IconButton } from '@/ui/Button';
 import { ask } from '@/ui/Confirm';
 import { Icon, type IconName } from '@/ui/Icon';
 import { NameField } from '@/ui/NameField';
+import { explain } from '@/ui/tips';
 import { setFlag } from '../commands/arrange';
 import { edit, get, select, set, toggle, useDoc, useStudio } from '../state/store';
 import { FloatingMenu, type MenuEntry } from '../ui/Menu';
@@ -100,11 +101,11 @@ function LayerBlock({ layer, inside, first, last }: { layer: Layer; inside: read
             <NameField label="Layer name" name={layer.name} maxLength={60} onRename={(name) => changeLayer(layer.id, { name }, 'Rename layer')} onDone={() => setRenaming(false)} />
           </span>
         ) : (
-          <button type="button" className="layer-name" title="Click to select what is on it. Double-click to rename it" onDoubleClick={() => setRenaming(true)} onClick={selectAll}>
+          <button type="button" className="layer-name" {...explain('Click to select what is on it. Double-click to rename it')} onDoubleClick={() => setRenaming(true)} onClick={selectAll}>
             {layer.name} <small>{inside.length}</small>
           </button>
         )}
-        <IconButton icon="print" size={15} className={layer.prints ? '' : 'is-set is-crossed'} label={layer.prints ? 'Prints. Click to keep this layer off the print' : 'Does not print. Click to print this layer'} pressed={layer.prints} tip="left" onClick={() => changeLayer(layer.id, { prints: !layer.prints }, 'Change layer')} />
+        <IconButton icon="print" size={15} className={layer.prints ? '' : 'is-set is-crossed'} label={layer.prints ? 'Prints. Click to keep this layer off the print' : 'Does not print. Click to print this layer'} pressed={layer.prints} onClick={() => changeLayer(layer.id, { prints: !layer.prints }, 'Change layer')} />
         <IconButton icon={layer.locked ? 'lock' : 'unlock'} size={15} className={layer.locked ? 'is-set' : ''} label={layer.locked ? 'Unlock layer' : 'Lock layer'} tip="left" onClick={() => changeLayer(layer.id, { locked: !layer.locked }, layer.locked ? 'Unlock layer' : 'Lock layer')} />
         <IconButton icon={layer.visible ? 'eye' : 'eyeOff'} size={15} className={layer.visible ? '' : 'is-set'} label={layer.visible ? 'Hide layer' : 'Show layer'} tip="left" onClick={() => changeLayer(layer.id, { visible: !layer.visible }, layer.visible ? 'Hide layer' : 'Show layer')} />
         <IconButton ref={more} icon="more" size={15} label={`More for ${layer.name}`} aria-haspopup="menu" aria-expanded={menu !== null} tip="left" onClick={menu ? closeMenu : openMenu} />
