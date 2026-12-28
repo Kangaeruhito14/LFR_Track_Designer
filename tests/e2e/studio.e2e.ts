@@ -62,6 +62,17 @@ describe.each([['light', false], ...(FIREFOX ? [] : [['dark', true] as const])] 
   });
 });
 
+// Smaller windows hide words to save room. Whoever hears the page still needs them. Only Chrome can be asked for names.
+it.skipIf(FIREFOX)('every control keeps its name in a smaller window', async () => {
+  const found = new Set<string>();
+  for (const size of [{ width: 1200 }, { width: 1000 }, { width: 850 }, PHONE]) {
+    const page = await visit('/studio/?template=desk-track', size);
+    await opened(page);
+    for (const n of await nameless(page)) found.add(`${size.width} px: ${n}`);
+  }
+  expect([...found]).toEqual([]);
+});
+
 // Firefox cannot be told that it is used with a finger.
 it.skipIf(FIREFOX)('on a phone, everything is large enough for a finger', async () => {
   const page = await visit('/studio/?template=desk-track', PHONE);
