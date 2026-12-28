@@ -4,7 +4,7 @@ import { resolvePath } from '../geometry/path';
 import { type Vec, addScaled, right, rotate, toRad } from '../geometry/vec';
 import { LINE_HEIGHT, textWidth } from '../text';
 import { pathsOf, poseOf, resolveAnchor } from './paths';
-import type { TrackDocument, TrackElement } from './types';
+import type { TextElement, TrackDocument, TrackElement } from './types';
 
 function box(centre: Vec, angleDeg: number, alongMm: number, acrossMm: number): B.Bounds {
   const a = toRad(angleDeg);
@@ -14,6 +14,15 @@ function box(centre: Vec, angleDeg: number, alongMm: number, acrossMm: number): 
       return { x: centre.x + q.x, y: centre.y + q.y };
     }),
   );
+}
+
+/** The room that words take. Their own x and y are where the first line starts, ends or has its middle. */
+export function textRoom(e: TextElement): { readonly middle: Vec; readonly w: number; readonly h: number } {
+  const w = Math.max(textWidth(e.text, e.sizeMm, e.bold), e.sizeMm * 0.3);
+  const h = e.sizeMm * LINE_HEIGHT * e.text.split('\n').length;
+  const shift = e.align === 'start' ? w / 2 : e.align === 'end' ? -w / 2 : 0;
+  const middle = rotate({ x: shift, y: h / 2 - e.sizeMm }, toRad(e.rotation));
+  return { middle: { x: e.x + middle.x, y: e.y + middle.y }, w, h };
 }
 
 export function elementBounds(doc: TrackDocument, element: TrackElement): B.Bounds {
@@ -35,11 +44,8 @@ export function elementBounds(doc: TrackDocument, element: TrackElement): B.Boun
       return at ? B.expand(B.ofPoints([at.point]), Math.max(element.lengthMm / 2, at.path.widthMm)) : B.EMPTY;
     }
     case 'text': {
-      const w = Math.max(textWidth(element.text, element.sizeMm, element.bold), element.sizeMm * 0.3);
-      const h = element.sizeMm * LINE_HEIGHT * element.text.split('\n').length;
-      const shift = element.align === 'start' ? w / 2 : element.align === 'end' ? -w / 2 : 0;
-      const centre = rotate({ x: shift, y: h / 2 - element.sizeMm }, toRad(element.rotation));
-      return box({ x: element.x + centre.x, y: element.y + centre.y }, element.rotation, w, h);
+      const { middle, w, h } = textRoom(element);
+      return box(middle, element.rotation, w, h);
     }
     case 'image':
       return box(element, element.rotation, element.widthMm, element.heightMm);
