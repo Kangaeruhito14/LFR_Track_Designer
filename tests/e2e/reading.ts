@@ -1,5 +1,6 @@
 /** What makes a page hard to use for people who do not see it well, measured on the page as it is shown. */
 import type { Page } from 'puppeteer-core';
+import { FIREFOX } from './browser';
 
 /** Texts with less contrast than WCAG 2.2 AA asks for: 4.5 to 1, or 3 to 1 when they are large. */
 export const hardToRead = (page: Page): Promise<string[]> => page.evaluate(() => {
@@ -39,8 +40,9 @@ export const hardToRead = (page: Page): Promise<string[]> => page.evaluate(() =>
   return [...wrong];
 });
 
-/** Buttons, links and fields that a screen reader can only call "button", "link" or "field". */
+/** Buttons, links and fields that a screen reader can only call "button", "link" or "field". Only Chrome can be asked. */
 export async function nameless(page: Page): Promise<string[]> {
+  if (FIREFOX) return [];
   const cdp = await page.createCDPSession();
   const { nodes } = await cdp.send('Accessibility.getFullAXTree');
   await cdp.detach();
