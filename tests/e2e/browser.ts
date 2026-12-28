@@ -18,6 +18,8 @@ if (!existsSync(join(ROOT, 'index.html'))) throw new Error(`There is no built si
 export const PAGES = readdirSync(ROOT, { recursive: true, encoding: 'utf8' }).filter((f) => basename(f) === 'index.html').map((f) => `/${f.replaceAll('\\', '/').slice(0, -'index.html'.length)}`).sort();
 /** BROWSER=firefox runs the tests in Firefox instead of Chrome. What it cannot be told to do is skipped there. */
 export const FIREFOX = process.env.BROWSER === 'firefox';
+/** SLOW=6 makes every page in Chrome six times slower. It finds the tests that do not wait for what they need. */
+const SLOW = Number(process.env.SLOW ?? 1);
 export let site: Site;
 let browser: Browser;
 
@@ -90,6 +92,7 @@ export async function visit(path: string, { width = 1366, height = 850, touch = 
   await page.setViewport({ width, height, hasTouch: touch, isMobile: touch });
   if (!FIREFOX) await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }, { name: 'prefers-reduced-motion', value: calm ? 'reduce' : 'no-preference' }]);
   if (!script) await page.setJavaScriptEnabled(false);
+  if (SLOW > 1) await page.emulateCPUThrottling(SLOW);
   await page.goto(site.address + path, { waitUntil: 'load' });
   return page;
 }
@@ -159,6 +162,11 @@ export async function keys(page: Page, combination: string): Promise<void> {
   await drawn(page);
 }
 
+/** Waits until the studio shows the track that was asked for. Before that it does not listen to keys. */
+export async function opened(page: Page): Promise<void> {
+  await page.waitForSelector('.studio[data-phase=ready] .board-edge');
+}
+
 export const textOf = (page: Page, selector: string): Promise<string> => page.$eval(selector, (e) => (e as HTMLElement).innerText.trim());
 
 /** Waits until something on the page says this. */
@@ -193,7 +201,7 @@ export interface Board {
 }
 
 export async function boardOf(page: Page, widthMm: number): Promise<Board> {
-  await page.waitForSelector('.board-edge');
+  await opened(page);
   await drawn(page);
   // The board itself, and not its edge: browsers do not agree whether the size of a shape includes its outline.
   const r = await page.$eval('.board-edge + rect', (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width }; });
@@ -234,7 +242,7 @@ export async function download(page: Page, act: () => Promise<unknown>): Promise
   const files = () => new Map(readdirSync(folder).filter((f) => !/\.(crdownload|part)$/.test(f)).map((f) => [f, statSync(join(folder, f), { throwIfNoEntry: false })?.mtimeMs ?? 0]));
   const before = files();
   await act();
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 600; i++) {
     const found = [...files()].find(([name, time]) => before.get(name) !== time);
     if (found) {
       const path = join(folder, found[0]);
@@ -256,7 +264,8 @@ export async function download(page: Page, act: () => Promise<unknown>): Promise
 
 /** Gives files to the window that `act` opens for choosing them. */
 export async function chooseFile(page: Page, act: () => Promise<unknown>, ...paths: string[]): Promise<void> {
-  const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 8000 }), act()]);
+  // The browser has to know that somebody waits for the window before it opens. Otherwise it shows its own.
+  const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 8000 }), drawn(page).then(act)]);
   await chooser.accept(paths);
   await drawn(page);
 }
