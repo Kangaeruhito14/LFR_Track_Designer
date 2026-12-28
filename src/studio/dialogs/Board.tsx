@@ -1,6 +1,6 @@
 /** The size of the board, and what happens to the track on it. */
 import { useMemo, useState } from 'react';
-import { boundsOf } from '@/core/document/bounds';
+import { boundsOfAll } from '@/core/document/bounds';
 import { BOARD_PRESETS } from '@/core/document/create';
 import { resizeBoard, transformElement } from '@/core/document/edit';
 import type { TrackDocument } from '@/core/document/types';
@@ -16,11 +16,9 @@ type Side = 0 | 0.5 | 1;
 const SIDES: readonly Side[] = [0, 0.5, 1];
 const NAME = { x: { 0: 'left', 0.5: 'middle', 1: 'right' }, y: { 0: 'top', 0.5: 'centre', 1: 'bottom' } } as const;
 
-const contentOf = (doc: TrackDocument): B.Bounds => boundsOf(doc, new Set(doc.elements.map((e) => e.id)));
-
 /** Cuts the board to the track, with the same edge all round. */
 function fitTo(doc: TrackDocument, edgeMm: number): TrackDocument {
-  const box = contentOf(doc);
+  const box = boundsOfAll(doc);
   if (B.isEmpty(box)) return doc;
   const up = (v: number) => Math.ceil(v / 10) * 10;
   const t = moveBy(edgeMm - box.minX, edgeMm - box.minY);
@@ -37,7 +35,7 @@ export function Board() {
   const [keep, setKeep] = useState<{ x: Side; y: Side }>({ x: 0, y: 0 });
   const [edgeMm, setEdge] = useState(150);
   const outside = useMemo(() => {
-    const box = contentOf(resizeBoard(doc, size.w, size.h, keep));
+    const box = boundsOfAll(resizeBoard(doc, size.w, size.h, keep));
     return !B.isEmpty(box) && (box.minX < -1 || box.minY < -1 || box.maxX > size.w + 1 || box.maxY > size.h + 1);
   }, [doc, size, keep]);
   const finish = (label: string, next: TrackDocument) => {
